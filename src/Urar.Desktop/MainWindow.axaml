@@ -1,13 +1,76 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Urar.Desktop.ViewModels"
+        xmlns:views="using:Urar.Desktop.Views"
         x:Class="Urar.Desktop.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
         Title="URAR"
         Width="1280" Height="800"
         MinWidth="1100" MinHeight="700"
-        Background="#0B0B0C">
-  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-    <TextBlock Text="URAR" FontSize="40" FontWeight="Bold" Foreground="#F4F4F5" HorizontalAlignment="Center" />
-    <TextBlock Text="ⵓⵔⴰⵔ" FontSize="24" Foreground="#B4B4BA" HorizontalAlignment="Center" />
-    <TextBlock Text="Step 1: the window runs." FontSize="14" Foreground="#8A8A92" HorizontalAlignment="Center" />
-  </StackPanel>
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}">
+
+  <Grid ColumnDefinitions="240,*">
+
+    <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}"
+            BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,1,0" Padding="12,20">
+      <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="8,0,0,18">
+          <Border Width="28" Height="28" CornerRadius="8" BorderBrush="{DynamicResource TextBrush}" BorderThickness="1.5">
+            <TextBlock Text="ⵓⵔ" FontFamily="Ebrima, Segoe UI Historic" FontSize="12"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="URAR" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="2">
+          <Button Classes="nav" Classes.on="{Binding IsLibrary}" Command="{Binding ShowLibraryCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Path Data="M3,3 h7 v7 h-7 z M14,3 h7 v7 h-7 z M3,14 h7 v7 h-7 z M14,14 h7 v7 h-7 z"
+                    Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform" />
+              <TextBlock Text="Library" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="nav" Classes.on="{Binding IsDiscover}" Command="{Binding ShowDiscoverCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Path Data="M12,3 a9,9 0 1 0 0.01,0 z M15.5,8.5 l-2,5 l-5,2 l2,-5 z"
+                    Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform" />
+              <TextBlock Text="Discover" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="nav" Classes.on="{Binding IsStatistics}" Command="{Binding ShowStatisticsCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Path Data="M5,20 V10 M12,20 V4 M19,20 V13"
+                    Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform" />
+              <TextBlock Text="Statistics" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <Button Grid.Row="3" Classes="nav" Classes.on="{Binding IsSettings}" Command="{Binding ShowSettingsCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Path Data="M12,9 a3,3 0 1 0 0.01,0 z M12,3 V6 M12,18 V21 M3,12 H6 M18,12 H21"
+                  Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform" />
+            <TextBlock Text="Settings" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Column="1" RowDefinitions="64,*">
+      <Border Grid.Row="0" BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,0,1" Padding="24,0">
+        <TextBox Classes="search" Width="420" HorizontalAlignment="Left" Watermark="Search games…"
+                 Text="{Binding Library.SearchText}" />
+      </Border>
+
+      <Panel Grid.Row="1">
+        <Panel IsVisible="{Binding IsLibrary}">
+          <views:LibraryView DataContext="{Binding Library}" />
+        </Panel>
+        <TextBlock Text="{Binding PlaceholderText}" IsVisible="{Binding !IsLibrary}"
+                   Foreground="{DynamicResource Text3Brush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Panel>
+    </Grid>
+  </Grid>
 </Window>

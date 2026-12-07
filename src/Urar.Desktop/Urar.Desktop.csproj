@@ -7,8 +7,10 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Urar.Application\Urar.Application.csproj" />
+    <ProjectReference Include="..\Urar.Data\Urar.Data.csproj" />
   </ItemGroup>
 </Project>
