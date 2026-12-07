@@ -2,6 +2,10 @@
   <Folder Name="/src/">
     <Project Path="src/Urar.Domain/Urar.Domain.csproj" />
     <Project Path="src/Urar.Application/Urar.Application.csproj" />
+    <Project Path="src/Urar.Data/Urar.Data.csproj" />
     <Project Path="src/Urar.Desktop/Urar.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Urar.Tests/Urar.Tests.csproj" />
   </Folder>
 </Solution>

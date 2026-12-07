@@ -1,0 +1,102 @@
+using Urar.Domain.Sessions;
+
+namespace Urar.Domain.Games;
+
+public class Game
+{
+    /// <summary>Names of fields the user can override. Overridden fields survive a metadata refresh.</summary>
+    public static class Fields
+    {
+        public const string Name = nameof(Name);
+        public const string Developer = nameof(Developer);
+        public const string Publisher = nameof(Publisher);
+        public const string Description = nameof(Description);
+        public const string ReleaseDate = nameof(ReleaseDate);
+        public const string Genres = nameof(Genres);
+        public const string Series = nameof(Series);
+        public const string Franchise = nameof(Franchise);
+    }
+
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = string.Empty;
+    public string? Developer { get; set; }
+    public string? Publisher { get; set; }
+    public string? Description { get; set; }
+    public DateOnly? ReleaseDate { get; set; }
+    public List<string> Genres { get; set; } = [];
+    public List<string> Tags { get; set; } = [];
+    public string? Series { get; set; }
+    public string? Franchise { get; set; }
+
+    public SourceStore SourceStore { get; set; } = SourceStore.Manual;
+    public string? SourceId { get; set; }
+
+    public MetadataSourceKind MetadataSource { get; set; } = MetadataSourceKind.None;
+    public string? MetadataExternalId { get; set; }
+    public List<string> OverriddenFields { get; set; } = [];
+
+    public string? InstallPath { get; set; }
+    public string? ExecutablePath { get; set; }
+    public string? LaunchArguments { get; set; }
+    public bool IsInstalled { get; set; }
+
+    /// <summary>True when the install folder or drive is gone. The game is kept, never deleted.</summary>
+    public bool IsMissing { get; set; }
+
+    public bool IsFavorite { get; set; }
+    public PlayStatus Status { get; set; } = PlayStatus.None;
+
+    public string? CoverPath { get; set; }
+    public string? HeroPath { get; set; }
+    public string? LogoPath { get; set; }
+    public string? BackgroundPath { get; set; }
+    public List<string> ScreenshotPaths { get; set; } = [];
+
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? LastPlayedAtUtc { get; set; }
+    public TimeSpan TotalPlaytime { get; set; }
+    public int LaunchCount { get; set; }
+
+    public bool IsOverridden(string field) => OverriddenFields.Contains(field);
+
+    /// <summary>Call when the user edits a field by hand.</summary>
+    public void MarkOverridden(string field)
+    {
+        if (!IsOverridden(field))
+        {
+            OverriddenFields.Add(field);
+        }
+    }
+
+    /// <summary>Fills fields from a provider. Fields the user overrode are left alone.</summary>
+    public void ApplyMetadata(GameMetadata m)
+    {
+        if (!IsOverridden(Fields.Name) && !string.IsNullOrWhiteSpace(m.Name)) Name = m.Name;
+        if (!IsOverridden(Fields.Developer) && m.Developer is not null) Developer = m.Developer;
+        if (!IsOverridden(Fields.Publisher) && m.Publisher is not null) Publisher = m.Publisher;
+        if (!IsOverridden(Fields.Description) && m.Description is not null) Description = m.Description;
+        if (!IsOverridden(Fields.ReleaseDate) && m.ReleaseDate is not null) ReleaseDate = m.ReleaseDate;
+        if (!IsOverridden(Fields.Genres) && m.Genres is not null) Genres = [.. m.Genres];
+        if (!IsOverridden(Fields.Series) && m.Series is not null) Series = m.Series;
+        if (!IsOverridden(Fields.Franchise) && m.Franchise is not null) Franchise = m.Franchise;
+
+        MetadataSource = m.Source;
+        MetadataExternalId = m.ExternalId;
+    }
+
+    /// <summary>Adds a finished session to the game's totals.</summary>
+    public void RecordSession(PlaySession session)
+    {
+        if (session.EndedAtUtc is null)
+        {
+            throw new InvalidOperationException("The session has not ended.");
+        }
+
+        TotalPlaytime += session.Duration;
+        LaunchCount++;
+        if (LastPlayedAtUtc is null || session.EndedAtUtc > LastPlayedAtUtc)
+        {
+            LastPlayedAtUtc = session.EndedAtUtc;
+        }
+    }
+}
