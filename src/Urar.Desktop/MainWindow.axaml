@@ -60,7 +60,7 @@
 
     <Grid Grid.Column="1" RowDefinitions="64,*">
       <Border Grid.Row="0" BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,0,1" Padding="24,0">
-        <TextBox Classes="search" Width="420" HorizontalAlignment="Left" Watermark="Search games…"
+        <TextBox Classes="search" Width="420" HorizontalAlignment="Left" PlaceholderText="Search games…"
                  Text="{Binding Library.SearchText}" />
       </Border>
 
