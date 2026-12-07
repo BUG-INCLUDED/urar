@@ -1,0 +1,47 @@
+using System.Text.Json;
+using Urar.Data;
+
+namespace Urar.Desktop.ViewModels;
+
+public enum LibraryViewMode { Split, DetailsPage }
+
+public sealed class UiState
+{
+    public LibraryViewMode ViewMode { get; set; } = LibraryViewMode.Split;
+}
+
+/// <summary>Remembers small interface choices between launches. Failures are ignored on purpose.</summary>
+public static class UiStateStore
+{
+    private static string FilePath => Path.Combine(UrarDatabase.DefaultDirectory, "ui-state.json");
+
+    public static UiState Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+            {
+                return JsonSerializer.Deserialize<UiState>(File.ReadAllText(FilePath)) ?? new UiState();
+            }
+        }
+        catch (Exception)
+        {
+            // A missing or damaged file just means defaults.
+        }
+
+        return new UiState();
+    }
+
+    public static void Save(UiState state)
+    {
+        try
+        {
+            Directory.CreateDirectory(UrarDatabase.DefaultDirectory);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(state));
+        }
+        catch (Exception)
+        {
+            // Not worth interrupting the user for.
+        }
+    }
+}

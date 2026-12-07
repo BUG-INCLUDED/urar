@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Urar.Desktop.ViewModels"
+             x:Class="Urar.Desktop.Views.GameDetailsView"
+             x:DataType="vm:GameDetailsViewModel">
+  <Border CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Surface1Brush}"
+          BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="1">
+    <ScrollViewer>
+      <StackPanel>
+
+        <Border Height="260" Background="{Binding HeroBrush}">
+          <TextBlock Text="{Binding Name}" FontSize="40" FontWeight="Bold" Opacity="0.85"
+                     TextWrapping="Wrap" MaxLines="2" VerticalAlignment="Bottom" Margin="28,0,28,24" />
+        </Border>
+
+        <StackPanel Margin="28,20,28,28" Spacing="18">
+          <TextBlock Text="{Binding Name}" FontSize="32" FontWeight="Bold" TextWrapping="Wrap" />
+
+          <WrapPanel>
+            <TextBlock Text="{Binding Developer}" Foreground="{DynamicResource Text2Brush}" Margin="0,0,20,4" />
+            <TextBlock Text="{Binding ReleaseText}" Foreground="{DynamicResource Text2Brush}" Margin="0,0,20,4" />
+            <TextBlock Text="{Binding GenresText}" Foreground="{DynamicResource Text2Brush}" Margin="0,0,0,4" />
+          </WrapPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Classes="primary">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Data="M7,4 L20,12 L7,20 Z" Fill="{DynamicResource BgBrush}" Width="14" Height="14" Stretch="Uniform" />
+                <TextBlock Text="Play" />
+              </StackPanel>
+            </Button>
+            <Button Classes="iconbtn" Command="{Binding ToggleFavoriteCommand}" ToolTip.Tip="Favourite">
+              <Panel>
+                <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
+                      Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform"
+                      IsVisible="{Binding !IsFavorite}" />
+                <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
+                      Fill="{DynamicResource TextBrush}" Width="18" Height="18" Stretch="Uniform"
+                      IsVisible="{Binding IsFavorite}" />
+              </Panel>
+            </Button>
+            <Button Classes="iconbtn" Content="•••" />
+          </StackPanel>
+
+          <Border CornerRadius="10" Background="{DynamicResource SidebarBrush}"
+                  BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="1" Padding="8,16">
+            <Grid ColumnDefinitions="*,*,*">
+              <StackPanel Grid.Column="0" Spacing="2" Margin="16,0">
+                <TextBlock Text="Played" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+                <TextBlock Text="{Binding PlayedText}" FontSize="16" FontWeight="SemiBold" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="2" Margin="16,0">
+                <TextBlock Text="Last played" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+                <TextBlock Text="{Binding LastPlayedText}" FontSize="16" FontWeight="SemiBold" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="2" Margin="16,0">
+                <TextBlock Text="Launches" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+                <TextBlock Text="{Binding LaunchesText}" FontSize="16" FontWeight="SemiBold" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <StackPanel Spacing="8">
+            <TextBlock Text="About" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" LineHeight="22" />
+          </StackPanel>
+
+          <StackPanel Spacing="10">
+            <TextBlock Text="Screenshots" FontSize="18" FontWeight="SemiBold" />
+            <Grid ColumnDefinitions="*,*,*" Height="110">
+              <Border Grid.Column="0" Margin="0,0,5,0" CornerRadius="8" Background="{Binding ShotBrushes[0]}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" />
+              <Border Grid.Column="1" Margin="5,0" CornerRadius="8" Background="{Binding ShotBrushes[1]}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" />
+              <Border Grid.Column="2" Margin="5,0,0,0" CornerRadius="8" Background="{Binding ShotBrushes[2]}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" />
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

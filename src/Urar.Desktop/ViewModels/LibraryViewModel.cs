@@ -26,6 +26,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             new("Missing", LibraryFilter.Missing, SelectFilter),
         ];
         _selectedSort = SortOptions[0];
+        _viewMode = UiStateStore.Load().ViewMode;
     }
 
     public ObservableCollection<GameCardViewModel> Games { get; } = [];
@@ -52,6 +53,27 @@ public sealed partial class LibraryViewModel : ViewModelBase
     [ObservableProperty] private string _countText = string.Empty;
     [ObservableProperty] private bool _isEmpty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSplit), nameof(IsDetailsPage))]
+    private LibraryViewMode _viewMode;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(NoSelection), nameof(IsSplit), nameof(IsDetailsPage))]
+    private GameDetailsViewModel? _selectedDetails;
+
+    public bool HasSelection => SelectedDetails is not null;
+    public bool NoSelection => SelectedDetails is null;
+    public bool IsDetailsPage => ViewMode == LibraryViewMode.DetailsPage && SelectedDetails is not null;
+    public bool IsSplit => !IsDetailsPage;
+
+    partial void OnViewModeChanged(LibraryViewMode value) => UiStateStore.Save(new UiState { ViewMode = value });
+
+    [RelayCommand]
+    private void ShowSplit() => ViewMode = LibraryViewMode.Split;
+
+    [RelayCommand]
+    private void ShowDetailsPage() => ViewMode = LibraryViewMode.DetailsPage;
+
     partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
 
     partial void OnSelectedSortChanged(SortOption value) => _ = ReloadAsync();
@@ -66,13 +88,23 @@ public sealed partial class LibraryViewModel : ViewModelBase
         _ = ReloadAsync();
     }
 
-    private void SelectCard(GameCardViewModel card)
+    private void SelectCard(GameCardViewModel card) => _ = SelectCardAsync(card);
+
+    private async Task SelectCardAsync(GameCardViewModel card)
     {
         _selectedId = card.Id;
         foreach (var g in Games)
         {
             g.IsSelected = ReferenceEquals(g, card);
         }
+
+        var game = await _repository.GetAsync(card.Id);
+        if (game is null || _selectedId != card.Id)
+        {
+            return;
+        }
+
+        SelectedDetails = new GameDetailsViewModel(game, _repository, ReloadAsync);
     }
 
     public async Task ReloadAsync()
@@ -97,6 +129,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
             }
 
             IsEmpty = Games.Count == 0;
+            if (SelectedDetails is null && Games.Count > 0)
+            {
+                await SelectCardAsync(Games[0]);
+            }
+
             CountText = Games.Count == total ? $"{total} games" : $"{Games.Count} of {total} games";
         }
         catch (OperationCanceledException)
@@ -122,6 +159,10 @@ public sealed partial class LibraryViewModel : ViewModelBase
             await _repository.AddAsync(new Game
             {
                 Name = names[i],
+                Developer = "Studio Name",
+                Description = "Placeholder description for a sample game. Real text arrives with metadata.",
+                ReleaseDate = new DateOnly(2015 + i % 9, 1 + i % 12, 1 + i),
+                Genres = i % 2 == 0 ? ["RPG", "Action"] : ["Adventure", "Strategy"],
                 IsInstalled = i != 11,
                 IsMissing = i == 11,
                 IsFavorite = i % 4 == 0,
@@ -132,6 +173,20 @@ public sealed partial class LibraryViewModel : ViewModelBase
             });
         }
 
+        await ReloadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ClearLibraryAsync()
+    {
+        var all = await _repository.ListAsync(new GameQuery());
+        foreach (var g in all)
+        {
+            await _repository.RemoveAsync(g.Id);
+        }
+
+        _selectedId = null;
+        SelectedDetails = null;
         await ReloadAsync();
     }
 }

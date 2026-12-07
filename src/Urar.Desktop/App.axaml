@@ -81,6 +81,36 @@
       <Setter Property="BoxShadow" Value="0 0 16 2 #66FFFFFF" />
     </Style>
 
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource TextBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource BgBrush}" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Padding" Value="28,0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#DADADE" />
+      <Setter Property="Foreground" Value="{DynamicResource BgBrush}" />
+    </Style>
+
+    <Style Selector="Button.iconbtn">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.iconbtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+    </Style>
+    <Style Selector="Button.iconbtn.on /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+    </Style>
+
     <Style Selector="TextBox.search">
       <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
