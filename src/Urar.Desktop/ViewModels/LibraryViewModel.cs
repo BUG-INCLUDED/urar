@@ -10,6 +10,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
 {
     private readonly IGameRepository _repository;
     private CancellationTokenSource? _loadCts;
+    private Guid? _selectedId;
 
     public LibraryViewModel(IGameRepository repository)
     {
@@ -65,6 +66,15 @@ public sealed partial class LibraryViewModel : ViewModelBase
         _ = ReloadAsync();
     }
 
+    private void SelectCard(GameCardViewModel card)
+    {
+        _selectedId = card.Id;
+        foreach (var g in Games)
+        {
+            g.IsSelected = ReferenceEquals(g, card);
+        }
+    }
+
     public async Task ReloadAsync()
     {
         _loadCts?.Cancel();
@@ -83,7 +93,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             Games.Clear();
             foreach (var g in games)
             {
-                Games.Add(new GameCardViewModel(g));
+                Games.Add(new GameCardViewModel(g, SelectCard) { IsSelected = g.Id == _selectedId });
             }
 
             IsEmpty = Games.Count == 0;

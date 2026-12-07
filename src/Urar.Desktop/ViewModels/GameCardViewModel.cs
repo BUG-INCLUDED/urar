@@ -1,29 +1,36 @@
 using Avalonia;
 using Avalonia.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Urar.Domain.Games;
 
 namespace Urar.Desktop.ViewModels;
 
-public sealed class GameCardViewModel
+public sealed partial class GameCardViewModel : ObservableObject
 {
-    public GameCardViewModel(Game game)
+    public GameCardViewModel(Game game, Action<GameCardViewModel> onSelect)
     {
         Id = game.Id;
         Name = game.Name;
         CoverTitle = game.Name.ToUpperInvariant();
         IsMissing = game.IsMissing;
-        Subtitle = game.LaunchCount == 0 && game.TotalPlaytime == TimeSpan.Zero
-            ? "Never played"
-            : $"{(int)game.TotalPlaytime.TotalHours} h";
+        HasPlaytime = game.TotalPlaytime > TimeSpan.Zero;
+        PlaytimeText = HasPlaytime ? $"{(int)game.TotalPlaytime.TotalHours} h" : "Never played";
         CoverBrush = PlaceholderBrush(game.Name);
+        SelectCommand = new RelayCommand(() => onSelect(this));
     }
 
     public Guid Id { get; }
     public string Name { get; }
     public string CoverTitle { get; }
-    public string Subtitle { get; }
+    public string PlaytimeText { get; }
+    public bool HasPlaytime { get; }
     public bool IsMissing { get; }
     public IBrush CoverBrush { get; }
+    public IRelayCommand SelectCommand { get; }
+
+    [ObservableProperty]
+    private bool _isSelected;
 
     // Grey gradient until real artwork exists. The same name always gets the same shade.
     private static IBrush PlaceholderBrush(string name)

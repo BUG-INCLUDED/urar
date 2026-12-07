@@ -48,24 +48,33 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:GameCardViewModel">
-              <StackPanel Width="176" Margin="0,0,20,20" Spacing="8">
-                <Border Width="176" Height="264" CornerRadius="10" ClipToBounds="True"
-                        Background="{Binding CoverBrush}"
-                        BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
-                  <Grid>
-                    <TextBlock Text="{Binding CoverTitle}" VerticalAlignment="Bottom" Margin="12"
-                               FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
-                    <Border IsVisible="{Binding IsMissing}" HorizontalAlignment="Left" VerticalAlignment="Top"
-                            Margin="10" Padding="10,4" CornerRadius="12" Background="{DynamicResource BgBrush}">
-                      <TextBlock Text="Missing" FontSize="12" FontWeight="Medium" />
-                    </Border>
-                  </Grid>
-                </Border>
-                <StackPanel Spacing="2">
-                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+              <Button Classes="card" Command="{Binding SelectCommand}" Width="176" Margin="0,0,16,18">
+                <StackPanel Spacing="10">
+                  <Border Classes="cover" Classes.selected="{Binding IsSelected}"
+                          Width="176" Height="264" CornerRadius="8" ClipToBounds="True"
+                          Background="{Binding CoverBrush}">
+                    <Grid>
+                      <TextBlock Text="{Binding CoverTitle}" VerticalAlignment="Bottom" Margin="12"
+                                 FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
+                      <Border IsVisible="{Binding IsMissing}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                              Margin="10" Padding="10,4" CornerRadius="12" Background="{DynamicResource BgBrush}">
+                        <TextBlock Text="Missing" FontSize="12" FontWeight="Medium" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Path IsVisible="{Binding HasPlaytime}"
+                            Data="M12,3 a9,9 0 1 0 0.01,0 z M12,7 V12 L15,14"
+                            Stroke="{DynamicResource Text3Brush}" StrokeThickness="1.6"
+                            Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding PlaytimeText}" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+                    </StackPanel>
+                  </StackPanel>
                 </StackPanel>
-              </StackPanel>
+              </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
