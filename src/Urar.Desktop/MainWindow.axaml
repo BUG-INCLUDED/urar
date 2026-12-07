@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Urar.Desktop.MainWindow"
+        Title="URAR"
+        Width="1280" Height="800"
+        MinWidth="1100" MinHeight="700"
+        Background="#0B0B0C">
+  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+    <TextBlock Text="URAR" FontSize="40" FontWeight="Bold" Foreground="#F4F4F5" HorizontalAlignment="Center" />
+    <TextBlock Text="ⵓⵔⴰⵔ" FontSize="24" Foreground="#B4B4BA" HorizontalAlignment="Center" />
+    <TextBlock Text="Step 1: the window runs." FontSize="14" Foreground="#8A8A92" HorizontalAlignment="Center" />
+  </StackPanel>
+</Window>

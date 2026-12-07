@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.user
+*.suo
+*.log
+TestResults/
+artifacts/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+Thumbs.db
