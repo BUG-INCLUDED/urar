@@ -3,7 +3,7 @@ using Urar.Data;
 
 namespace Urar.Desktop.ViewModels;
 
-public enum LibraryViewMode { Split, DetailsPage }
+public enum LibraryViewMode { Split, Grid }
 
 public sealed class UiState
 {

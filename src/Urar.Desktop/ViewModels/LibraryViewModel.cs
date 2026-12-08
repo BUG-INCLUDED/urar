@@ -58,17 +58,18 @@ public sealed partial class LibraryViewModel : ViewModelBase
     [ObservableProperty] private bool _isEmpty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSplit), nameof(IsDetailsPage))]
+    [NotifyPropertyChangedFor(nameof(IsSplit), nameof(IsGrid), nameof(GridSpan))]
     private LibraryViewMode _viewMode;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(NoSelection), nameof(IsSplit), nameof(IsDetailsPage))]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(NoSelection))]
     private GameDetailsViewModel? _selectedDetails;
 
     public bool HasSelection => SelectedDetails is not null;
     public bool NoSelection => SelectedDetails is null;
-    public bool IsDetailsPage => ViewMode == LibraryViewMode.DetailsPage && SelectedDetails is not null;
-    public bool IsSplit => !IsDetailsPage;
+    public bool IsSplit => ViewMode == LibraryViewMode.Split;
+    public bool IsGrid => ViewMode == LibraryViewMode.Grid;
+    public int GridSpan => IsGrid ? 2 : 1;
 
     partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
 
@@ -80,7 +81,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private void ShowSplit() => ViewMode = LibraryViewMode.Split;
 
     [RelayCommand]
-    private void ShowDetailsPage() => ViewMode = LibraryViewMode.DetailsPage;
+    private void ShowGrid() => ViewMode = LibraryViewMode.Grid;
 
     private void SelectItem(SidebarItemViewModel item)
     {
