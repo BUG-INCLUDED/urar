@@ -37,6 +37,13 @@
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
 
+    <Style Selector="Button.nav.sub">
+      <Setter Property="Height" Value="34" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+
     <Style Selector="Button.chip">
       <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
       <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />

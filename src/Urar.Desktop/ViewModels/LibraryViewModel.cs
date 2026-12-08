@@ -15,22 +15,26 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public LibraryViewModel(IGameRepository repository)
     {
         _repository = repository;
-        Filters =
+        Collections =
         [
-            new("All", LibraryFilter.All, SelectFilter) { IsSelected = true },
-            new("Installed", LibraryFilter.Installed, SelectFilter),
-            new("Favourites", LibraryFilter.Favorites, SelectFilter),
-            new("Playing", LibraryFilter.Playing, SelectFilter),
-            new("Completed", LibraryFilter.Completed, SelectFilter),
-            new("Backlog", LibraryFilter.Backlog, SelectFilter),
-            new("Missing", LibraryFilter.Missing, SelectFilter),
+            new("All games", LibraryFilter.All, null, SelectItem) { IsSelected = true },
+            new("Installed", LibraryFilter.Installed, null, SelectItem),
+            new("Favorites", LibraryFilter.Favorites, null, SelectItem),
+            new("Playing", LibraryFilter.Playing, null, SelectItem),
+            new("Completed", LibraryFilter.Completed, null, SelectItem),
+            new("Backlog", LibraryFilter.Backlog, null, SelectItem),
+            new("Missing", LibraryFilter.Missing, null, SelectItem),
         ];
         _selectedSort = SortOptions[0];
         _viewMode = UiStateStore.Load().ViewMode;
     }
 
+    /// <summary>Raised when the user picks a collection or tag, so the shell can show the Library.</summary>
+    public event Action? FilterSelected;
+
     public ObservableCollection<GameCardViewModel> Games { get; } = [];
-    public IReadOnlyList<FilterChipViewModel> Filters { get; }
+    public IReadOnlyList<SidebarItemViewModel> Collections { get; }
+    public ObservableCollection<SidebarItemViewModel> Tags { get; } = [];
 
     public IReadOnlyList<SortOption> SortOptions { get; } =
     [
@@ -40,7 +44,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         new("Most played", LibrarySort.Playtime),
     ];
 
-    /// <summary>The sample-data button is only shown in debug builds.</summary>
+    /// <summary>The sample-data buttons are only shown in debug builds.</summary>
     public bool ShowDevTools { get; } =
 #if DEBUG
         true;
@@ -66,6 +70,10 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public bool IsDetailsPage => ViewMode == LibraryViewMode.DetailsPage && SelectedDetails is not null;
     public bool IsSplit => !IsDetailsPage;
 
+    partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
+
+    partial void OnSelectedSortChanged(SortOption value) => _ = ReloadAsync();
+
     partial void OnViewModeChanged(LibraryViewMode value) => UiStateStore.Save(new UiState { ViewMode = value });
 
     [RelayCommand]
@@ -74,17 +82,14 @@ public sealed partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private void ShowDetailsPage() => ViewMode = LibraryViewMode.DetailsPage;
 
-    partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
-
-    partial void OnSelectedSortChanged(SortOption value) => _ = ReloadAsync();
-
-    private void SelectFilter(FilterChipViewModel chip)
+    private void SelectItem(SidebarItemViewModel item)
     {
-        foreach (var f in Filters)
+        foreach (var i in Collections.Concat(Tags))
         {
-            f.IsSelected = ReferenceEquals(f, chip);
+            i.IsSelected = ReferenceEquals(i, item);
         }
 
+        FilterSelected?.Invoke();
         _ = ReloadAsync();
     }
 
@@ -114,9 +119,12 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
         try
         {
-            var filter = Filters.FirstOrDefault(f => f.IsSelected)?.Filter ?? LibraryFilter.All;
-            var games = await _repository.ListAsync(new GameQuery(SearchText, filter, SelectedSort.Sort), cts.Token);
-            var total = await _repository.CountAsync(cts.Token);
+            var active = Collections.Concat(Tags).FirstOrDefault(i => i.IsSelected);
+            var query = new GameQuery(SearchText, active?.Filter ?? LibraryFilter.All, SelectedSort.Sort, active?.Tag);
+
+            var games = await _repository.ListAsync(query, cts.Token);
+            var counts = await _repository.GetCountsAsync(cts.Token);
+            var tagCounts = await _repository.GetTagCountsAsync(cts.Token);
             if (cts.IsCancellationRequested)
             {
                 return;
@@ -128,17 +136,56 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 Games.Add(new GameCardViewModel(g, SelectCard) { IsSelected = g.Id == _selectedId });
             }
 
+            ApplyCounts(counts);
+            ApplyTags(tagCounts, active?.Tag);
+
             IsEmpty = Games.Count == 0;
+            CountText = Games.Count == counts.All ? $"{counts.All} games" : $"{Games.Count} of {counts.All} games";
+
             if (SelectedDetails is null && Games.Count > 0)
             {
                 await SelectCardAsync(Games[0]);
             }
-
-            CountText = Games.Count == total ? $"{total} games" : $"{Games.Count} of {total} games";
         }
         catch (OperationCanceledException)
         {
             // A newer search or filter replaced this one.
+        }
+    }
+
+    private void ApplyCounts(LibraryCounts counts)
+    {
+        foreach (var c in Collections)
+        {
+            c.Count = c.Filter switch
+            {
+                LibraryFilter.Installed => counts.Installed,
+                LibraryFilter.Favorites => counts.Favorites,
+                LibraryFilter.Playing => counts.Playing,
+                LibraryFilter.Completed => counts.Completed,
+                LibraryFilter.Backlog => counts.Backlog,
+                LibraryFilter.Missing => counts.Missing,
+                _ => counts.All,
+            };
+        }
+    }
+
+    private void ApplyTags(IReadOnlyList<TagCount> tagCounts, string? selectedTag)
+    {
+        Tags.Clear();
+        foreach (var t in tagCounts)
+        {
+            Tags.Add(new SidebarItemViewModel(t.Tag, LibraryFilter.All, t.Tag, SelectItem)
+            {
+                Count = t.Count,
+                IsSelected = string.Equals(t.Tag, selectedTag, StringComparison.OrdinalIgnoreCase),
+            });
+        }
+
+        // The selected tag no longer exists: fall back to All games.
+        if (selectedTag is not null && !Tags.Any(t => t.IsSelected))
+        {
+            Collections[0].IsSelected = true;
         }
     }
 
@@ -156,13 +203,15 @@ public sealed partial class LibraryViewModel : ViewModelBase
         for (var i = 0; i < names.Length; i++)
         {
             var played = i != 10;
+            List<string> genres = i % 2 == 0 ? ["RPG", "Action"] : ["Adventure", "Strategy"];
             await _repository.AddAsync(new Game
             {
                 Name = names[i],
                 Developer = "Studio Name",
                 Description = "Placeholder description for a sample game. Real text arrives with metadata.",
                 ReleaseDate = new DateOnly(2015 + i % 9, 1 + i % 12, 1 + i),
-                Genres = i % 2 == 0 ? ["RPG", "Action"] : ["Adventure", "Strategy"],
+                Genres = genres,
+                Tags = [.. genres],
                 IsInstalled = i != 11,
                 IsMissing = i == 11,
                 IsFavorite = i % 4 == 0,

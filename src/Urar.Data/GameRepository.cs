@@ -23,6 +23,12 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             q = q.Where(g => EF.Functions.Like(g.Name, pattern));
         }
 
+        if (!string.IsNullOrWhiteSpace(query.Tag))
+        {
+            var tag = query.Tag;
+            q = q.Where(g => g.Tags.Contains(tag));
+        }
+
         q = query.Filter switch
         {
             LibraryFilter.Installed => q.Where(g => g.IsInstalled && !g.IsMissing),
@@ -49,6 +55,32 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         return await db.Games.CountAsync(ct);
+    }
+
+    public async Task<LibraryCounts> GetCountsAsync(CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var games = db.Games.AsNoTracking();
+        return new LibraryCounts(
+            All: await games.CountAsync(ct),
+            Installed: await games.CountAsync(g => g.IsInstalled && !g.IsMissing, ct),
+            Favorites: await games.CountAsync(g => g.IsFavorite, ct),
+            Playing: await games.CountAsync(g => g.Status == PlayStatus.Playing, ct),
+            Completed: await games.CountAsync(g => g.Status == PlayStatus.Completed, ct),
+            Backlog: await games.CountAsync(g => g.Status == PlayStatus.Backlog, ct),
+            Missing: await games.CountAsync(g => g.IsMissing, ct));
+    }
+
+    public async Task<IReadOnlyList<TagCount>> GetTagCountsAsync(CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var games = await db.Games.AsNoTracking().ToListAsync(ct);
+        return games
+            .SelectMany(g => g.Tags.Distinct(StringComparer.OrdinalIgnoreCase))
+            .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new TagCount(g.First(), g.Count()))
+            .OrderBy(t => t.Tag, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public async Task AddAsync(Game game, CancellationToken ct = default)

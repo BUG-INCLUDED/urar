@@ -4,21 +4,25 @@ using Urar.Application.Games;
 
 namespace Urar.Desktop.ViewModels;
 
-public sealed partial class FilterChipViewModel : ObservableObject
+/// <summary>A collection (All games, Favorites...) or a tag in the sidebar.</summary>
+public sealed partial class SidebarItemViewModel : ObservableObject
 {
-    public FilterChipViewModel(string label, LibraryFilter filter, Action<FilterChipViewModel> onSelect)
+    public SidebarItemViewModel(string label, LibraryFilter filter, string? tag, Action<SidebarItemViewModel> onSelect)
     {
         Label = label;
         Filter = filter;
+        Tag = tag;
         SelectCommand = new RelayCommand(() => onSelect(this));
     }
 
     public string Label { get; }
     public LibraryFilter Filter { get; }
+    public string? Tag { get; }
     public IRelayCommand SelectCommand { get; }
+
+    [ObservableProperty]
+    private int _count;
 
     [ObservableProperty]
     private bool _isSelected;
 }
-
-public sealed record SortOption(string Label, LibrarySort Sort);

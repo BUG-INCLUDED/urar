@@ -30,7 +30,7 @@
 
     <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
 
-      <Grid Grid.Column="0" Width="470" RowDefinitions="Auto,Auto,*" Margin="0,0,16,0" IsVisible="{Binding IsSplit}">
+      <Grid Grid.Column="0" Width="470" RowDefinitions="Auto,*" Margin="0,0,16,0" IsVisible="{Binding IsSplit}">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
           <TextBlock Text="Sort by" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" MinWidth="170">
@@ -42,21 +42,7 @@
           </ComboBox>
         </StackPanel>
 
-        <ItemsControl Grid.Row="1" ItemsSource="{Binding Filters}" Margin="0,0,0,14">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:FilterChipViewModel">
-              <Button Classes="chip" Classes.on="{Binding IsSelected}" Content="{Binding Label}"
-                      Command="{Binding SelectCommand}" Margin="0,0,8,8" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
-        <ScrollViewer Grid.Row="2">
+        <ScrollViewer Grid.Row="1">
           <Panel>
             <ItemsControl ItemsSource="{Binding Games}">
               <ItemsControl.ItemsPanel>

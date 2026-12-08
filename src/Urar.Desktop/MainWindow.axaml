@@ -48,6 +48,42 @@
           </Button>
         </StackPanel>
 
+        <ScrollViewer Grid.Row="2" Margin="0,8,0,8">
+          <StackPanel>
+            <TextBlock Text="My collection" FontSize="13" FontWeight="Medium"
+                       Foreground="{DynamicResource Text3Brush}" Margin="12,14,0,6" />
+            <ItemsControl ItemsSource="{Binding Library.Collections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SidebarItemViewModel">
+                  <Button Classes="nav sub" Classes.on="{Binding IsSelected}" Command="{Binding SelectCommand}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="12"
+                                 Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="Tags" FontSize="13" FontWeight="Medium"
+                       Foreground="{DynamicResource Text3Brush}" Margin="12,18,0,6" />
+            <ItemsControl ItemsSource="{Binding Library.Tags}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SidebarItemViewModel">
+                  <Button Classes="nav sub" Classes.on="{Binding IsSelected}" Command="{Binding SelectCommand}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="12"
+                                 Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+
         <Button Grid.Row="3" Classes="nav" Classes.on="{Binding IsSettings}" Command="{Binding ShowSettingsCommand}">
           <StackPanel Orientation="Horizontal" Spacing="12">
             <Path Data="M12,9 a3,3 0 1 0 0.01,0 z M12,3 V6 M12,18 V21 M3,12 H6 M18,12 H21"

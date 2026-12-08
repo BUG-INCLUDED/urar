@@ -134,5 +134,40 @@ public sealed class GameRepositoryTests : IDisposable
         Assert.Equal(["Long", "Short"], Names(list));
     }
 
+    [Fact]
+    public async Task Tag_filter_selects_games_with_that_tag()
+    {
+        await _repo.AddAsync(new Game { Name = "A", Tags = ["RPG", "Action"] });
+        await _repo.AddAsync(new Game { Name = "B", Tags = ["Action"] });
+        await _repo.AddAsync(new Game { Name = "C" });
+
+        var found = await _repo.ListAsync(new GameQuery(Tag: "RPG"));
+
+        Assert.Equal(["A"], Names(found));
+    }
+
+    [Fact]
+    public async Task Counts_cover_every_sidebar_collection()
+    {
+        await _repo.AddAsync(new Game { Name = "A", IsInstalled = true, IsFavorite = true, Status = PlayStatus.Playing });
+        await _repo.AddAsync(new Game { Name = "B", IsInstalled = true, IsMissing = true, Status = PlayStatus.Backlog });
+        await _repo.AddAsync(new Game { Name = "C", Status = PlayStatus.Completed });
+
+        var counts = await _repo.GetCountsAsync();
+
+        Assert.Equal(new LibraryCounts(3, 1, 1, 1, 1, 1, 1), counts);
+    }
+
+    [Fact]
+    public async Task Tag_counts_group_tags_ignoring_case_and_sort_by_name()
+    {
+        await _repo.AddAsync(new Game { Name = "A", Tags = ["RPG", "Action"] });
+        await _repo.AddAsync(new Game { Name = "B", Tags = ["rpg"] });
+
+        var tags = await _repo.GetTagCountsAsync();
+
+        Assert.Equal([new TagCount("Action", 1), new TagCount("RPG", 2)], tags);
+    }
+
     private static string[] Names(IReadOnlyList<Game> games) => games.Select(g => g.Name).ToArray();
 }

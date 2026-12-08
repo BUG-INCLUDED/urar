@@ -5,9 +5,17 @@ namespace Urar.Desktop.ViewModels;
 
 public enum AppSection { Library, Discover, Statistics, Settings }
 
-public sealed partial class MainWindowViewModel(LibraryViewModel library) : ViewModelBase
+public sealed partial class MainWindowViewModel : ViewModelBase
 {
-    public LibraryViewModel Library { get; } = library;
+    public MainWindowViewModel(LibraryViewModel library)
+    {
+        Library = library;
+
+        // Picking a collection or tag in the sidebar always brings the Library forward.
+        library.FilterSelected += () => Section = AppSection.Library;
+    }
+
+    public LibraryViewModel Library { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLibrary), nameof(IsDiscover), nameof(IsStatistics), nameof(IsSettings), nameof(PlaceholderText))]
