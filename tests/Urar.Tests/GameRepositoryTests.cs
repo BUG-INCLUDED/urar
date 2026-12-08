@@ -155,7 +155,7 @@ public sealed class GameRepositoryTests : IDisposable
 
         var counts = await _repo.GetCountsAsync();
 
-        Assert.Equal(new LibraryCounts(3, 1, 1, 1, 1, 1, 1), counts);
+        Assert.Equal(new LibraryCounts(3, 1, 1, 1, 1, 1, 1, 0), counts);
     }
 
     [Fact]
@@ -170,4 +170,60 @@ public sealed class GameRepositoryTests : IDisposable
     }
 
     private static string[] Names(IReadOnlyList<Game> games) => games.Select(g => g.Name).ToArray();
+
+    [Fact]
+    public async Task Hidden_games_leave_every_list_and_count_but_show_in_the_hidden_collection()
+    {
+        await _repo.AddAsync(new Game { Name = "Visible", Tags = ["RPG"] });
+        await _repo.AddAsync(new Game { Name = "Tucked Away", IsHidden = true, IsFavorite = true, Tags = ["RPG"] });
+
+        Assert.Equal(["Visible"], Names(await _repo.ListAsync(new GameQuery())));
+        Assert.Equal(["Tucked Away"], Names(await _repo.ListAsync(new GameQuery(Filter: LibraryFilter.Hidden))));
+
+        var counts = await _repo.GetCountsAsync();
+        Assert.Equal(1, counts.All);
+        Assert.Equal(0, counts.Favorites);
+        Assert.Equal(1, counts.Hidden);
+        Assert.Equal(1, Assert.Single(await _repo.GetTagCountsAsync()).Count);
+    }
+
+    [Fact]
+    public async Task Removed_games_are_invisible_until_restored()
+    {
+        await _repo.AddAsync(new Game { Name = "Gone", IsRemoved = true });
+        await _repo.AddAsync(new Game { Name = "Here" });
+
+        Assert.Equal(["Here"], Names(await _repo.ListAsync(new GameQuery())));
+        Assert.Equal(2, (await _repo.ListAsync(new GameQuery(IncludeAll: true))).Count);
+        Assert.Equal(1, await _repo.CountAsync());
+
+        Assert.Equal(1, await _repo.RestoreRemovedAsync());
+        Assert.Equal(2, await _repo.CountAsync());
+    }
+
+    [Fact]
+    public async Task Clear_deletes_everything_including_hidden_and_removed_games()
+    {
+        await _repo.AddAsync(new Game { Name = "A" });
+        await _repo.AddAsync(new Game { Name = "B", IsHidden = true });
+        await _repo.AddAsync(new Game { Name = "C", IsRemoved = true });
+
+        await _repo.ClearAsync();
+
+        Assert.Empty(await _repo.ListAsync(new GameQuery(IncludeAll: true)));
+    }
+
+    [Fact]
+    public async Task Upgrading_an_old_database_adds_the_missing_columns()
+    {
+        await using (var db = _db.CreateDbContext())
+        {
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Games DROP COLUMN IsHidden");
+        }
+
+        await UrarDatabase.UpgradeSchemaAsync(_db);
+        await _repo.AddAsync(new Game { Name = "After upgrade", IsHidden = true });
+
+        Assert.Equal(["After upgrade"], Names(await _repo.ListAsync(new GameQuery(Filter: LibraryFilter.Hidden))));
+    }
 }

@@ -14,6 +14,7 @@ public sealed partial class GameCardViewModel : ObservableObject
         Name = game.Name;
         CoverTitle = game.Name.ToUpperInvariant();
         IsMissing = game.IsMissing;
+        IsHidden = game.IsHidden;
         HasPlaytime = game.TotalPlaytime > TimeSpan.Zero;
         PlaytimeText = HasPlaytime ? $"{(int)game.TotalPlaytime.TotalHours} h" : "Never played";
         CoverBrush = PlaceholderArt.Brush(game.Name);
@@ -27,6 +28,7 @@ public sealed partial class GameCardViewModel : ObservableObject
     public string PlaytimeText { get; }
     public bool HasPlaytime { get; }
     public bool IsMissing { get; }
+    public bool IsHidden { get; }
     public IBrush CoverBrush { get; }
     public Bitmap? CoverImage { get; }
     public bool HasCover => CoverImage is not null;

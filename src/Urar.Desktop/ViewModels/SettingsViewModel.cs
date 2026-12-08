@@ -13,9 +13,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly ILibraryScanner _scanner;
     private readonly IFolderPicker _picker;
     private readonly LibraryViewModel _library;
+    private readonly IDialogService _dialogs;
 
-    public SettingsViewModel(IScanLocationRepository locations, ILibraryScanner scanner, IFolderPicker picker, LibraryViewModel library)
+    public SettingsViewModel(IScanLocationRepository locations, ILibraryScanner scanner, IFolderPicker picker, LibraryViewModel library, IDialogService dialogs)
     {
+        _dialogs = dialogs;
         _locations = locations;
         _scanner = scanner;
         _picker = picker;
@@ -23,6 +25,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     public ObservableCollection<ScanLocationItemViewModel> Locations { get; } = [];
+
+    public bool ShowDevTools => _library.ShowDevTools;
 
     public bool HasNoLocations => Locations.Count == 0;
 
@@ -77,6 +81,43 @@ public sealed partial class SettingsViewModel : ViewModelBase
         {
             IsScanning = false;
         }
+    }
+
+    [RelayCommand]
+    private async Task ClearLibraryAsync()
+    {
+        var confirmed = await _dialogs.ConfirmAsync(
+            "Clear library",
+            "Remove every game from your library, including hidden games and the artwork you added? Your game files are not touched. A scan can find your games again.",
+            "Clear library");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        await _library.ClearLibraryAsync();
+        StatusText = "Library cleared.";
+    }
+
+    [RelayCommand]
+    private async Task RestoreRemovedAsync()
+    {
+        await _library.RestoreRemovedGamesAsync();
+        StatusText = "Removed games are back in your library.";
+    }
+
+    [RelayCommand]
+    private async Task AddSampleGamesAsync()
+    {
+        await _library.AddSampleGamesAsync();
+        StatusText = "Sample games added.";
+    }
+
+    [RelayCommand]
+    private async Task RemoveSampleGamesAsync()
+    {
+        await _library.RemoveSampleGamesAsync();
+        StatusText = "Sample games removed.";
     }
 
     private bool CanScan() => !IsScanning;

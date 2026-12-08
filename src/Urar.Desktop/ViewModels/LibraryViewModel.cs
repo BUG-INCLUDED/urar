@@ -14,11 +14,18 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private readonly IGameLauncher _launcher;
     private readonly IArtworkStore _artwork;
     private readonly IImagePicker _picker;
+    private readonly IExecutablePicker _exePicker;
+    private readonly IShell _shell;
+    private readonly IDialogService _dialogs;
     private CancellationTokenSource? _loadCts;
     private Guid? _selectedId;
 
-    public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker, IGameLauncher launcher)
+    public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker, IGameLauncher launcher,
+        IExecutablePicker exePicker, IShell shell, IDialogService dialogs)
     {
+        _exePicker = exePicker;
+        _shell = shell;
+        _dialogs = dialogs;
         _repository = repository;
         _launcher = launcher;
         _artwork = artwork;
@@ -32,6 +39,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             new("Completed", LibraryFilter.Completed, null, SelectItem),
             new("Backlog", LibraryFilter.Backlog, null, SelectItem),
             new("Missing", LibraryFilter.Missing, null, SelectItem),
+            new("Hidden", LibraryFilter.Hidden, null, SelectItem),
         ];
         _selectedSort = SortOptions[0];
         _viewMode = UiStateStore.Load().ViewMode;
@@ -80,7 +88,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public bool IsEditing => Editor is not null;
 
     private GameDetailsViewModel CreateDetails(Game game) =>
-        new(game, _repository, ReloadAsync, StartEdit, PlayAsync);
+        new(game, action => RunGameActionAsync(game.Id, action));
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNotice))]
@@ -93,13 +101,6 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
     [RelayCommand]
     private void CloseQuickView() => IsQuickViewOpen = false;
-
-    [RelayCommand]
-    private void OpenFullDetails()
-    {
-        IsQuickViewOpen = false;
-        ViewMode = LibraryViewMode.Split;
-    }
 
     private async Task PlayAsync(Game game)
     {
@@ -128,6 +129,130 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 });
             });
         }
+    }
+
+    /// <summary>Runs one action on one game. Used by buttons, the ••• menu and the right-click menu.</summary>
+    public async Task RunGameActionAsync(Guid id, GameAction action)
+    {
+        var game = await _repository.GetAsync(id);
+        if (game is null)
+        {
+            return;
+        }
+
+        switch (action)
+        {
+            case GameAction.Play:
+                await PlayAsync(game);
+                return;
+            case GameAction.Edit:
+                IsQuickViewOpen = false;
+                StartEdit(game);
+                return;
+            case GameAction.OpenFolder:
+                OpenFolder(game);
+                return;
+            case GameAction.ChooseExecutable:
+                await ChooseExecutableAsync(game);
+                return;
+            case GameAction.Remove:
+                await RemoveGameAsync(game);
+                return;
+            case GameAction.ToggleFavorite:
+                game.IsFavorite = !game.IsFavorite;
+                break;
+            case GameAction.ToggleHidden:
+                game.IsHidden = !game.IsHidden;
+                IsQuickViewOpen = false;
+                if (_selectedId == id)
+                {
+                    _selectedId = null;
+                    SelectedDetails = null;
+                }
+
+                break;
+            case GameAction.StatusPlaying:
+                game.Status = PlayStatus.Playing;
+                break;
+            case GameAction.StatusCompleted:
+                game.Status = PlayStatus.Completed;
+                break;
+            case GameAction.StatusBacklog:
+                game.Status = PlayStatus.Backlog;
+                break;
+            case GameAction.StatusNone:
+                game.Status = PlayStatus.None;
+                break;
+        }
+
+        await _repository.UpdateAsync(game);
+        await RefreshAsync(id);
+    }
+
+    private async Task RefreshAsync(Guid id)
+    {
+        await ReloadAsync();
+        if (_selectedId == id && await _repository.GetAsync(id) is { } fresh)
+        {
+            SelectedDetails = CreateDetails(fresh);
+        }
+    }
+
+    private void OpenFolder(Game game)
+    {
+        if (string.IsNullOrWhiteSpace(game.InstallPath) || !Directory.Exists(game.InstallPath))
+        {
+            NoticeText = "The install folder was not found.";
+            return;
+        }
+
+        _shell.OpenFolder(game.InstallPath);
+    }
+
+    private async Task ChooseExecutableAsync(Game game)
+    {
+        var path = await _exePicker.PickAsync(game.InstallPath);
+        if (path is null)
+        {
+            return;
+        }
+
+        game.ExecutablePath = path;
+        game.NeedsExecutableCheck = false;
+        await _repository.UpdateAsync(game);
+        await RefreshAsync(game.Id);
+    }
+
+    private async Task RemoveGameAsync(Game game)
+    {
+        var confirmed = await _dialogs.ConfirmAsync(
+            "Remove from library",
+            $"Remove \"{game.Name}\" from your library? Your game files are not touched.",
+            "Remove");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        IsQuickViewOpen = false;
+        if (game.SourceStore == SourceStore.Manual)
+        {
+            await _repository.RemoveAsync(game.Id);
+        }
+        else
+        {
+            // Scanned games stay as a quiet record so the next scan does not add them back.
+            game.IsRemoved = true;
+            await _repository.UpdateAsync(game);
+        }
+
+        if (_selectedId == game.Id)
+        {
+            _selectedId = null;
+            SelectedDetails = null;
+        }
+
+        await ReloadAsync();
     }
 
     private void StartEdit(Game game) => Editor = new GameEditorViewModel(game, _repository, _artwork, _picker, CloseEditorAsync);
@@ -225,7 +350,9 @@ public sealed partial class LibraryViewModel : ViewModelBase
             ApplyTags(tagCounts, active?.Tag);
 
             IsEmpty = Games.Count == 0;
-            CountText = Games.Count == counts.All ? $"{counts.All} games" : $"{Games.Count} of {counts.All} games";
+            CountText = active?.Filter == LibraryFilter.Hidden ? $"{Games.Count} hidden"
+                : Games.Count == counts.All ? $"{counts.All} games"
+                : $"{Games.Count} of {counts.All} games";
 
             if (SelectedDetails is null && Games.Count > 0)
             {
@@ -250,6 +377,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 LibraryFilter.Completed => counts.Completed,
                 LibraryFilter.Backlog => counts.Backlog,
                 LibraryFilter.Missing => counts.Missing,
+                LibraryFilter.Hidden => counts.Hidden,
                 _ => counts.All,
             };
         }
@@ -274,8 +402,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
-    private async Task AddSampleGamesAsync()
+    public async Task AddSampleGamesAsync()
     {
         string[] names =
         [
@@ -292,6 +419,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             await _repository.AddAsync(new Game
             {
                 Name = names[i],
+                SourceId = $"sample:{Guid.NewGuid():N}",
                 Developer = "Studio Name",
                 Description = "Placeholder description for a sample game. Real text arrives with metadata.",
                 ReleaseDate = new DateOnly(2015 + i % 9, 1 + i % 12, 1 + i),
@@ -310,15 +438,33 @@ public sealed partial class LibraryViewModel : ViewModelBase
         await ReloadAsync();
     }
 
-    [RelayCommand]
-    private async Task ClearLibraryAsync()
+    public async Task RemoveSampleGamesAsync()
     {
-        var all = await _repository.ListAsync(new GameQuery());
-        foreach (var g in all)
+        foreach (var g in await _repository.ListAsync(new GameQuery(IncludeAll: true)))
         {
-            await _repository.RemoveAsync(g.Id);
+            if (g.SourceId is not null && g.SourceId.StartsWith("sample:", StringComparison.Ordinal))
+            {
+                await _repository.RemoveAsync(g.Id);
+            }
         }
 
+        await ResetSelectionAndReloadAsync();
+    }
+
+    public async Task ClearLibraryAsync()
+    {
+        await _repository.ClearAsync();
+        await ResetSelectionAndReloadAsync();
+    }
+
+    public async Task RestoreRemovedGamesAsync()
+    {
+        await _repository.RestoreRemovedAsync();
+        await ReloadAsync();
+    }
+
+    private async Task ResetSelectionAndReloadAsync()
+    {
         _selectedId = null;
         SelectedDetails = null;
         await ReloadAsync();

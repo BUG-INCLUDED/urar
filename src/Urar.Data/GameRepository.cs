@@ -17,6 +17,12 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         await using var db = await factory.CreateDbContextAsync(ct);
         IQueryable<Game> q = db.Games.AsNoTracking();
 
+        if (!query.IncludeAll)
+        {
+            q = q.Where(g => !g.IsRemoved);
+            q = query.Filter == LibraryFilter.Hidden ? q.Where(g => g.IsHidden) : q.Where(g => !g.IsHidden);
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Text))
         {
             var pattern = $"%{query.Text.Trim()}%";
@@ -54,13 +60,14 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
     public async Task<int> CountAsync(CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        return await db.Games.CountAsync(ct);
+        return await db.Games.CountAsync(g => !g.IsRemoved, ct);
     }
 
     public async Task<LibraryCounts> GetCountsAsync(CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        var games = db.Games.AsNoTracking();
+        var all = db.Games.AsNoTracking().Where(g => !g.IsRemoved);
+        var games = all.Where(g => !g.IsHidden);
         return new LibraryCounts(
             All: await games.CountAsync(ct),
             Installed: await games.CountAsync(g => g.IsInstalled && !g.IsMissing, ct),
@@ -68,13 +75,14 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             Playing: await games.CountAsync(g => g.Status == PlayStatus.Playing, ct),
             Completed: await games.CountAsync(g => g.Status == PlayStatus.Completed, ct),
             Backlog: await games.CountAsync(g => g.Status == PlayStatus.Backlog, ct),
-            Missing: await games.CountAsync(g => g.IsMissing, ct));
+            Missing: await games.CountAsync(g => g.IsMissing, ct),
+            Hidden: await all.CountAsync(g => g.IsHidden, ct));
     }
 
     public async Task<IReadOnlyList<TagCount>> GetTagCountsAsync(CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        var games = await db.Games.AsNoTracking().ToListAsync(ct);
+        var games = await db.Games.AsNoTracking().Where(g => !g.IsRemoved && !g.IsHidden).ToListAsync(ct);
         return games
             .SelectMany(g => g.Tags.Distinct(StringComparer.OrdinalIgnoreCase))
             .GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
@@ -101,5 +109,17 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await db.Games.Where(g => g.Id == id).ExecuteDeleteAsync(ct);
+    }
+
+    public async Task ClearAsync(CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        await db.Games.ExecuteDeleteAsync(ct);
+    }
+
+    public async Task<int> RestoreRemovedAsync(CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        return await db.Games.Where(g => g.IsRemoved).ExecuteUpdateAsync(s => s.SetProperty(g => g.IsRemoved, false), ct);
     }
 }

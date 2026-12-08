@@ -8,11 +8,11 @@ public partial class GameDetailsView : UserControl
 {
     public GameDetailsView() => InitializeComponent();
 
-    private void OnEditMetadataClick(object? sender, RoutedEventArgs e)
+    private void OnMoreClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is GameDetailsViewModel vm)
+        if (sender is Control button && DataContext is GameDetailsViewModel vm)
         {
-            vm.EditCommand.Execute(null);
+            GameMenu.Open(button, vm.IsHidden, vm.RunAsync);
         }
     }
 }

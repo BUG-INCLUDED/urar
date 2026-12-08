@@ -12,4 +12,10 @@ public interface IGameRepository
     Task AddAsync(Game game, CancellationToken ct = default);
     Task UpdateAsync(Game game, CancellationToken ct = default);
     Task RemoveAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Deletes every game, including hidden and removed ones.</summary>
+    Task ClearAsync(CancellationToken ct = default);
+
+    /// <summary>Brings back scanned games the user removed. Returns how many.</summary>
+    Task<int> RestoreRemovedAsync(CancellationToken ct = default);
 }

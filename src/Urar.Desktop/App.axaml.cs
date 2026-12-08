@@ -27,6 +27,9 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IArtworkStore>(new ArtworkStore(ArtworkStore.DefaultDirectory));
         services.AddSingleton<IGameLauncher, GameLauncher>();
         services.AddSingleton<IImagePicker, ImagePicker>();
+        services.AddSingleton<IExecutablePicker, ExecutablePicker>();
+        services.AddSingleton<IShell, Shell>();
+        services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<IFolderPicker, FolderPicker>();
         services.AddSingleton<IScanLocationRepository, ScanLocationRepository>();
         services.AddSingleton<ILibraryScanner, LibraryScanner>();

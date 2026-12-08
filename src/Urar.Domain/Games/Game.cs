@@ -48,6 +48,18 @@ public class Game
     public bool IsMissing { get; set; }
 
     public bool IsFavorite { get; set; }
+
+    /// <summary>Kept in the library but out of the way. Shown only in the Hidden collection.</summary>
+    public bool IsHidden { get; set; }
+
+    /// <summary>
+    /// The user removed a scanned game. The row stays so the next scan does not add it back;
+    /// "Restore removed games" in Settings brings these back.
+    /// </summary>
+    public bool IsRemoved { get; set; }
+
+    /// <summary>The scan was not sure which program starts this game and the user has not confirmed one.</summary>
+    public bool NeedsExecutableCheck { get; set; }
     public PlayStatus Status { get; set; } = PlayStatus.None;
 
     public string? CoverPath { get; set; }

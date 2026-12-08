@@ -1,29 +1,21 @@
 using System.Globalization;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Urar.Application.Games;
 using Urar.Domain.Games;
 
 namespace Urar.Desktop.ViewModels;
 
-public sealed partial class GameDetailsViewModel : ObservableObject
+/// <summary>What the details panel and the quick view show for one game. Every button goes through <see cref="RunAsync"/>.</summary>
+public sealed partial class GameDetailsViewModel
 {
     private readonly Game _game;
-    private readonly IGameRepository _repository;
-    private readonly Func<Task> _onChanged;
-    private readonly Action<Game> _onEdit;
-    private readonly Func<Game, Task> _onPlay;
+    private readonly Func<GameAction, Task> _run;
 
-    public GameDetailsViewModel(Game game, IGameRepository repository, Func<Task> onChanged, Action<Game> onEdit, Func<Game, Task> onPlay)
+    public GameDetailsViewModel(Game game, Func<GameAction, Task> run)
     {
-        _onEdit = onEdit;
-        _onPlay = onPlay;
         _game = game;
-        _repository = repository;
-        _onChanged = onChanged;
-        _isFavorite = game.IsFavorite;
+        _run = run;
 
         Name = game.Name;
         Developer = string.IsNullOrWhiteSpace(game.Developer) ? "Unknown developer" : game.Developer;
@@ -33,6 +25,16 @@ public sealed partial class GameDetailsViewModel : ObservableObject
         PlayedText = game.TotalPlaytime > TimeSpan.Zero ? $"{(int)game.TotalPlaytime.TotalHours} h" : "Never";
         LastPlayedText = FormatLastPlayed(game.LastPlayedAtUtc);
         LaunchesText = game.LaunchCount.ToString(CultureInfo.InvariantCulture);
+        StatusText = game.Status switch
+        {
+            PlayStatus.Playing => "Playing",
+            PlayStatus.Completed => "Completed",
+            PlayStatus.Backlog => "Backlog",
+            _ => "Not set",
+        };
+        IsFavorite = game.IsFavorite;
+        IsHidden = game.IsHidden;
+        NeedsExecutableCheck = game.NeedsExecutableCheck;
         HeroBrush = PlaceholderArt.Brush(game.Name, wide: true);
         HeroImage = ImageLoader.Load(game.HeroPath, 1400);
         LogoImage = ImageLoader.Load(game.LogoPath, 600);
@@ -53,8 +55,10 @@ public sealed partial class GameDetailsViewModel : ObservableObject
     public string PlayedText { get; }
     public string LastPlayedText { get; }
     public string LaunchesText { get; }
-    public string DeveloperAndYear => ReleaseYear is null ? Developer : $"{Developer} · {ReleaseYear}";
-    private int? ReleaseYear => _game.ReleaseDate?.Year;
+    public string StatusText { get; }
+    public bool IsFavorite { get; }
+    public bool IsHidden { get; }
+    public bool NeedsExecutableCheck { get; }
     public IBrush HeroBrush { get; }
     public Bitmap? HeroImage { get; }
     public Bitmap? LogoImage { get; }
@@ -62,23 +66,12 @@ public sealed partial class GameDetailsViewModel : ObservableObject
     public bool ShowHeroTitle => LogoImage is null && HeroImage is null;
     public IReadOnlyList<ShotItem> ShotItems { get; }
 
-    [ObservableProperty]
-    private bool _isFavorite;
+    public Task RunAsync(GameAction action) => _run(action);
 
-    [RelayCommand]
-    private Task Play() => _onPlay(_game);
-
-    [RelayCommand]
-    private void Edit() => _onEdit(_game);
-
-    [RelayCommand]
-    private async Task ToggleFavoriteAsync()
-    {
-        _game.IsFavorite = !_game.IsFavorite;
-        await _repository.UpdateAsync(_game);
-        IsFavorite = _game.IsFavorite;
-        await _onChanged();
-    }
+    [RelayCommand] private Task Play() => _run(GameAction.Play);
+    [RelayCommand] private Task Edit() => _run(GameAction.Edit);
+    [RelayCommand] private Task ToggleFavorite() => _run(GameAction.ToggleFavorite);
+    [RelayCommand] private Task ChooseExecutable() => _run(GameAction.ChooseExecutable);
 
     private static string FormatLastPlayed(DateTime? utc)
     {

@@ -44,6 +44,43 @@
           <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource Text2Brush}" />
         </StackPanel>
       </Border>
+
+      <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+              BorderThickness="1" CornerRadius="12" Padding="18">
+        <StackPanel Spacing="14">
+          <StackPanel>
+            <TextBlock Text="Library maintenance" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="Your game files are never touched by anything here."
+                       Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Text="Restore removed games" />
+              <TextBlock Text="Brings back games you removed from the library after a scan." FontSize="12"
+                         Foreground="{DynamicResource Text3Brush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Restore" Command="{Binding RestoreRemovedCommand}" VerticalAlignment="Center" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Text="Clear library" />
+              <TextBlock Text="Removes every game and the artwork you added. A scan can find your games again." FontSize="12"
+                         Foreground="{DynamicResource Text3Brush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Clear library…" Command="{Binding ClearLibraryCommand}" VerticalAlignment="Center" />
+          </Grid>
+
+          <StackPanel Spacing="10" IsVisible="{Binding ShowDevTools}">
+            <TextBlock Text="Developer tools (debug builds only)" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="Add sample games" Command="{Binding AddSampleGamesCommand}" />
+              <Button Content="Remove sample games" Command="{Binding RemoveSampleGamesCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

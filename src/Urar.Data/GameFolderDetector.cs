@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Urar.Data;
 
-public sealed record DetectedGame(string Folder, string Executable, string Name);
+public sealed record DetectedGame(string Folder, string Executable, string Name, bool Confident);
 
 /// <summary>
 /// Finds games inside a scan location. A game is a folder that holds a real executable,
@@ -79,10 +79,9 @@ public static partial class GameFolderDetector
                 continue;
             }
 
-            var executable = FindExecutable(child);
-            if (executable is not null)
+            if (FindExecutable(child) is var (executable, confident))
             {
-                found.Add(new DetectedGame(child, executable, ChooseName(child, executable)));
+                found.Add(new DetectedGame(child, executable, ChooseName(child, executable), confident));
             }
             else if (deep && depth < MaxDepth)
             {
@@ -91,7 +90,10 @@ public static partial class GameFolderDetector
         }
     }
 
-    private static string? FindExecutable(string folder)
+    /// <summary>
+    /// Confident means the executable is named like the folder, or it is the only real candidate.
+    /// </summary>
+    private static (string Path, bool Confident)? FindExecutable(string folder)
     {
         var candidates = Real(SafeFiles(folder));
         if (candidates.Count == 0)
@@ -105,8 +107,10 @@ public static partial class GameFolderDetector
         }
 
         var key = Normalize(Path.GetFileName(folder));
-        return candidates.FirstOrDefault(f => Normalize(Path.GetFileNameWithoutExtension(f)) == key)
-            ?? candidates.OrderByDescending(SafeLength).First();
+        var match = candidates.FirstOrDefault(f => Normalize(Path.GetFileNameWithoutExtension(f)) == key);
+        return match is not null
+            ? (match, true)
+            : (candidates.OrderByDescending(SafeLength).First(), candidates.Count == 1);
     }
 
     private static void CollectFromBinaryFolders(string folder, int depth, List<string> into)

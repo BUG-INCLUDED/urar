@@ -1,6 +1,6 @@
 namespace Urar.Application.Games;
 
-public enum LibraryFilter { All, Installed, Favorites, Playing, Completed, Backlog, Missing }
+public enum LibraryFilter { All, Installed, Favorites, Playing, Completed, Backlog, Missing, Hidden }
 
 public enum LibrarySort { Name, RecentlyPlayed, RecentlyAdded, Playtime }
 
@@ -8,8 +8,9 @@ public sealed record GameQuery(
     string? Text = null,
     LibraryFilter Filter = LibraryFilter.All,
     LibrarySort Sort = LibrarySort.Name,
-    string? Tag = null);
+    string? Tag = null,
+    bool IncludeAll = false);
 
-public sealed record LibraryCounts(int All, int Installed, int Favorites, int Playing, int Completed, int Backlog, int Missing);
+public sealed record LibraryCounts(int All, int Installed, int Favorites, int Playing, int Completed, int Backlog, int Missing, int Hidden);
 
 public sealed record TagCount(string Tag, int Count);

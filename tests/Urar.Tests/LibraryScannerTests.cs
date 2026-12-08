@@ -85,4 +85,55 @@ public sealed class LibraryScannerTests : IDisposable
 
         Assert.Single(await _locations.ListAsync());
     }
+
+    [Fact]
+    public async Task A_game_the_user_removed_is_not_added_back_by_the_next_scan()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"AshenRoad\ashen.exe");
+        await _locations.AddAsync(dir.Path);
+        await _scanner.ScanAsync();
+
+        var game = Assert.Single(await _games.ListAsync(new GameQuery()));
+        game.IsRemoved = true;
+        await _games.UpdateAsync(game);
+        var again = await _scanner.ScanAsync();
+
+        Assert.Equal(0, again.Added);
+        Assert.Empty(await _games.ListAsync(new GameQuery()));
+        Assert.Single(await _games.ListAsync(new GameQuery(IncludeAll: true)));
+    }
+
+    [Fact]
+    public async Task Hidden_games_are_not_duplicated_by_the_next_scan()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"AshenRoad\ashen.exe");
+        await _locations.AddAsync(dir.Path);
+        await _scanner.ScanAsync();
+        var game = Assert.Single(await _games.ListAsync(new GameQuery()));
+        game.IsHidden = true;
+        await _games.UpdateAsync(game);
+
+        var again = await _scanner.ScanAsync();
+
+        Assert.Equal(0, again.Added);
+    }
+
+    [Fact]
+    public async Task The_scan_flags_games_whose_executable_it_is_unsure_about()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"Sure Game\sure.exe");
+        dir.Exe(@"Muddled\one.exe", 100);
+        dir.Exe(@"Muddled\two.exe", 200);
+        dir.Exe(@"Matched\matched.exe", 5);
+        dir.Exe(@"Matched\other.exe", 500);
+        await _locations.AddAsync(dir.Path);
+
+        await _scanner.ScanAsync();
+
+        var flagged = (await _games.ListAsync(new GameQuery())).Where(g => g.NeedsExecutableCheck).Select(g => g.Name);
+        Assert.Equal(["Muddled"], flagged);
+    }
 }

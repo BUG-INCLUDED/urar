@@ -34,6 +34,35 @@ public static class UrarDatabase
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await db.Database.EnsureCreatedAsync(ct);
+        await UpgradeSchemaAsync(factory, ct);
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
+    }
+
+    private static readonly (string Column, string Definition)[] GameColumns =
+    [
+        ("IsHidden", "INTEGER NOT NULL DEFAULT 0"),
+        ("IsRemoved", "INTEGER NOT NULL DEFAULT 0"),
+        ("NeedsExecutableCheck", "INTEGER NOT NULL DEFAULT 0"),
+    ];
+
+    /// <summary>
+    /// Adds columns that newer versions need to a database created by an older version.
+    /// A stand-in until real EF migrations replace it.
+    /// </summary>
+    public static async Task UpgradeSchemaAsync(IDbContextFactory<UrarDbContext> factory, CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+#pragma warning disable EF1002 // Column names are constants in this file, never user input.
+        foreach (var (column, definition) in GameColumns)
+        {
+            var present = await db.Database
+                .SqlQueryRaw<int>($"SELECT COUNT(*) AS Value FROM pragma_table_info('Games') WHERE name = '{column}'")
+                .SingleAsync(ct);
+            if (present == 0)
+            {
+                await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"Games\" ADD COLUMN \"{column}\" {definition}", ct);
+            }
+        }
+#pragma warning restore EF1002
     }
 }

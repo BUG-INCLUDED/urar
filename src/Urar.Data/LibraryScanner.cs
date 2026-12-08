@@ -9,7 +9,7 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
     public async Task<ScanResult> ScanAsync(CancellationToken ct = default)
     {
         var known = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
-        foreach (var g in await games.ListAsync(new GameQuery(), ct))
+        foreach (var g in await games.ListAsync(new GameQuery(IncludeAll: true), ct))
         {
             if (g.SourceStore == SourceStore.Folder && g.InstallPath is not null)
             {
@@ -28,6 +28,11 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
 
                 if (known.TryGetValue(found.Folder, out var game))
                 {
+                    if (game.IsRemoved)
+                    {
+                        continue;
+                    }
+
                     var changed = false;
                     if (game.IsMissing)
                     {
@@ -45,6 +50,7 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
                     if (string.IsNullOrEmpty(game.ExecutablePath))
                     {
                         game.ExecutablePath = found.Executable;
+                        game.NeedsExecutableCheck = !found.Confident;
                         changed = true;
                     }
 
@@ -63,6 +69,7 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
                         InstallPath = found.Folder,
                         ExecutablePath = found.Executable,
                         IsInstalled = true,
+                        NeedsExecutableCheck = !found.Confident,
                     };
                     await games.AddAsync(created, ct);
                     known[found.Folder] = created;
@@ -73,7 +80,7 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
 
         // A folder or whole drive that is gone only marks its games as missing. Nothing is deleted.
         var missing = 0;
-        foreach (var game in known.Values.Where(g => !g.IsMissing && !Directory.Exists(g.InstallPath)))
+        foreach (var game in known.Values.Where(g => !g.IsRemoved && !g.IsMissing && !Directory.Exists(g.InstallPath)))
         {
             game.IsMissing = true;
             await games.UpdateAsync(game, ct);
