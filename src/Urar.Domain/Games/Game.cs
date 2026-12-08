@@ -15,6 +15,10 @@ public class Game
         public const string Genres = nameof(Genres);
         public const string Series = nameof(Series);
         public const string Franchise = nameof(Franchise);
+        public const string Cover = nameof(Cover);
+        public const string Hero = nameof(Hero);
+        public const string Logo = nameof(Logo);
+        public const string Screenshots = nameof(Screenshots);
     }
 
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -119,6 +123,15 @@ public class Game
         if (franchise != Franchise) { Franchise = franchise; MarkOverridden(Fields.Franchise); }
 
         Tags = CleanList(edit.Tags);
+    }
+
+    /// <summary>Applies artwork the user picked by hand. Changed kinds are marked as overrides.</summary>
+    public void ApplyArtwork(string? cover, string? hero, string? logo, IReadOnlyList<string> screenshots)
+    {
+        if (cover != CoverPath) { CoverPath = cover; MarkOverridden(Fields.Cover); }
+        if (hero != HeroPath) { HeroPath = hero; MarkOverridden(Fields.Hero); }
+        if (logo != LogoPath) { LogoPath = logo; MarkOverridden(Fields.Logo); }
+        if (!screenshots.SequenceEqual(ScreenshotPaths)) { ScreenshotPaths = [.. screenshots]; MarkOverridden(Fields.Screenshots); }
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

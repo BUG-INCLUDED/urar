@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Urar.Application.Artwork;
 using Urar.Application.Games;
+using Urar.Desktop.Services;
 using Urar.Domain.Games;
 
 namespace Urar.Desktop.ViewModels;
@@ -9,12 +11,16 @@ namespace Urar.Desktop.ViewModels;
 public sealed partial class LibraryViewModel : ViewModelBase
 {
     private readonly IGameRepository _repository;
+    private readonly IArtworkStore _artwork;
+    private readonly IImagePicker _picker;
     private CancellationTokenSource? _loadCts;
     private Guid? _selectedId;
 
-    public LibraryViewModel(IGameRepository repository)
+    public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker)
     {
         _repository = repository;
+        _artwork = artwork;
+        _picker = picker;
         Collections =
         [
             new("All games", LibraryFilter.All, null, SelectItem) { IsSelected = true },
@@ -71,7 +77,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
     public bool IsEditing => Editor is not null;
 
-    private void StartEdit(Game game) => Editor = new GameEditorViewModel(game, _repository, CloseEditorAsync);
+    private void StartEdit(Game game) => Editor = new GameEditorViewModel(game, _repository, _artwork, _picker, CloseEditorAsync);
 
     private async Task CloseEditorAsync(bool saved)
     {

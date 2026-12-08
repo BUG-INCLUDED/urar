@@ -56,7 +56,8 @@
                               Width="132" Height="198" CornerRadius="8" ClipToBounds="True"
                               Background="{Binding CoverBrush}">
                         <Grid>
-                          <TextBlock Text="{Binding CoverTitle}" VerticalAlignment="Bottom" Margin="10"
+                          <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
+                          <TextBlock Text="{Binding CoverTitle}" IsVisible="{Binding !HasCover}" VerticalAlignment="Bottom" Margin="10"
                                      FontSize="15" FontWeight="Bold" TextWrapping="Wrap" />
                           <Border IsVisible="{Binding IsMissing}" HorizontalAlignment="Left" VerticalAlignment="Top"
                                   Margin="8" Padding="8,3" CornerRadius="10" Background="{DynamicResource BgBrush}">

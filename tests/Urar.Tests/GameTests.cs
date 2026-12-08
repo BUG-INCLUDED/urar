@@ -143,4 +143,16 @@ public class GameTests
         Assert.Equal(["Favourite"], game.Tags);
         Assert.Empty(game.OverriddenFields);
     }
+
+    [Fact]
+    public void ApplyArtwork_marks_only_changed_kinds_as_overrides()
+    {
+        var game = new Game { Name = "Game", CoverPath = "old.png" };
+
+        game.ApplyArtwork("new.png", null, null, ["s1.png"]);
+
+        Assert.Equal("new.png", game.CoverPath);
+        Assert.Equal(["s1.png"], game.ScreenshotPaths);
+        Assert.Equal(["Cover", "Screenshots"], game.OverriddenFields);
+    }
 }

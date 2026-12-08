@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Urar.Application.Games;
@@ -31,11 +32,13 @@ public sealed partial class GameDetailsViewModel : ObservableObject
         LastPlayedText = FormatLastPlayed(game.LastPlayedAtUtc);
         LaunchesText = game.LaunchCount.ToString(CultureInfo.InvariantCulture);
         HeroBrush = PlaceholderArt.Brush(game.Name, wide: true);
-        ShotBrushes =
+        HeroImage = ImageLoader.Load(game.HeroPath, 1400);
+        LogoImage = ImageLoader.Load(game.LogoPath, 600);
+        ShotItems =
         [
-            PlaceholderArt.Brush(game.Name + "1", wide: true),
-            PlaceholderArt.Brush(game.Name + "2", wide: true),
-            PlaceholderArt.Brush(game.Name + "3", wide: true),
+            .. Enumerable.Range(0, 3).Select(i => new ShotItem(
+                PlaceholderArt.Brush(game.Name + (i + 1), wide: true),
+                i < game.ScreenshotPaths.Count ? ImageLoader.Load(game.ScreenshotPaths[i], 640) : null)),
         ];
     }
 
@@ -49,7 +52,11 @@ public sealed partial class GameDetailsViewModel : ObservableObject
     public string LastPlayedText { get; }
     public string LaunchesText { get; }
     public IBrush HeroBrush { get; }
-    public IReadOnlyList<IBrush> ShotBrushes { get; }
+    public Bitmap? HeroImage { get; }
+    public Bitmap? LogoImage { get; }
+    public bool HasLogo => LogoImage is not null;
+    public bool ShowHeroTitle => LogoImage is null && HeroImage is null;
+    public IReadOnlyList<ShotItem> ShotItems { get; }
 
     [ObservableProperty]
     private bool _isFavorite;
@@ -84,3 +91,5 @@ public sealed partial class GameDetailsViewModel : ObservableObject
         };
     }
 }
+
+public sealed record ShotItem(IBrush Brush, Bitmap? Image);

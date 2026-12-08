@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Urar.Desktop.ViewModels"
+             xmlns:img="using:Avalonia.Media.Imaging"
              x:Class="Urar.Desktop.Views.GameEditorView"
              x:DataType="vm:GameEditorViewModel">
   <Grid RowDefinitions="*,Auto">
@@ -15,9 +16,27 @@
                        Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
           </StackPanel>
 
+          <Border Height="130" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Surface2Brush}"
+                  BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+            <Grid>
+              <Image Source="{Binding HeroImage}" Stretch="UniformToFill" />
+              <Button Content="Replace banner" Command="{Binding ReplaceBannerCommand}" HorizontalAlignment="Right"
+                      VerticalAlignment="Bottom" Margin="12" />
+            </Grid>
+          </Border>
+
           <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
                   BorderThickness="1" CornerRadius="12" Padding="18">
-            <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*">
+              <StackPanel Grid.Column="0" Spacing="8" Margin="0,0,18,0" VerticalAlignment="Top">
+                <Border Width="140" Height="210" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Surface2Brush}"
+                        BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                  <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
+                </Border>
+                <Button Content="Replace cover" Command="{Binding ReplaceCoverCommand}" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" />
+              </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="12">
               <TextBlock Text="Game information" FontSize="16" FontWeight="SemiBold" />
               <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
                 <TextBlock Grid.Row="0" Text="Name *" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
@@ -39,6 +58,45 @@
                 <TextBlock Text="Franchise" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
                 <TextBox Grid.Column="1" Text="{Binding Franchise}" />
               </Grid>
+            </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+                  BorderThickness="1" CornerRadius="12" Padding="18">
+            <StackPanel Spacing="14">
+              <TextBlock Text="Artwork" FontSize="16" FontWeight="SemiBold" />
+
+              <Grid ColumnDefinitions="110,*,Auto,Auto">
+                <TextBlock Text="Logo" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                <Border Grid.Column="1" Width="160" Height="56" HorizontalAlignment="Left" CornerRadius="8" ClipToBounds="True"
+                        Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                  <Image Source="{Binding LogoImage}" Stretch="Uniform" Margin="6" />
+                </Border>
+                <Button Grid.Column="2" Content="Upload" Command="{Binding ReplaceLogoCommand}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <Button Grid.Column="3" Content="Remove" Command="{Binding RemoveLogoCommand}" VerticalAlignment="Center" />
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock Text="{Binding ScreenshotsLabel}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="+ Add" Command="{Binding AddScreenshotsCommand}" Margin="0,0,8,0" />
+                <Button Grid.Column="2" Content="Clear all" Command="{Binding ClearScreenshotsCommand}" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Screenshots}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="img:Bitmap">
+                    <Border Width="150" Height="90" Margin="0,0,8,8" CornerRadius="8" ClipToBounds="True"
+                            BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                      <Image Source="{Binding}" Stretch="UniformToFill" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
           </Border>
 
