@@ -84,6 +84,48 @@ public class Game
         MetadataExternalId = m.ExternalId;
     }
 
+    /// <summary>
+    /// Applies the user's hand edits. Every field that actually changed is marked as an
+    /// override so a later metadata refresh leaves it alone. Tags are the user's own and are not overrides.
+    /// </summary>
+    public void ApplyEdit(GameEdit edit)
+    {
+        var name = edit.Name?.Trim();
+        if (string.IsNullOrEmpty(name))
+        {
+            throw new ArgumentException("A game needs a name.", nameof(edit));
+        }
+
+        if (name != Name) { Name = name; MarkOverridden(Fields.Name); }
+
+        var developer = Clean(edit.Developer);
+        if (developer != Developer) { Developer = developer; MarkOverridden(Fields.Developer); }
+
+        var publisher = Clean(edit.Publisher);
+        if (publisher != Publisher) { Publisher = publisher; MarkOverridden(Fields.Publisher); }
+
+        var description = Clean(edit.Description);
+        if (description != Description) { Description = description; MarkOverridden(Fields.Description); }
+
+        if (edit.ReleaseDate != ReleaseDate) { ReleaseDate = edit.ReleaseDate; MarkOverridden(Fields.ReleaseDate); }
+
+        var genres = CleanList(edit.Genres);
+        if (!genres.SequenceEqual(Genres)) { Genres = genres; MarkOverridden(Fields.Genres); }
+
+        var series = Clean(edit.Series);
+        if (series != Series) { Series = series; MarkOverridden(Fields.Series); }
+
+        var franchise = Clean(edit.Franchise);
+        if (franchise != Franchise) { Franchise = franchise; MarkOverridden(Fields.Franchise); }
+
+        Tags = CleanList(edit.Tags);
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static List<string> CleanList(IEnumerable<string> values) =>
+        values.Select(v => v.Trim()).Where(v => v.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     /// <summary>Adds a finished session to the game's totals.</summary>
     public void RecordSession(PlaySession session)
     {

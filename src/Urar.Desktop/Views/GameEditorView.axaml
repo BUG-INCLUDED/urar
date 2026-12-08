@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Urar.Desktop.ViewModels"
+             x:Class="Urar.Desktop.Views.GameEditorView"
+             x:DataType="vm:GameEditorViewModel">
+  <Grid RowDefinitions="*,Auto">
+
+    <ScrollViewer Grid.Row="0">
+      <Grid ColumnDefinitions="*,300" Margin="24,24,24,16">
+
+        <StackPanel Grid.Column="0" Spacing="16" Margin="0,0,16,0">
+          <StackPanel>
+            <TextBlock Text="Edit game metadata" FontSize="24" FontWeight="SemiBold" />
+            <TextBlock Text="Your edits are kept as overrides and survive a metadata refresh."
+                       Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+          </StackPanel>
+
+          <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+                  BorderThickness="1" CornerRadius="12" Padding="18">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Game information" FontSize="16" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+                <TextBlock Grid.Row="0" Text="Name *" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Name}" />
+                <TextBlock Grid.Row="1" Text="Developer" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Developer}" />
+                <TextBlock Grid.Row="2" Text="Publisher" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Publisher}" />
+                <TextBlock Grid.Row="3" Text="Release date" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ReleaseDateText}" PlaceholderText="YYYY-MM-DD" />
+                <TextBlock Grid.Row="4" Text="Genres" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding GenresText}" PlaceholderText="Separate with commas" />
+                <TextBlock Grid.Row="5" Text="Tags" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding TagsText}" PlaceholderText="Separate with commas" />
+                <TextBlock Grid.Row="6" Text="Series" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Series}" />
+              </Grid>
+              <Grid ColumnDefinitions="110,*">
+                <TextBlock Text="Franchise" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                <TextBox Grid.Column="1" Text="{Binding Franchise}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+                  BorderThickness="1" CornerRadius="12" Padding="18">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Description" FontSize="16" FontWeight="SemiBold" />
+              <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Spacing="16" Margin="0,64,0,0">
+          <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+                  BorderThickness="1" CornerRadius="12" Padding="18">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Metadata quality" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="{Binding QualityText}" FontWeight="SemiBold" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Quality}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:QualityItem">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                      <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Text2Brush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Mark}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Updates after you save." FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+                  BorderThickness="1" CornerRadius="12" Padding="18">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Metadata source" FontSize="16" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Current" Foreground="{DynamicResource Text2Brush}" />
+                <TextBlock Grid.Column="1" Text="{Binding SourceText}" />
+              </Grid>
+              <TextBlock Text="Online search and restore arrive with IGDB." FontSize="12"
+                         Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+
+    <Border Grid.Row="1" BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,1,0,0" Padding="24,0" Height="64">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Text="{Binding ErrorText}" IsVisible="{Binding HasError}" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelCommand}" Width="110" Height="40"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,12,0" VerticalAlignment="Center" />
+        <Button Grid.Column="2" Classes="primary" Content="Save changes" Command="{Binding SaveCommand}" Width="150"
+                HorizontalContentAlignment="Center" VerticalAlignment="Center" Padding="0" />
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

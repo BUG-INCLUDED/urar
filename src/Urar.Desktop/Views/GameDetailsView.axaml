@@ -39,6 +39,7 @@
                       IsVisible="{Binding IsFavorite}" />
               </Panel>
             </Button>
+            <Button Content="Edit metadata" Command="{Binding EditCommand}" Height="44" Padding="18,0" VerticalContentAlignment="Center" />
             <Button Classes="iconbtn" Content="•••" />
           </StackPanel>
 

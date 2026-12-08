@@ -65,6 +65,29 @@ public sealed partial class LibraryViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasSelection), nameof(NoSelection))]
     private GameDetailsViewModel? _selectedDetails;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditing))]
+    private GameEditorViewModel? _editor;
+
+    public bool IsEditing => Editor is not null;
+
+    private void StartEdit(Game game) => Editor = new GameEditorViewModel(game, _repository, CloseEditorAsync);
+
+    private async Task CloseEditorAsync(bool saved)
+    {
+        Editor = null;
+        if (!saved)
+        {
+            return;
+        }
+
+        await ReloadAsync();
+        if (_selectedId is { } id && await _repository.GetAsync(id) is { } game)
+        {
+            SelectedDetails = new GameDetailsViewModel(game, _repository, ReloadAsync, StartEdit);
+        }
+    }
+
     public bool HasSelection => SelectedDetails is not null;
     public bool NoSelection => SelectedDetails is null;
     public bool IsSplit => ViewMode == LibraryViewMode.Split;
@@ -110,7 +133,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
-        SelectedDetails = new GameDetailsViewModel(game, _repository, ReloadAsync);
+        SelectedDetails = new GameDetailsViewModel(game, _repository, ReloadAsync, StartEdit);
     }
 
     public async Task ReloadAsync()

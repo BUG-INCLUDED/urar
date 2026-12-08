@@ -12,9 +12,11 @@ public sealed partial class GameDetailsViewModel : ObservableObject
     private readonly Game _game;
     private readonly IGameRepository _repository;
     private readonly Func<Task> _onChanged;
+    private readonly Action<Game> _onEdit;
 
-    public GameDetailsViewModel(Game game, IGameRepository repository, Func<Task> onChanged)
+    public GameDetailsViewModel(Game game, IGameRepository repository, Func<Task> onChanged, Action<Game> onEdit)
     {
+        _onEdit = onEdit;
         _game = game;
         _repository = repository;
         _onChanged = onChanged;
@@ -51,6 +53,9 @@ public sealed partial class GameDetailsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isFavorite;
+
+    [RelayCommand]
+    private void Edit() => _onEdit(_game);
 
     [RelayCommand]
     private async Task ToggleFavoriteAsync()

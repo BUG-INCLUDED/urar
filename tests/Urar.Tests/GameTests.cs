@@ -83,4 +83,64 @@ public class GameTests
 
         Assert.Equal(TimeSpan.FromMinutes(90), session.Duration);
     }
+
+    private static GameEdit EditOf(Game g, string? name = null, string? developer = "KEEP", string[]? genres = null) => new(
+        name ?? g.Name,
+        developer == "KEEP" ? g.Developer : developer,
+        g.Publisher, g.Description, g.ReleaseDate,
+        genres ?? [.. g.Genres], [.. g.Tags], g.Series, g.Franchise);
+
+    [Fact]
+    public void ApplyEdit_marks_only_changed_fields_as_overrides()
+    {
+        var game = new Game { Name = "Old", Developer = "Dev", Genres = ["RPG"] };
+
+        game.ApplyEdit(EditOf(game, name: "New"));
+
+        Assert.Equal("New", game.Name);
+        Assert.Equal(["Name"], game.OverriddenFields);
+    }
+
+    [Fact]
+    public void ApplyEdit_turns_blank_text_into_null_and_trims()
+    {
+        var game = new Game { Name = "Game", Developer = "Dev" };
+
+        game.ApplyEdit(EditOf(game, name: "  Game  ", developer: "   "));
+
+        Assert.Equal("Game", game.Name);
+        Assert.Null(game.Developer);
+        Assert.Equal(["Developer"], game.OverriddenFields);
+    }
+
+    [Fact]
+    public void ApplyEdit_rejects_an_empty_name()
+    {
+        var game = new Game { Name = "Game" };
+
+        Assert.Throws<ArgumentException>(() => game.ApplyEdit(EditOf(game, name: "  ")));
+    }
+
+    [Fact]
+    public void ApplyEdit_cleans_genre_lists_and_overrides_survive_a_refresh()
+    {
+        var game = new Game { Name = "Game", Genres = ["RPG"] };
+
+        game.ApplyEdit(EditOf(game, genres: [" Action ", "action", "", "Puzzle"]));
+        game.ApplyMetadata(Igdb("Online Name"));
+
+        Assert.Equal(["Action", "Puzzle"], game.Genres);
+        Assert.Equal("Online Name", game.Name);
+    }
+
+    [Fact]
+    public void ApplyEdit_tags_are_not_overrides()
+    {
+        var game = new Game { Name = "Game" };
+
+        game.ApplyEdit(new GameEdit("Game", null, null, null, null, [], ["Favourite", "favourite"], null, null));
+
+        Assert.Equal(["Favourite"], game.Tags);
+        Assert.Empty(game.OverriddenFields);
+    }
 }

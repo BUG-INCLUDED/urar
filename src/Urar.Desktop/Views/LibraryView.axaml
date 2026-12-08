@@ -4,7 +4,8 @@
              xmlns:views="using:Urar.Desktop.Views"
              x:Class="Urar.Desktop.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
-  <Grid RowDefinitions="Auto,*" Margin="24,24,24,24">
+  <Panel>
+  <Grid RowDefinitions="Auto,*" Margin="24,24,24,24" IsVisible="{Binding !IsEditing}">
 
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
@@ -95,4 +96,6 @@
       </Panel>
     </Grid>
   </Grid>
+  <views:GameEditorView DataContext="{Binding Editor}" IsVisible="{Binding IsEditing}" />
+  </Panel>
 </UserControl>
