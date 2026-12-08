@@ -3,6 +3,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Urar.Application.Artwork;
 using Urar.Application.Games;
+using Urar.Application.Library;
 using Urar.Data;
 using Urar.Desktop.Services;
 using Urar.Desktop.ViewModels;
@@ -25,6 +26,10 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IGameRepository, GameRepository>();
         services.AddSingleton<IArtworkStore>(new ArtworkStore(ArtworkStore.DefaultDirectory));
         services.AddSingleton<IImagePicker, ImagePicker>();
+        services.AddSingleton<IFolderPicker, FolderPicker>();
+        services.AddSingleton<IScanLocationRepository, ScanLocationRepository>();
+        services.AddSingleton<ILibraryScanner, LibraryScanner>();
+        services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<MainWindowViewModel>();
         Services = services.BuildServiceProvider();
@@ -34,6 +39,7 @@ public partial class App : Avalonia.Application
             var vm = Services.GetRequiredService<MainWindowViewModel>();
             desktop.MainWindow = new MainWindow { DataContext = vm };
             _ = vm.Library.ReloadAsync();
+            _ = vm.Settings.LoadAsync();
         }
 
         base.OnFrameworkInitializationCompleted();

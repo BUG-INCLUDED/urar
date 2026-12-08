@@ -1,0 +1,88 @@
+using Urar.Application.Games;
+using Urar.Data;
+using Urar.Domain.Games;
+
+namespace Urar.Tests;
+
+public sealed class LibraryScannerTests : IDisposable
+{
+    private readonly TestDbFactory _db = new();
+    private readonly GameRepository _games;
+    private readonly ScanLocationRepository _locations;
+    private readonly LibraryScanner _scanner;
+
+    public LibraryScannerTests()
+    {
+        _games = new GameRepository(_db);
+        _locations = new ScanLocationRepository(_db);
+        _scanner = new LibraryScanner(_games, _locations);
+    }
+
+    public void Dispose() => _db.Dispose();
+
+    [Fact]
+    public async Task Scan_adds_found_games_and_a_second_scan_adds_nothing()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"AshenRoad\ashen.exe");
+        dir.Exe(@"Glass_Orbit\orbit.exe");
+        await _locations.AddAsync(dir.Path);
+
+        var first = await _scanner.ScanAsync();
+        var second = await _scanner.ScanAsync();
+
+        Assert.Equal(2, first.Added);
+        Assert.Equal(0, second.Added);
+        var all = await _games.ListAsync(new GameQuery());
+        Assert.Equal(["Ashen Road", "Glass Orbit"], all.Select(g => g.Name).ToArray());
+        Assert.All(all, g => Assert.True(g.IsInstalled && !g.IsMissing && g.SourceStore == SourceStore.Folder));
+    }
+
+    [Fact]
+    public async Task A_vanished_folder_marks_the_game_missing_and_it_comes_back_when_restored()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"AshenRoad\ashen.exe");
+        await _locations.AddAsync(dir.Path);
+        await _scanner.ScanAsync();
+
+        Directory.Delete(Path.Combine(dir.Path, "AshenRoad"), recursive: true);
+        var afterDelete = await _scanner.ScanAsync();
+        var missing = Assert.Single(await _games.ListAsync(new GameQuery()));
+
+        Assert.Equal(1, afterDelete.MarkedMissing);
+        Assert.True(missing.IsMissing);
+
+        dir.Exe(@"AshenRoad\ashen.exe");
+        var afterRestore = await _scanner.ScanAsync();
+        var back = Assert.Single(await _games.ListAsync(new GameQuery()));
+
+        Assert.Equal(1, afterRestore.Restored);
+        Assert.False(back.IsMissing);
+    }
+
+    [Fact]
+    public async Task Disabled_locations_are_not_scanned()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"AshenRoad\ashen.exe");
+        var location = await _locations.AddAsync(dir.Path);
+        location.IsEnabled = false;
+        await _locations.UpdateAsync(location);
+
+        var result = await _scanner.ScanAsync();
+
+        Assert.Equal(0, result.Added);
+    }
+
+    [Fact]
+    public async Task Adding_the_same_folder_twice_keeps_one_location()
+    {
+        using var dir = new TempDir();
+
+        await _locations.AddAsync(dir.Path);
+        await _locations.AddAsync(dir.Path.ToUpperInvariant() + Path.DirectorySeparatorChar);
+
+        Assert.Single(await _locations.ListAsync());
+    }
+}

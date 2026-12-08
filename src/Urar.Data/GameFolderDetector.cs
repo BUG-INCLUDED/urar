@@ -1,0 +1,131 @@
+using System.Text.RegularExpressions;
+
+namespace Urar.Data;
+
+public sealed record DetectedGame(string Folder, string Executable, string Name);
+
+/// <summary>
+/// Finds games inside a scan location. A game is a folder that holds a real executable,
+/// either directly or in a usual binaries folder such as bin or x64.
+/// </summary>
+public static partial class GameFolderDetector
+{
+    private const int MaxDepth = 3;
+
+    private static readonly string[] IgnoredPrefixes =
+    [
+        "unins", "setup", "install", "vc_redist", "vcredist", "dxsetup", "dotnet",
+        "crashreport", "crashhandler", "unitycrashhandler", "redist", "updater",
+    ];
+
+    private static readonly HashSet<string> BinaryFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "bin", "bin32", "bin64", "binaries", "win32", "win64", "x86", "x64", "game", "release",
+    };
+
+    /// <param name="includeSubfolders">
+    /// When true, folders without an executable are treated as containers (for example a publisher
+    /// folder) and searched up to three levels deep.
+    /// </param>
+    public static IReadOnlyList<DetectedGame> Detect(string root, bool includeSubfolders)
+    {
+        var found = new List<DetectedGame>();
+        Walk(root, includeSubfolders, 1, found);
+        return found;
+    }
+
+    public static string CleanName(string folderName)
+    {
+        var name = folderName.Replace('_', ' ').Replace('.', ' ');
+        name = LowerToUpper().Replace(name, " ");
+        name = Spaces().Replace(name, " ").Trim();
+        return name.Length == 0 ? folderName : name;
+    }
+
+    private static void Walk(string directory, bool deep, int depth, List<DetectedGame> found)
+    {
+        foreach (var child in SafeDirectories(directory))
+        {
+            var executable = FindExecutable(child);
+            if (executable is not null)
+            {
+                found.Add(new DetectedGame(child, executable, CleanName(Path.GetFileName(child))));
+            }
+            else if (deep && depth < MaxDepth)
+            {
+                Walk(child, deep, depth + 1, found);
+            }
+        }
+    }
+
+    private static string? FindExecutable(string folder)
+    {
+        var candidates = Real(SafeFiles(folder));
+        if (candidates.Count == 0)
+        {
+            foreach (var sub in SafeDirectories(folder).Where(d => BinaryFolders.Contains(Path.GetFileName(d))))
+            {
+                candidates.AddRange(Real(SafeFiles(sub)));
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        var key = Normalize(Path.GetFileName(folder));
+        return candidates.FirstOrDefault(f => Normalize(Path.GetFileNameWithoutExtension(f)) == key)
+            ?? candidates.OrderByDescending(SafeLength).First();
+    }
+
+    private static List<string> Real(IEnumerable<string> executables) =>
+        executables
+            .Where(f => !IgnoredPrefixes.Any(p => Path.GetFileName(f).StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+    private static string Normalize(string text) =>
+        new(text.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+    private static long SafeLength(string file)
+    {
+        try { return new FileInfo(file).Length; }
+        catch (IOException) { return 0; }
+    }
+
+    private static List<string> SafeDirectories(string directory)
+    {
+        try
+        {
+            return Directory.EnumerateDirectories(directory)
+                .Where(d =>
+                {
+                    var name = Path.GetFileName(d);
+                    return !name.StartsWith('$') && !name.Equals("System Volume Information", StringComparison.OrdinalIgnoreCase);
+                })
+                .ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    private static List<string> SafeFiles(string directory)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(directory, "*.exe").ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    [GeneratedRegex("(?<=[a-z0-9])(?=[A-Z])")]
+    private static partial Regex LowerToUpper();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Spaces();
+}

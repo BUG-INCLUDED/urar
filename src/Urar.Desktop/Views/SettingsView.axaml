@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Urar.Desktop.ViewModels"
+             x:Class="Urar.Desktop.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="24" Spacing="16">
+      <StackPanel>
+        <TextBlock Text="Settings" FontSize="28" FontWeight="SemiBold" />
+        <TextBlock Text="Library: scan locations and automation." Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" />
+      </StackPanel>
+
+      <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+              BorderThickness="1" CornerRadius="12" Padding="18">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel>
+              <TextBlock Text="Scan locations" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="Folders scanned for games. A missing drive never deletes games."
+                         Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Scan now" Command="{Binding ScanNowCommand}" Margin="0,0,8,0" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Content="+ Add folder" Command="{Binding AddFolderCommand}" VerticalAlignment="Center" />
+          </Grid>
+
+          <TextBlock Text="No folders yet. Add the folder where your games are installed."
+                     IsVisible="{Binding HasNoLocations}" Foreground="{DynamicResource Text2Brush}" />
+
+          <ItemsControl ItemsSource="{Binding Locations}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ScanLocationItemViewModel">
+                <Border BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,0,1" Padding="0,10">
+                  <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
+                    <TextBlock Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <CheckBox Grid.Column="1" Content="Include subfolders" IsChecked="{Binding IncludeSubfolders}" />
+                    <CheckBox Grid.Column="2" Content="Enabled" IsChecked="{Binding IsEnabled}" />
+                    <Button Grid.Column="3" Content="Remove" Command="{Binding RemoveCommand}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource Text2Brush}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,85 @@
+using Urar.Application.Games;
+using Urar.Application.Library;
+using Urar.Domain.Games;
+
+namespace Urar.Data;
+
+public sealed class LibraryScanner(IGameRepository games, IScanLocationRepository locations) : ILibraryScanner
+{
+    public async Task<ScanResult> ScanAsync(CancellationToken ct = default)
+    {
+        var known = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
+        foreach (var g in await games.ListAsync(new GameQuery(), ct))
+        {
+            if (g.SourceStore == SourceStore.Folder && g.InstallPath is not null)
+            {
+                known.TryAdd(g.InstallPath, g);
+            }
+        }
+
+        var added = 0;
+        var restored = 0;
+
+        foreach (var location in (await locations.ListAsync(ct)).Where(l => l.IsEnabled && Directory.Exists(l.Path)))
+        {
+            foreach (var found in GameFolderDetector.Detect(location.Path, location.IncludeSubfolders))
+            {
+                ct.ThrowIfCancellationRequested();
+
+                if (known.TryGetValue(found.Folder, out var game))
+                {
+                    var changed = false;
+                    if (game.IsMissing)
+                    {
+                        game.IsMissing = false;
+                        restored++;
+                        changed = true;
+                    }
+
+                    if (!game.IsInstalled)
+                    {
+                        game.IsInstalled = true;
+                        changed = true;
+                    }
+
+                    if (string.IsNullOrEmpty(game.ExecutablePath))
+                    {
+                        game.ExecutablePath = found.Executable;
+                        changed = true;
+                    }
+
+                    if (changed)
+                    {
+                        await games.UpdateAsync(game, ct);
+                    }
+                }
+                else
+                {
+                    var created = new Game
+                    {
+                        Name = found.Name,
+                        SourceStore = SourceStore.Folder,
+                        SourceId = found.Folder,
+                        InstallPath = found.Folder,
+                        ExecutablePath = found.Executable,
+                        IsInstalled = true,
+                    };
+                    await games.AddAsync(created, ct);
+                    known[found.Folder] = created;
+                    added++;
+                }
+            }
+        }
+
+        // A folder or whole drive that is gone only marks its games as missing. Nothing is deleted.
+        var missing = 0;
+        foreach (var game in known.Values.Where(g => !g.IsMissing && !Directory.Exists(g.InstallPath)))
+        {
+            game.IsMissing = true;
+            await games.UpdateAsync(game, ct);
+            missing++;
+        }
+
+        return new ScanResult(added, restored, missing);
+    }
+}

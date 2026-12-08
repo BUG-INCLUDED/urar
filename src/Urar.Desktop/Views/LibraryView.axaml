@@ -82,7 +82,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <TextBlock Text="No games here yet." IsVisible="{Binding IsEmpty}" Foreground="{DynamicResource Text3Brush}"
+            <TextBlock Text="No games here yet. Add a folder in Settings to find your games." IsVisible="{Binding IsEmpty}" Foreground="{DynamicResource Text3Brush}"
                        HorizontalAlignment="Center" Margin="0,60,0,0" />
           </Panel>
         </ScrollViewer>
