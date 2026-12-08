@@ -11,14 +11,16 @@ namespace Urar.Desktop.ViewModels;
 public sealed partial class LibraryViewModel : ViewModelBase
 {
     private readonly IGameRepository _repository;
+    private readonly IGameLauncher _launcher;
     private readonly IArtworkStore _artwork;
     private readonly IImagePicker _picker;
     private CancellationTokenSource? _loadCts;
     private Guid? _selectedId;
 
-    public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker)
+    public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker, IGameLauncher launcher)
     {
         _repository = repository;
+        _launcher = launcher;
         _artwork = artwork;
         _picker = picker;
         Collections =
@@ -77,6 +79,57 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
     public bool IsEditing => Editor is not null;
 
+    private GameDetailsViewModel CreateDetails(Game game) =>
+        new(game, _repository, ReloadAsync, StartEdit, PlayAsync);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    private string _noticeText = string.Empty;
+
+    public bool HasNotice => NoticeText.Length > 0;
+
+    [ObservableProperty]
+    private bool _isQuickViewOpen;
+
+    [RelayCommand]
+    private void CloseQuickView() => IsQuickViewOpen = false;
+
+    [RelayCommand]
+    private void OpenFullDetails()
+    {
+        IsQuickViewOpen = false;
+        ViewMode = LibraryViewMode.Split;
+    }
+
+    private async Task PlayAsync(Game game)
+    {
+        var result = await _launcher.LaunchAsync(game);
+        if (!result.Started)
+        {
+            NoticeText = result.Error ?? "The game could not be started.";
+            return;
+        }
+
+        IsQuickViewOpen = false;
+        NoticeText = $"Launched {game.Name}. Playtime is saved when you close it.";
+        if (result.Finished is { } finished)
+        {
+            _ = Task.Run(async () =>
+            {
+                await finished;
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    NoticeText = string.Empty;
+                    await ReloadAsync();
+                    if (_selectedId == game.Id && await _repository.GetAsync(game.Id) is { } fresh)
+                    {
+                        SelectedDetails = CreateDetails(fresh);
+                    }
+                });
+            });
+        }
+    }
+
     private void StartEdit(Game game) => Editor = new GameEditorViewModel(game, _repository, _artwork, _picker, CloseEditorAsync);
 
     private async Task CloseEditorAsync(bool saved)
@@ -90,7 +143,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         await ReloadAsync();
         if (_selectedId is { } id && await _repository.GetAsync(id) is { } game)
         {
-            SelectedDetails = new GameDetailsViewModel(game, _repository, ReloadAsync, StartEdit);
+            SelectedDetails = CreateDetails(game);
         }
     }
 
@@ -123,10 +176,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
         _ = ReloadAsync();
     }
 
-    private void SelectCard(GameCardViewModel card) => _ = SelectCardAsync(card);
+    private void SelectCard(GameCardViewModel card) => _ = SelectCardAsync(card, openQuickView: true);
 
-    private async Task SelectCardAsync(GameCardViewModel card)
+    private async Task SelectCardAsync(GameCardViewModel card, bool openQuickView = false)
     {
+        NoticeText = string.Empty;
         _selectedId = card.Id;
         foreach (var g in Games)
         {
@@ -139,7 +193,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
-        SelectedDetails = new GameDetailsViewModel(game, _repository, ReloadAsync, StartEdit);
+        SelectedDetails = CreateDetails(game);
+        IsQuickViewOpen = openQuickView && ViewMode == LibraryViewMode.Grid;
     }
 
     public async Task ReloadAsync()

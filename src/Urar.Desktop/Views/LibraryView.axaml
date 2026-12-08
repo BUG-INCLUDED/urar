@@ -5,7 +5,7 @@
              x:Class="Urar.Desktop.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
   <Panel>
-  <Grid RowDefinitions="Auto,*" Margin="24,24,24,24" IsVisible="{Binding !IsEditing}">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="24,24,24,24" IsVisible="{Binding !IsEditing}">
 
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
@@ -26,7 +26,10 @@
       </StackPanel>
     </Grid>
 
-    <Grid Grid.Row="1" ColumnDefinitions="470,*">
+    <TextBlock Grid.Row="1" Text="{Binding NoticeText}" IsVisible="{Binding HasNotice}"
+               Foreground="{DynamicResource Text2Brush}" Margin="0,0,0,12" />
+
+    <Grid Grid.Row="2" ColumnDefinitions="470,*">
 
       <Grid Grid.Column="0" Grid.ColumnSpan="{Binding GridSpan}" RowDefinitions="Auto,*" Margin="0,0,16,0">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
@@ -99,6 +102,52 @@
   </Grid>
   <Panel IsVisible="{Binding IsEditing}">
     <views:GameEditorView DataContext="{Binding Editor}" />
+  </Panel>
+
+  <Panel IsVisible="{Binding IsQuickViewOpen}">
+    <Border Background="#B0000000" PointerPressed="OnScrimPressed" />
+    <Border Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="14" ClipToBounds="True"
+            Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+      <Panel DataContext="{Binding SelectedDetails}" x:DataType="vm:GameDetailsViewModel">
+        <StackPanel>
+          <Border Height="150" Background="{Binding HeroBrush}" ClipToBounds="True">
+            <Grid>
+              <Image Source="{Binding HeroImage}" Stretch="UniformToFill" />
+              <TextBlock Text="{Binding Name}" IsVisible="{Binding ShowHeroTitle}" FontSize="26" FontWeight="Bold" Opacity="0.85"
+                         TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="20,0,20,16" />
+              <Image Source="{Binding LogoImage}" IsVisible="{Binding HasLogo}" MaxHeight="80" MaxWidth="300"
+                     HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="20,0,20,16" />
+            </Grid>
+          </Border>
+          <StackPanel Margin="20,16,20,20" Spacing="14">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding DeveloperAndYear}" Foreground="{DynamicResource Text2Brush}" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,*">
+              <StackPanel Spacing="2">
+                <TextBlock Text="Played" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+                <TextBlock Text="{Binding PlayedText}" FontWeight="SemiBold" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Text="Last played" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+                <TextBlock Text="{Binding LastPlayedText}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Classes="primary" Command="{Binding PlayCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Data="M7,4 L20,12 L7,20 Z" Fill="{DynamicResource BgBrush}" Width="14" Height="14" Stretch="Uniform" />
+                  <TextBlock Text="Play" />
+                </StackPanel>
+              </Button>
+              <Button Content="Details" Click="OnQuickDetailsClick" Height="44" Padding="18,0" VerticalContentAlignment="Center" />
+              <Button Content="Close" Click="OnScrimPressedButton" Height="44" Padding="18,0" VerticalContentAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Panel>
+    </Border>
   </Panel>
   </Panel>
 </UserControl>

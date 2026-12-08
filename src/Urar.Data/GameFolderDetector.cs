@@ -18,6 +18,11 @@ public static partial class GameFolderDetector
         "crashreport", "crashhandler", "unitycrashhandler", "redist", "updater",
     ];
 
+    private static readonly HashSet<string> GenericFolderNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "content", "game", "games", "bin", "binaries", "data", "app", "release", "x64", "win64", "program",
+    };
+
     private static readonly HashSet<string> BinaryFolders = new(StringComparer.OrdinalIgnoreCase)
     {
         "bin", "bin32", "bin64", "binaries", "win32", "win64", "x86", "x64", "game", "release",
@@ -42,6 +47,21 @@ public static partial class GameFolderDetector
         return found;
     }
 
+    /// <summary>The folder name wins. The executable's name is used only when the folder name says nothing (Game, bin, v1.2).</summary>
+    public static string ChooseName(string folder, string executable)
+    {
+        var folderName = Path.GetFileName(folder);
+        var key = Normalize(folderName);
+        var useless = key.Length < 2 || GenericFolderNames.Contains(key) || VersionLike().IsMatch(folderName);
+        if (!useless)
+        {
+            return CleanName(folderName);
+        }
+
+        var fromExe = BuildSuffix().Replace(Path.GetFileNameWithoutExtension(executable), string.Empty);
+        return Normalize(fromExe).Length >= 2 ? CleanName(fromExe) : CleanName(folderName);
+    }
+
     public static string CleanName(string folderName)
     {
         var name = folderName.Replace('_', ' ').Replace('.', ' ');
@@ -62,7 +82,7 @@ public static partial class GameFolderDetector
             var executable = FindExecutable(child);
             if (executable is not null)
             {
-                found.Add(new DetectedGame(child, executable, CleanName(Path.GetFileName(child))));
+                found.Add(new DetectedGame(child, executable, ChooseName(child, executable)));
             }
             else if (deep && depth < MaxDepth)
             {
@@ -144,6 +164,12 @@ public static partial class GameFolderDetector
             return [];
         }
     }
+
+    [GeneratedRegex(@"^v?\d+([._-]\d+)*$", RegexOptions.IgnoreCase)]
+    private static partial Regex VersionLike();
+
+    [GeneratedRegex(@"([-_ ]?(win64|win32|x64|x86|shipping|launcher))+$", RegexOptions.IgnoreCase)]
+    private static partial Regex BuildSuffix();
 
     [GeneratedRegex("(?<=[a-z0-9])(?=[A-Z])")]
     private static partial Regex LowerToUpper();

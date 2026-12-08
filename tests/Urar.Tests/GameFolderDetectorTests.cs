@@ -98,6 +98,25 @@ public class GameFolderDetectorTests
         Assert.Empty(GameFolderDetector.Detect(dir.Path, includeSubfolders: true));
     }
 
+    [Fact]
+    public void Folder_name_wins_over_the_executable_name()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"Baldurs Gate 3\bg3.exe");
+
+        var found = Assert.Single(GameFolderDetector.Detect(dir.Path, includeSubfolders: false));
+
+        Assert.Equal("Baldurs Gate 3", found.Name);
+    }
+
+    [Theory]
+    [InlineData(@"C:\x\Game", @"C:\x\Game\Hades-Win64-Shipping.exe", "Hades")]
+    [InlineData(@"C:\x\bin", @"C:\x\bin\SuperTux.exe", "Super Tux")]
+    [InlineData(@"C:\x\v1.2.3", @"C:\x\v1.2.3\Celeste.exe", "Celeste")]
+    [InlineData(@"C:\x\Celeste", @"C:\x\Celeste\game.exe", "Celeste")]
+    public void ChooseName_uses_the_executable_only_when_the_folder_name_is_useless(string folder, string exe, string expected) =>
+        Assert.Equal(expected, GameFolderDetector.ChooseName(folder, exe));
+
     [Theory]
     [InlineData("AshenRoad", "Ashen Road")]
     [InlineData("Red_Dust", "Red Dust")]

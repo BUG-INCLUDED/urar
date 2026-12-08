@@ -28,7 +28,7 @@
           </WrapPanel>
 
           <StackPanel Orientation="Horizontal" Spacing="12">
-            <Button Classes="primary">
+            <Button Classes="primary" Command="{Binding PlayCommand}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Data="M7,4 L20,12 L7,20 Z" Fill="{DynamicResource BgBrush}" Width="14" Height="14" Stretch="Uniform" />
                 <TextBlock Text="Play" />

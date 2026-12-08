@@ -14,10 +14,12 @@ public sealed partial class GameDetailsViewModel : ObservableObject
     private readonly IGameRepository _repository;
     private readonly Func<Task> _onChanged;
     private readonly Action<Game> _onEdit;
+    private readonly Func<Game, Task> _onPlay;
 
-    public GameDetailsViewModel(Game game, IGameRepository repository, Func<Task> onChanged, Action<Game> onEdit)
+    public GameDetailsViewModel(Game game, IGameRepository repository, Func<Task> onChanged, Action<Game> onEdit, Func<Game, Task> onPlay)
     {
         _onEdit = onEdit;
+        _onPlay = onPlay;
         _game = game;
         _repository = repository;
         _onChanged = onChanged;
@@ -51,6 +53,8 @@ public sealed partial class GameDetailsViewModel : ObservableObject
     public string PlayedText { get; }
     public string LastPlayedText { get; }
     public string LaunchesText { get; }
+    public string DeveloperAndYear => ReleaseYear is null ? Developer : $"{Developer} · {ReleaseYear}";
+    private int? ReleaseYear => _game.ReleaseDate?.Year;
     public IBrush HeroBrush { get; }
     public Bitmap? HeroImage { get; }
     public Bitmap? LogoImage { get; }
@@ -60,6 +64,9 @@ public sealed partial class GameDetailsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isFavorite;
+
+    [RelayCommand]
+    private Task Play() => _onPlay(_game);
 
     [RelayCommand]
     private void Edit() => _onEdit(_game);
