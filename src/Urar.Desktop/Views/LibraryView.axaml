@@ -96,6 +96,8 @@
       </Panel>
     </Grid>
   </Grid>
-  <views:GameEditorView DataContext="{Binding Editor}" IsVisible="{Binding IsEditing}" />
+  <Panel IsVisible="{Binding IsEditing}">
+    <views:GameEditorView DataContext="{Binding Editor}" />
+  </Panel>
   </Panel>
 </UserControl>
