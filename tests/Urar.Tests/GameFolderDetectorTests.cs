@@ -64,6 +64,40 @@ public class GameFolderDetectorTests
         Assert.Equal("Cool Game", found.Name);
     }
 
+    [Fact]
+    public void Finds_Unreal_style_executables_two_folders_deep()
+    {
+        using var dir = new TempDir();
+        var exe = dir.Exe(@"Ghost Game\Binaries\Win64\ghost-Win64-Shipping.exe");
+
+        var found = Assert.Single(GameFolderDetector.Detect(dir.Path, includeSubfolders: true));
+
+        Assert.Equal("Ghost Game", found.Name);
+        Assert.Equal(exe, found.Executable);
+    }
+
+    [Fact]
+    public void Finds_Xbox_style_games_whose_executable_sits_in_Content()
+    {
+        using var dir = new TempDir();
+        var exe = dir.Exe(@"Inscryption\Content\Inscryption.exe");
+
+        var found = Assert.Single(GameFolderDetector.Detect(dir.Path, includeSubfolders: true));
+
+        Assert.Equal("Inscryption", found.Name);
+        Assert.Equal(exe, found.Executable);
+    }
+
+    [Fact]
+    public void Support_folders_are_never_games_even_inside_containers()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"Some Container\Redist\tool.exe");
+        dir.Exe(@"Some Container\Windows\helper.exe");
+
+        Assert.Empty(GameFolderDetector.Detect(dir.Path, includeSubfolders: true));
+    }
+
     [Theory]
     [InlineData("AshenRoad", "Ashen Road")]
     [InlineData("Red_Dust", "Red Dust")]

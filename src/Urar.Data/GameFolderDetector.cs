@@ -21,6 +21,14 @@ public static partial class GameFolderDetector
     private static readonly HashSet<string> BinaryFolders = new(StringComparer.OrdinalIgnoreCase)
     {
         "bin", "bin32", "bin64", "binaries", "win32", "win64", "x86", "x64", "game", "release",
+        "content", "windowsnoeditor", "shipping", "retail",
+    };
+
+    // Folders that hold support files, never a game of their own.
+    private static readonly HashSet<string> SupportFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "redist", "_redist", "_commonredist", "commonredist", "redistributables", "windows", "engine",
+        "directx", "dotnet", "vcredist", "support", "prerequisites", "localization",
     };
 
     /// <param name="includeSubfolders">
@@ -46,6 +54,11 @@ public static partial class GameFolderDetector
     {
         foreach (var child in SafeDirectories(directory))
         {
+            if (SupportFolders.Contains(Path.GetFileName(child)))
+            {
+                continue;
+            }
+
             var executable = FindExecutable(child);
             if (executable is not null)
             {
@@ -63,10 +76,7 @@ public static partial class GameFolderDetector
         var candidates = Real(SafeFiles(folder));
         if (candidates.Count == 0)
         {
-            foreach (var sub in SafeDirectories(folder).Where(d => BinaryFolders.Contains(Path.GetFileName(d))))
-            {
-                candidates.AddRange(Real(SafeFiles(sub)));
-            }
+            CollectFromBinaryFolders(folder, 1, candidates);
         }
 
         if (candidates.Count == 0)
@@ -77,6 +87,18 @@ public static partial class GameFolderDetector
         var key = Normalize(Path.GetFileName(folder));
         return candidates.FirstOrDefault(f => Normalize(Path.GetFileNameWithoutExtension(f)) == key)
             ?? candidates.OrderByDescending(SafeLength).First();
+    }
+
+    private static void CollectFromBinaryFolders(string folder, int depth, List<string> into)
+    {
+        foreach (var sub in SafeDirectories(folder).Where(d => BinaryFolders.Contains(Path.GetFileName(d))))
+        {
+            into.AddRange(Real(SafeFiles(sub)));
+            if (depth < 3)
+            {
+                CollectFromBinaryFolders(sub, depth + 1, into);
+            }
+        }
     }
 
     private static List<string> Real(IEnumerable<string> executables) =>
