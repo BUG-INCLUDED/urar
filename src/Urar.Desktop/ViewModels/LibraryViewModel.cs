@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Urar.Application.Artwork;
 using Urar.Application.Games;
+using Urar.Data;
 using Urar.Desktop.Services;
 using Urar.Domain.Games;
 
@@ -46,8 +47,18 @@ public sealed partial class LibraryViewModel : ViewModelBase
             new("Missing", LibraryFilter.Missing, null, SelectItem),
             new("Hidden", LibraryFilter.Hidden, null, SelectItem),
         ];
-        _selectedSort = SortOptions[0];
-        _viewMode = UiStateStore.Load().ViewMode;
+        var remembered = UiStateStore.Load();
+        _selectedSort = SortOptions.FirstOrDefault(o => o.Sort == remembered.Sort) ?? SortOptions[0];
+        _viewMode = remembered.ViewMode;
+        foreach (var c in Collections)
+        {
+            c.IsSelected = c.Filter == remembered.Collection;
+        }
+
+        if (!Collections.Any(c => c.IsSelected))
+        {
+            Collections[0].IsSelected = true;
+        }
     }
 
     /// <summary>Raised when the user picks a collection or tag, so the shell can show the Library.</summary>
@@ -77,6 +88,62 @@ public sealed partial class LibraryViewModel : ViewModelBase
     [ObservableProperty] private SortOption _selectedSort;
     [ObservableProperty] private string _countText = string.Empty;
     [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private bool _showWelcome;
+    [ObservableProperty] private bool _showEmptyHint;
+    [ObservableProperty] private bool _isScanning;
+
+    /// <summary>Set by the shell so the welcome screen can start the same flow as Settings → Add folder.</summary>
+    public Func<Task>? AddFolderRequested { get; set; }
+
+    [RelayCommand]
+    private Task AddFolder() => AddFolderRequested?.Invoke() ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private async Task AddGameAsync()
+    {
+        var executable = await _exePicker.PickAsync(null);
+        if (executable is null)
+        {
+            return;
+        }
+
+        var all = await _repository.ListAsync(new GameQuery(IncludeAll: true));
+        var existing = all.FirstOrDefault(g => string.Equals(g.ExecutablePath, executable, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            if (existing.IsRemoved)
+            {
+                existing.IsRemoved = false;
+                await _repository.UpdateAsync(existing);
+                NoticeText = $"{existing.Name} is back in your library.";
+                await ReloadAsync();
+            }
+            else
+            {
+                NoticeText = $"{existing.Name} is already in your library.";
+            }
+
+            return;
+        }
+
+        var (folder, name) = GameFolderDetector.DescribeExecutable(executable);
+        var game = new Game
+        {
+            Name = name,
+            SourceStore = SourceStore.Manual,
+            InstallPath = folder,
+            ExecutablePath = executable,
+            IsInstalled = true,
+            Developer = GameFolderDetector.DeveloperOf(executable),
+        };
+        await _repository.AddAsync(game);
+
+        // Select it and open the editor so the name can be confirmed straight away.
+        _selectedId = game.Id;
+        SelectedDetails = CreateDetails(game);
+        await ReloadAsync();
+        StartEdit(game);
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSplit), nameof(IsGrid), nameof(GridSpan))]
@@ -340,9 +407,13 @@ public sealed partial class LibraryViewModel : ViewModelBase
         }
     }
 
-    partial void OnSelectedSortChanged(SortOption value) => _ = ReloadAsync();
+    partial void OnSelectedSortChanged(SortOption value)
+    {
+        UiStateStore.Update(s => s.Sort = value.Sort);
+        _ = ReloadAsync();
+    }
 
-    partial void OnViewModeChanged(LibraryViewMode value) => UiStateStore.Save(new UiState { ViewMode = value });
+    partial void OnViewModeChanged(LibraryViewMode value) => UiStateStore.Update(s => s.ViewMode = value);
 
     [RelayCommand]
     private void ShowSplit() => ViewMode = LibraryViewMode.Split;
@@ -355,6 +426,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
         foreach (var i in Collections.Concat(Tags))
         {
             i.IsSelected = ReferenceEquals(i, item);
+        }
+
+        if (item.Tag is null)
+        {
+            UiStateStore.Update(s => s.Collection = item.Filter);
         }
 
         FilterSelected?.Invoke();
@@ -455,6 +531,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
             ApplyTags(tagCounts, active?.Tag);
 
             IsEmpty = Games.Count == 0;
+            ShowWelcome = IsEmpty && string.IsNullOrWhiteSpace(SearchText) && await _repository.CountAsync(cts.Token) == 0;
+            ShowEmptyHint = IsEmpty && !ShowWelcome;
             CountText = active?.Filter == LibraryFilter.Hidden ? $"{Games.Count} hidden"
                 : Games.Count == counts.All ? $"{counts.All} games"
                 : $"{Games.Count} of {counts.All} games";

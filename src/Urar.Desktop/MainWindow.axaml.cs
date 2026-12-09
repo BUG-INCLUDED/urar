@@ -11,6 +11,28 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        var remembered = UiStateStore.Load();
+        if (remembered.WindowWidth is { } width && remembered.WindowHeight is { } height)
+        {
+            Width = Math.Max(MinWidth, width);
+            Height = Math.Max(MinHeight, height);
+        }
+
+        if (remembered.Maximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
+
+        Closing += (_, _) => UiStateStore.Update(state =>
+        {
+            state.Maximized = WindowState == WindowState.Maximized;
+            if (WindowState == WindowState.Normal)
+            {
+                state.WindowWidth = ClientSize.Width;
+                state.WindowHeight = ClientSize.Height;
+            }
+        });
+
         // Tunnelling lets the shortcuts see keys before a focused button swallows them.
         AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
     }
@@ -30,6 +52,14 @@ public partial class MainWindow : Window
             vm.ShowLibraryCommand.Execute(null);
             SearchBox.Focus();
             SearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
+        if (ctrl && e.Key == Key.N)
+        {
+            vm.ShowLibraryCommand.Execute(null);
+            library.AddGameCommand.Execute(null);
             e.Handled = true;
             return;
         }

@@ -105,6 +105,20 @@ public static partial class GameFolderDetector
         return key.Length < 2 || GenericCompanies.Contains(key) ? null : name;
     }
 
+    /// <summary>For a game the user adds by hand: the game's folder (climbing out of bin, x64 and the like) and its name.</summary>
+    public static (string Folder, string Name) DescribeExecutable(string executable)
+    {
+        var folder = Path.GetDirectoryName(executable) ?? string.Empty;
+        for (var i = 0; i < 3 && BinaryFolders.Contains(Path.GetFileName(folder)) && Path.GetDirectoryName(folder) is { Length: > 0 } parent; i++)
+        {
+            folder = parent;
+        }
+
+        return (folder, ChooseName(folder, executable));
+    }
+
+    public static string? DeveloperOf(string executable) => ReadDeveloper(executable);
+
     private static string? ReadDeveloper(string executable) => CleanCompanyName(ReadVersionInfo(executable)?.CompanyName);
 
     private static FileVersionInfo? ReadVersionInfo(string executable)

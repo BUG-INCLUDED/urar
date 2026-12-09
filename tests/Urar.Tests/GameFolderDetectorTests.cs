@@ -110,6 +110,13 @@ public class GameFolderDetectorTests
     }
 
     [Theory]
+    [InlineData(@"C:\Games\Cool Game\cool.exe", @"C:\Games\Cool Game", "Cool Game")]
+    [InlineData(@"C:\Games\Cool Game\bin\x64\cool.exe", @"C:\Games\Cool Game", "Cool Game")]
+    [InlineData(@"C:\Games\Big Game\Binaries\Win64\big-Win64-Shipping.exe", @"C:\Games\Big Game", "Big Game")]
+    public void DescribeExecutable_finds_the_game_folder_and_name_for_a_hand_picked_program(string exe, string folder, string name) =>
+        Assert.Equal((folder, name), GameFolderDetector.DescribeExecutable(exe));
+
+    [Theory]
     [InlineData("Hades™", "Hades")]
     [InlineData("  Cyberpunk   2077 ", "Cyberpunk 2077")]
     [InlineData("Unity", null)]

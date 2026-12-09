@@ -43,7 +43,7 @@ public partial class App : Avalonia.Application
             var vm = Services.GetRequiredService<MainWindowViewModel>();
             desktop.MainWindow = new MainWindow { DataContext = vm };
             _ = vm.Library.ReloadAsync();
-            _ = vm.Settings.LoadAsync();
+            _ = vm.Settings.StartupAsync();
         }
 
         base.OnFrameworkInitializationCompleted();

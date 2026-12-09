@@ -41,6 +41,8 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
+          <CheckBox Content="Scan my folders when URAR starts" IsChecked="{Binding ScanOnStartup}" />
+
           <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource Text2Brush}" />
         </StackPanel>
       </Border>

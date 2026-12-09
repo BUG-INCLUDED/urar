@@ -34,6 +34,21 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private string _statusText = string.Empty;
 
     [ObservableProperty]
+    private bool _scanOnStartup = UiStateStore.Load().ScanOnStartup;
+
+    partial void OnScanOnStartupChanged(bool value) => UiStateStore.Update(s => s.ScanOnStartup = value);
+
+    /// <summary>Loads the folder list and, unless turned off, rescans it when the app starts.</summary>
+    public async Task StartupAsync()
+    {
+        await LoadAsync();
+        if (ScanOnStartup && Locations.Any(l => l.IsEnabled))
+        {
+            await ScanNowAsync();
+        }
+    }
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanNowCommand))]
     private bool _isScanning;
 
@@ -66,6 +81,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private async Task ScanNowAsync()
     {
         IsScanning = true;
+        _library.IsScanning = true;
         StatusText = "Scanning…";
         try
         {
@@ -80,6 +96,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         finally
         {
             IsScanning = false;
+            _library.IsScanning = false;
         }
     }
 

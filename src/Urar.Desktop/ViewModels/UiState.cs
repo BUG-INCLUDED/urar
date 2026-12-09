@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Urar.Application.Games;
 using Urar.Data;
 
 namespace Urar.Desktop.ViewModels;
@@ -8,6 +9,12 @@ public enum LibraryViewMode { Split, Grid }
 public sealed class UiState
 {
     public LibraryViewMode ViewMode { get; set; } = LibraryViewMode.Split;
+    public LibrarySort Sort { get; set; } = LibrarySort.Name;
+    public LibraryFilter Collection { get; set; } = LibraryFilter.All;
+    public bool ScanOnStartup { get; set; } = true;
+    public double? WindowWidth { get; set; }
+    public double? WindowHeight { get; set; }
+    public bool Maximized { get; set; }
 }
 
 /// <summary>Remembers small interface choices between launches. Failures are ignored on purpose.</summary>
@@ -30,6 +37,14 @@ public static class UiStateStore
         }
 
         return new UiState();
+    }
+
+    /// <summary>Changes one remembered choice without losing the others.</summary>
+    public static void Update(Action<UiState> change)
+    {
+        var state = Load();
+        change(state);
+        Save(state);
     }
 
     public static void Save(UiState state)
