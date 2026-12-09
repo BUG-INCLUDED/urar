@@ -1,8 +1,9 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 namespace Urar.Data;
 
-public sealed record DetectedGame(string Folder, string Executable, string Name, bool Confident);
+public sealed record DetectedGame(string Folder, string Executable, string Name, bool Confident, string? Developer);
 
 /// <summary>
 /// Finds games inside a scan location. A game is a folder that holds a real executable,
@@ -21,6 +22,16 @@ public static partial class GameFolderDetector
     private static readonly HashSet<string> GenericFolderNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "content", "game", "games", "bin", "binaries", "data", "app", "release", "x64", "win64", "program",
+    };
+
+    private static readonly HashSet<string> GenericProductNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "unity", "unityplayer", "unrealengine", "unreal", "java", "electron", "microsoftwindowsoperatingsystem", "game",
+    };
+
+    private static readonly HashSet<string> GenericCompanies = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "epicgames", "unitytechnologies", "microsoft", "microsoftcorporation", "unknown",
     };
 
     private static readonly HashSet<string> BinaryFolders = new(StringComparer.OrdinalIgnoreCase)
@@ -58,8 +69,54 @@ public static partial class GameFolderDetector
             return CleanName(folderName);
         }
 
+        var product = CleanProductName(ReadVersionInfo(executable)?.ProductName);
+        if (product is not null)
+        {
+            return product;
+        }
+
         var fromExe = BuildSuffix().Replace(Path.GetFileNameWithoutExtension(executable), string.Empty);
         return Normalize(fromExe).Length >= 2 ? CleanName(fromExe) : CleanName(folderName);
+    }
+
+    /// <summary>The product name stored inside an executable, or null when it is missing or generic (Unity, Unreal Engine...).</summary>
+    public static string? CleanProductName(string? productName)
+    {
+        if (string.IsNullOrWhiteSpace(productName))
+        {
+            return null;
+        }
+
+        var name = Spaces().Replace(productName.Replace("®", string.Empty).Replace("™", string.Empty), " ").Trim();
+        var key = Normalize(name);
+        return key.Length < 2 || GenericProductNames.Contains(key) ? null : name;
+    }
+
+    /// <summary>The company stored inside an executable, without "Inc." and the like. Null for engine makers and blanks.</summary>
+    public static string? CleanCompanyName(string? company)
+    {
+        if (string.IsNullOrWhiteSpace(company))
+        {
+            return null;
+        }
+
+        var name = CompanySuffix().Replace(company.Trim(), string.Empty).Trim().TrimEnd(',').Trim();
+        var key = Normalize(name);
+        return key.Length < 2 || GenericCompanies.Contains(key) ? null : name;
+    }
+
+    private static string? ReadDeveloper(string executable) => CleanCompanyName(ReadVersionInfo(executable)?.CompanyName);
+
+    private static FileVersionInfo? ReadVersionInfo(string executable)
+    {
+        try
+        {
+            return FileVersionInfo.GetVersionInfo(executable);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
     }
 
     public static string CleanName(string folderName)
@@ -81,7 +138,7 @@ public static partial class GameFolderDetector
 
             if (FindExecutable(child) is var (executable, confident))
             {
-                found.Add(new DetectedGame(child, executable, ChooseName(child, executable), confident));
+                found.Add(new DetectedGame(child, executable, ChooseName(child, executable), confident, ReadDeveloper(executable)));
             }
             else if (deep && depth < MaxDepth)
             {
@@ -168,6 +225,9 @@ public static partial class GameFolderDetector
             return [];
         }
     }
+
+    [GeneratedRegex(@",?\s*(inc\.?|ltd\.?|llc|gmbh|corp\.?|corporation|co\.)$", RegexOptions.IgnoreCase)]
+    private static partial Regex CompanySuffix();
 
     [GeneratedRegex(@"^v?\d+([._-]\d+)*$", RegexOptions.IgnoreCase)]
     private static partial Regex VersionLike();

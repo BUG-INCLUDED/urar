@@ -1,8 +1,104 @@
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Urar.Desktop.ViewModels;
 
 namespace Urar.Desktop;
 
 public partial class MainWindow : Window
 {
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        // Tunnelling lets the shortcuts see keys before a focused button swallows them.
+        AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Tunnel);
+    }
+
+    private void OnShortcut(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm)
+        {
+            return;
+        }
+
+        var library = vm.Library;
+        var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+
+        if (ctrl && e.Key == Key.F)
+        {
+            vm.ShowLibraryCommand.Execute(null);
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
+        if (ctrl && e.Key == Key.OemComma)
+        {
+            vm.ShowSettingsCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.F5)
+        {
+            vm.Settings.ScanNowCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            if (library.IsQuickViewOpen)
+            {
+                library.CloseQuickViewCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Source is TextBox && library.HasSearchText)
+            {
+                library.ClearSearchCommand.Execute(null);
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        // Everything below acts on the selected game, so stay out of the way while typing or in other pages.
+        var typing = e.Source is TextBox or ComboBox;
+        var onOtherButton = e.Source is Button b && !b.Classes.Contains("card");
+        if (!vm.IsLibrary || library.IsEditing || typing || onOtherButton)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Enter:
+                library.RunOnSelected(GameAction.Play);
+                break;
+            case Key.F2:
+                library.RunOnSelected(GameAction.Edit);
+                break;
+            case Key.Delete:
+                library.RunOnSelected(GameAction.Remove);
+                break;
+            case Key.Left:
+                library.MoveSelection(-1);
+                break;
+            case Key.Right:
+                library.MoveSelection(1);
+                break;
+            case Key.Up:
+                library.MoveSelection(-library.GridColumns);
+                break;
+            case Key.Down:
+                library.MoveSelection(library.GridColumns);
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+    }
 }

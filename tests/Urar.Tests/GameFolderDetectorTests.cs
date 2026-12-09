@@ -110,6 +110,26 @@ public class GameFolderDetectorTests
     }
 
     [Theory]
+    [InlineData("Hades™", "Hades")]
+    [InlineData("  Cyberpunk   2077 ", "Cyberpunk 2077")]
+    [InlineData("Unity", null)]
+    [InlineData("Unreal Engine", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void CleanProductName_keeps_real_titles_and_drops_engine_names(string? input, string? expected) =>
+        Assert.Equal(expected, GameFolderDetector.CleanProductName(input));
+
+    [Theory]
+    [InlineData("Larian Studios, Inc.", "Larian Studios")]
+    [InlineData("CD PROJEKT RED", "CD PROJEKT RED")]
+    [InlineData("Epic Games, Inc.", null)]
+    [InlineData("Unity Technologies", null)]
+    [InlineData("Microsoft Corporation", null)]
+    [InlineData(null, null)]
+    public void CleanCompanyName_gives_a_developer_or_nothing(string? input, string? expected) =>
+        Assert.Equal(expected, GameFolderDetector.CleanCompanyName(input));
+
+    [Theory]
     [InlineData(@"C:\x\Game", @"C:\x\Game\Hades-Win64-Shipping.exe", "Hades")]
     [InlineData(@"C:\x\bin", @"C:\x\bin\SuperTux.exe", "Super Tux")]
     [InlineData(@"C:\x\v1.2.3", @"C:\x\v1.2.3\Celeste.exe", "Celeste")]

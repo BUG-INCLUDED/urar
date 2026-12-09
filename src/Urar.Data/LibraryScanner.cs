@@ -64,6 +64,7 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
                     var created = new Game
                     {
                         Name = found.Name,
+                        Developer = found.Developer,
                         SourceStore = SourceStore.Folder,
                         SourceId = found.Folder,
                         InstallPath = found.Folder,

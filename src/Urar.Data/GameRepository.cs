@@ -23,12 +23,6 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             q = query.Filter == LibraryFilter.Hidden ? q.Where(g => g.IsHidden) : q.Where(g => !g.IsHidden);
         }
 
-        if (!string.IsNullOrWhiteSpace(query.Text))
-        {
-            var pattern = $"%{query.Text.Trim()}%";
-            q = q.Where(g => EF.Functions.Like(g.Name, pattern));
-        }
-
         if (!string.IsNullOrWhiteSpace(query.Tag))
         {
             var tag = query.Tag;
@@ -54,7 +48,22 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             _ => q.OrderBy(g => g.Name),
         };
 
-        return await q.ToListAsync(ct);
+        var games = await q.ToListAsync(ct);
+        if (string.IsNullOrWhiteSpace(query.Text))
+        {
+            return games;
+        }
+
+        // Search looks at names, people, series and tags. Done here so list columns need no special SQL.
+        var text = query.Text.Trim();
+        return games.Where(g => Matches(g, text)).ToList();
+    }
+
+    private static bool Matches(Game g, string text)
+    {
+        bool Has(string? value) => value is not null && value.Contains(text, StringComparison.OrdinalIgnoreCase);
+        return Has(g.Name) || Has(g.Developer) || Has(g.Publisher) || Has(g.Series) || Has(g.Franchise)
+            || g.Tags.Any(Has) || g.Genres.Any(Has);
     }
 
     public async Task<int> CountAsync(CancellationToken ct = default)

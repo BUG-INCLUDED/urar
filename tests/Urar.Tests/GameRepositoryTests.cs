@@ -226,4 +226,17 @@ public sealed class GameRepositoryTests : IDisposable
 
         Assert.Equal(["After upgrade"], Names(await _repo.ListAsync(new GameQuery(Filter: LibraryFilter.Hidden))));
     }
+
+    [Fact]
+    public async Task Search_matches_developer_series_and_tags_as_well_as_names()
+    {
+        await _repo.AddAsync(new Game { Name = "Control", Developer = "Remedy Entertainment", Tags = ["Supernatural"] });
+        await _repo.AddAsync(new Game { Name = "Alan Wake", Series = "Wake", Genres = ["Thriller"] });
+        await _repo.AddAsync(new Game { Name = "Unrelated" });
+
+        Assert.Equal(["Control"], Names(await _repo.ListAsync(new GameQuery("remedy"))));
+        Assert.Equal(["Control"], Names(await _repo.ListAsync(new GameQuery("supernat"))));
+        Assert.Equal(["Alan Wake"], Names(await _repo.ListAsync(new GameQuery("thriller"))));
+        Assert.Equal(["Alan Wake"], Names(await _repo.ListAsync(new GameQuery("WAKE"))));
+    }
 }

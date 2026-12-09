@@ -7,7 +7,19 @@ namespace Urar.Desktop.Views;
 
 public partial class LibraryView : UserControl
 {
-    public LibraryView() => InitializeComponent();
+    public LibraryView()
+    {
+        InitializeComponent();
+
+        // The arrow keys need to know how many cards fit in a row (a card plus its gap is 146 wide).
+        GamesScroll.SizeChanged += (_, e) =>
+        {
+            if (DataContext is LibraryViewModel vm)
+            {
+                vm.GridColumns = Math.Max(1, (int)(e.NewSize.Width / 146));
+            }
+        };
+    }
 
     private void OnScrimPressed(object? sender, PointerPressedEventArgs e) => CloseQuickView();
 

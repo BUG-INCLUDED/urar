@@ -8,7 +8,7 @@ namespace Urar.Desktop.ViewModels;
 
 public sealed partial class GameCardViewModel : ObservableObject
 {
-    public GameCardViewModel(Game game, Action<GameCardViewModel> onSelect)
+    public GameCardViewModel(Game game, Action<GameCardViewModel> onSelect, Action<GameCardViewModel> onToggleFavorite)
     {
         Id = game.Id;
         Name = game.Name;
@@ -19,7 +19,9 @@ public sealed partial class GameCardViewModel : ObservableObject
         PlaytimeText = HasPlaytime ? $"{(int)game.TotalPlaytime.TotalHours} h" : "Never played";
         CoverBrush = PlaceholderArt.Brush(game.Name);
         CoverImage = ImageLoader.Load(game.CoverPath, 264);
+        IsFavorite = game.IsFavorite;
         SelectCommand = new RelayCommand(() => onSelect(this));
+        ToggleFavoriteCommand = new RelayCommand(() => onToggleFavorite(this));
     }
 
     public Guid Id { get; }
@@ -32,8 +34,13 @@ public sealed partial class GameCardViewModel : ObservableObject
     public IBrush CoverBrush { get; }
     public Bitmap? CoverImage { get; }
     public bool HasCover => CoverImage is not null;
+    public bool IsFavorite { get; }
     public IRelayCommand SelectCommand { get; }
+    public IRelayCommand ToggleFavoriteCommand { get; }
 
     [ObservableProperty]
     private bool _isSelected;
+
+    [ObservableProperty]
+    private bool _isRunning;
 }

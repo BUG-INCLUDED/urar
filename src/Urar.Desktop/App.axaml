@@ -102,6 +102,23 @@
       <Setter Property="Foreground" Value="{DynamicResource BgBrush}" />
     </Style>
 
+    <Style Selector="Button.heart">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="#B00B0B0C" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Button.card:pointerover Button.heart">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.heart.on">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
     <Style Selector="Button.iconbtn">
       <Setter Property="Width" Value="44" />
       <Setter Property="Height" Value="44" />

@@ -18,6 +18,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private readonly IShell _shell;
     private readonly IDialogService _dialogs;
     private CancellationTokenSource? _loadCts;
+    private CancellationTokenSource? _openPopupCts;
+    private readonly HashSet<Guid> _running = [];
+    private Guid? _lastClickId;
+    private DateTime _lastClickAt;
+    private static readonly TimeSpan DoubleClickWindow = TimeSpan.FromMilliseconds(350);
     private Guid? _selectedId;
 
     public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker, IGameLauncher launcher,
@@ -104,6 +109,12 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
     private async Task PlayAsync(Game game)
     {
+        if (_running.Contains(game.Id))
+        {
+            NoticeText = $"{game.Name} is already running.";
+            return;
+        }
+
         var result = await _launcher.LaunchAsync(game);
         if (!result.Started)
         {
@@ -113,6 +124,9 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
         IsQuickViewOpen = false;
         NoticeText = $"Launched {game.Name}. Playtime is saved when you close it.";
+        _running.Add(game.Id);
+        MarkRunning(game.Id, true);
+
         if (result.Finished is { } finished)
         {
             _ = Task.Run(async () =>
@@ -120,6 +134,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 await finished;
                 await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
                 {
+                    _running.Remove(game.Id);
                     NoticeText = string.Empty;
                     await ReloadAsync();
                     if (_selectedId == game.Id && await _repository.GetAsync(game.Id) is { } fresh)
@@ -128,6 +143,14 @@ public sealed partial class LibraryViewModel : ViewModelBase
                     }
                 });
             });
+        }
+    }
+
+    private void MarkRunning(Guid id, bool running)
+    {
+        foreach (var card in Games.Where(g => g.Id == id))
+        {
+            card.IsRunning = running;
         }
     }
 
@@ -278,7 +301,44 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public bool IsGrid => ViewMode == LibraryViewMode.Grid;
     public int GridSpan => IsGrid ? 2 : 1;
 
-    partial void OnSearchTextChanged(string value) => _ = ReloadAsync();
+    public bool HasSearchText => SearchText.Length > 0;
+
+    /// <summary>How many cards fit in one row. The view keeps this up to date for the arrow keys.</summary>
+    public int GridColumns { get; set; } = 3;
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchText));
+        _ = ReloadAsync();
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    /// <summary>Runs an action on the selected game. Used by keyboard shortcuts.</summary>
+    public void RunOnSelected(GameAction action)
+    {
+        if (_selectedId is { } id)
+        {
+            _ = RunGameActionAsync(id, action);
+        }
+    }
+
+    /// <summary>Moves the selection by a number of cards. Used by the arrow keys.</summary>
+    public void MoveSelection(int delta)
+    {
+        if (Games.Count == 0)
+        {
+            return;
+        }
+
+        var current = Games.ToList().FindIndex(g => g.Id == _selectedId);
+        var next = current < 0 ? 0 : Math.Clamp(current + delta, 0, Games.Count - 1);
+        if (next != current)
+        {
+            _ = SelectCardAsync(Games[next]);
+        }
+    }
 
     partial void OnSelectedSortChanged(SortOption value) => _ = ReloadAsync();
 
@@ -301,9 +361,51 @@ public sealed partial class LibraryViewModel : ViewModelBase
         _ = ReloadAsync();
     }
 
-    private void SelectCard(GameCardViewModel card) => _ = SelectCardAsync(card, openQuickView: true);
+    private void SelectCard(GameCardViewModel card)
+    {
+        var now = DateTime.UtcNow;
+        if (_lastClickId == card.Id && now - _lastClickAt < DoubleClickWindow)
+        {
+            // A second click on the same game launches it.
+            _openPopupCts?.Cancel();
+            _lastClickId = null;
+            _ = RunGameActionAsync(card.Id, GameAction.Play);
+            return;
+        }
 
-    private async Task SelectCardAsync(GameCardViewModel card, bool openQuickView = false)
+        _lastClickId = card.Id;
+        _lastClickAt = now;
+        _ = SelectAndMaybeOpenAsync(card);
+    }
+
+    private async Task SelectAndMaybeOpenAsync(GameCardViewModel card)
+    {
+        _openPopupCts?.Cancel();
+        var cts = _openPopupCts = new CancellationTokenSource();
+
+        await SelectCardAsync(card);
+        if (ViewMode != LibraryViewMode.Grid)
+        {
+            return;
+        }
+
+        try
+        {
+            // Wait out a possible double-click before covering the grid with the popup.
+            await Task.Delay(DoubleClickWindow, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (_selectedId == card.Id)
+        {
+            IsQuickViewOpen = true;
+        }
+    }
+
+    private async Task SelectCardAsync(GameCardViewModel card)
     {
         NoticeText = string.Empty;
         _selectedId = card.Id;
@@ -319,7 +421,6 @@ public sealed partial class LibraryViewModel : ViewModelBase
         }
 
         SelectedDetails = CreateDetails(game);
-        IsQuickViewOpen = openQuickView && ViewMode == LibraryViewMode.Grid;
     }
 
     public async Task ReloadAsync()
@@ -343,7 +444,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
             Games.Clear();
             foreach (var g in games)
             {
-                Games.Add(new GameCardViewModel(g, SelectCard) { IsSelected = g.Id == _selectedId });
+                Games.Add(new GameCardViewModel(g, SelectCard, c => _ = RunGameActionAsync(c.Id, GameAction.ToggleFavorite))
+                {
+                    IsSelected = g.Id == _selectedId,
+                    IsRunning = _running.Contains(g.Id),
+                });
             }
 
             ApplyCounts(counts);

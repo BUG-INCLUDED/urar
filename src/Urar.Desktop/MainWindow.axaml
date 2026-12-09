@@ -96,8 +96,13 @@
 
     <Grid Grid.Column="1" RowDefinitions="64,*">
       <Border Grid.Row="0" BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,0,1" Padding="24,0">
-        <TextBox Classes="search" Width="420" HorizontalAlignment="Left" PlaceholderText="Search games…"
-                 Text="{Binding Library.SearchText}" />
+        <TextBox x:Name="SearchBox" Classes="search" Width="420" HorizontalAlignment="Left" PlaceholderText="Search games…"
+                 Text="{Binding Library.SearchText}">
+          <TextBox.InnerRightContent>
+            <Button Content="✕" Command="{Binding Library.ClearSearchCommand}" IsVisible="{Binding Library.HasSearchText}"
+                    Background="Transparent" BorderThickness="0" Padding="10,4" />
+          </TextBox.InnerRightContent>
+        </TextBox>
       </Border>
 
       <Panel Grid.Row="1">
