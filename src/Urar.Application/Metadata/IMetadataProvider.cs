@@ -14,6 +14,16 @@ public sealed record MetadataMatch(
 public interface IMetadataProvider
 {
     string Name { get; }
+
+    /// <summary>True once the user has entered the keys this source needs.</summary>
+    bool IsConfigured { get; }
+
+    /// <summary>Tries to sign in. Returns null when it works, otherwise a message the user can read.</summary>
+    Task<string?> CheckConnectionAsync(CancellationToken ct = default);
+
     Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct = default);
     Task<GameMetadata?> GetAsync(string externalId, CancellationToken ct = default);
 }
+
+/// <summary>A problem talking to a metadata source, with a message fit to show the user.</summary>
+public sealed class MetadataException(string message, Exception? inner = null) : Exception(message, inner);

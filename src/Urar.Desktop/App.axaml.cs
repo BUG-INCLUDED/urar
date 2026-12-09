@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Urar.Application.Artwork;
 using Urar.Application.Games;
 using Urar.Application.Library;
+using Urar.Application.Metadata;
 using Urar.Data;
+using Urar.Data.Igdb;
 using Urar.Desktop.Services;
 using Urar.Desktop.ViewModels;
 
@@ -26,6 +28,10 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IGameRepository, GameRepository>();
         services.AddSingleton<IArtworkStore>(new ArtworkStore(ArtworkStore.DefaultDirectory));
         services.AddSingleton<IGameLauncher, GameLauncher>();
+        services.AddSingleton<IMetadataCredentialStore>(new MetadataCredentialStore(MetadataCredentialStore.DefaultPath));
+        services.AddSingleton<IMetadataProvider>(sp => new IgdbMetadataProvider(
+            new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, sp.GetRequiredService<IMetadataCredentialStore>()));
+        services.AddSingleton<MetadataService>();
         services.AddSingleton<IImagePicker, ImagePicker>();
         services.AddSingleton<IExecutablePicker, ExecutablePicker>();
         services.AddSingleton<IShell, Shell>();

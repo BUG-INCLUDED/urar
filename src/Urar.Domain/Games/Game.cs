@@ -146,6 +146,13 @@ public class Game
         if (!screenshots.SequenceEqual(ScreenshotPaths)) { ScreenshotPaths = [.. screenshots]; MarkOverridden(Fields.Screenshots); }
     }
 
+    /// <summary>Stores artwork a provider supplied. Kinds the user set by hand are not passed in.</summary>
+    public void ApplyFetchedArtwork(string? cover, string? hero)
+    {
+        if (!IsOverridden(Fields.Cover) && cover is not null) CoverPath = cover;
+        if (!IsOverridden(Fields.Hero) && hero is not null) HeroPath = hero;
+    }
+
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static List<string> CleanList(IEnumerable<string> values) =>

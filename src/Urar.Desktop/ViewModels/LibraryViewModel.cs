@@ -1,3 +1,4 @@
+using Urar.Application.Metadata;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -26,9 +27,12 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private static readonly TimeSpan DoubleClickWindow = TimeSpan.FromMilliseconds(350);
     private Guid? _selectedId;
 
+    private readonly MetadataService _metadata;
+
     public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker, IGameLauncher launcher,
-        IExecutablePicker exePicker, IShell shell, IDialogService dialogs)
+        IExecutablePicker exePicker, IShell shell, IDialogService dialogs, MetadataService metadata)
     {
+        _metadata = metadata;
         _exePicker = exePicker;
         _shell = shell;
         _dialogs = dialogs;
@@ -239,6 +243,12 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 IsQuickViewOpen = false;
                 StartEdit(game);
                 return;
+            case GameAction.FetchInfo:
+                await FetchInfoAsync(game);
+                return;
+            case GameAction.MatchGame:
+                await MatchGameAsync(game);
+                return;
             case GameAction.OpenFolder:
                 OpenFolder(game);
                 return;
@@ -277,6 +287,56 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
         await _repository.UpdateAsync(game);
         await RefreshAsync(id);
+    }
+
+    private async Task FetchInfoAsync(Game game)
+    {
+        if (!_metadata.IsConfigured)
+        {
+            NoticeText = "Add your IGDB key in Settings to fetch game information.";
+            return;
+        }
+
+        NoticeText = $"Looking up {game.Name}…";
+        try
+        {
+            NoticeText = await _metadata.AutoMatchAsync(game)
+                ? $"Updated {game.Name}."
+                : $"No clear match for {game.Name}. Use Match game… to pick one.";
+        }
+        catch (MetadataException ex)
+        {
+            NoticeText = ex.Message;
+        }
+
+        await RefreshAsync(game.Id);
+    }
+
+    private async Task MatchGameAsync(Game game)
+    {
+        if (!_metadata.IsConfigured)
+        {
+            NoticeText = "Add your IGDB key in Settings to fetch game information.";
+            return;
+        }
+
+        var pick = await _dialogs.PickMatchAsync(game.Name, query => _metadata.SearchAsync(query));
+        if (pick is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _metadata.ApplyAsync(game, pick.ExternalId);
+            NoticeText = $"Updated {game.Name} from {pick.Name}.";
+        }
+        catch (MetadataException ex)
+        {
+            NoticeText = ex.Message;
+        }
+
+        await RefreshAsync(game.Id);
     }
 
     private async Task RefreshAsync(Guid id)

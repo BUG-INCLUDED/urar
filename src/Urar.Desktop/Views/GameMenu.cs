@@ -16,6 +16,8 @@ public static class GameMenu
 
         var menu = new ContextMenu();
         menu.Items.Add(Item("Edit metadata", GameAction.Edit, run));
+        menu.Items.Add(Item("Fetch information", GameAction.FetchInfo, run));
+        menu.Items.Add(Item("Match game…", GameAction.MatchGame, run));
         menu.Items.Add(status);
         menu.Items.Add(Item("Choose executable…", GameAction.ChooseExecutable, run));
         menu.Items.Add(Item("Open install folder", GameAction.OpenFolder, run));

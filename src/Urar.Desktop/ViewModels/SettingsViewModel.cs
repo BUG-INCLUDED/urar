@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Urar.Application.Library;
+using Urar.Application.Metadata;
 using Urar.Desktop.Services;
 using Urar.Domain.Library;
 
@@ -14,9 +15,25 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly IFolderPicker _picker;
     private readonly LibraryViewModel _library;
     private readonly IDialogService _dialogs;
+    private readonly IMetadataCredentialStore _credentials;
+    private readonly IMetadataProvider _provider;
+    private readonly MetadataService _metadata;
+    private readonly IShell _shell;
 
-    public SettingsViewModel(IScanLocationRepository locations, ILibraryScanner scanner, IFolderPicker picker, LibraryViewModel library, IDialogService dialogs)
+    public SettingsViewModel(IScanLocationRepository locations, ILibraryScanner scanner, IFolderPicker picker, LibraryViewModel library, IDialogService dialogs,
+        IMetadataCredentialStore credentials, IMetadataProvider provider, MetadataService metadata, IShell shell)
     {
+        _credentials = credentials;
+        _provider = provider;
+        _metadata = metadata;
+        _shell = shell;
+        if (credentials.Load() is { } saved)
+        {
+            _clientId = saved.ClientId;
+            _clientSecret = saved.ClientSecret;
+            _metadataStatus = "Key saved.";
+        }
+
         _dialogs = dialogs;
         _locations = locations;
         _scanner = scanner;
@@ -136,6 +153,76 @@ public sealed partial class SettingsViewModel : ViewModelBase
         await _library.RemoveSampleGamesAsync();
         StatusText = "Sample games removed.";
     }
+
+    [ObservableProperty]
+    private string _clientId = string.Empty;
+
+    [ObservableProperty]
+    private string _clientSecret = string.Empty;
+
+    [ObservableProperty]
+    private string _metadataStatus = "Not connected. Game information stays local until you add a key.";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(FetchAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveKeyCommand))]
+    private bool _isFetching;
+
+    [RelayCommand]
+    private void OpenTwitchConsole() => _shell.OpenUrl("https://dev.twitch.tv/console/apps");
+
+    [RelayCommand(CanExecute = nameof(CanUseMetadata))]
+    private async Task SaveKeyAsync()
+    {
+        var id = ClientId.Trim();
+        var secret = ClientSecret.Trim();
+        if (id.Length == 0 || secret.Length == 0)
+        {
+            _credentials.Save(null);
+            MetadataStatus = "Key removed. Game information stays local.";
+            return;
+        }
+
+        _credentials.Save(new MetadataCredentials(id, secret));
+        IsFetching = true;
+        MetadataStatus = "Checking the key…";
+        try
+        {
+            var problem = await _provider.CheckConnectionAsync();
+            MetadataStatus = problem ?? "Connected to IGDB.";
+        }
+        finally
+        {
+            IsFetching = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUseMetadata))]
+    private async Task FetchAllAsync()
+    {
+        if (!_metadata.IsConfigured)
+        {
+            MetadataStatus = "Add and save your IGDB key first.";
+            return;
+        }
+
+        IsFetching = true;
+        try
+        {
+            var progress = new Progress<string>(text => MetadataStatus = text);
+            var result = await _metadata.RefreshLibraryAsync(onlyUnmatched: true, progress);
+            MetadataStatus = result.Error is not null
+                ? $"Stopped: {result.Error} ({result.Matched} matched so far.)"
+                : $"Done: {result.Matched} matched, {result.Unmatched} need a manual match from the ••• menu.";
+            await _library.ReloadAsync();
+        }
+        finally
+        {
+            IsFetching = false;
+        }
+    }
+
+    private bool CanUseMetadata() => !IsFetching;
 
     private bool CanScan() => !IsScanning;
 
