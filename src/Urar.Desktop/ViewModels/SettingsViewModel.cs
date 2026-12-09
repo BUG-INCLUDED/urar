@@ -235,13 +235,26 @@ public sealed partial class SettingsViewModel : ViewModelBase
             MetadataIsError = result.Error is not null;
             MetadataStatus = result.Error is not null
                 ? $"Stopped: {result.Error} ({result.Matched} matched so far.)"
-                : $"Done: {result.Matched} matched, {result.Unmatched} need a manual match from the ••• menu.";
+                : result.Unmatched == 0
+                    ? $"Done: all {result.Matched} games matched."
+                    : $"Done: {result.Matched} matched. {result.Unmatched} need a manual match (••• → Match game…): {NamesText(result.UnmatchedNames)}";
             await _library.ReloadAsync();
         }
         finally
         {
             IsFetching = false;
         }
+    }
+
+    private static string NamesText(IReadOnlyList<string>? names)
+    {
+        if (names is null || names.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var shown = string.Join(", ", names.Take(8));
+        return names.Count > 8 ? $"{shown} and {names.Count - 8} more." : $"{shown}.";
     }
 
     private bool CanUseMetadata() => !IsFetching;

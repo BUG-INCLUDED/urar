@@ -7,6 +7,8 @@ namespace Urar.Data.Igdb;
 /// <summary>Turns IGDB's JSON into URAR's own types. Kept apart from the network code so it can be tested alone.</summary>
 public static class IgdbParser
 {
+    private const int MaxScreenshots = 5;
+
     public static string ImageUrl(string imageId, string size) =>
         $"https://images.igdb.com/igdb/image/upload/t_{size}/{imageId}.jpg";
 
@@ -69,6 +71,7 @@ public static class IgdbParser
             Franchise = Names(g, "franchises").FirstOrDefault(),
             CoverUrl = ImageId(g, "cover") is { } cover ? ImageUrl(cover, "cover_big") : null,
             HeroUrl = heroId is null ? null : ImageUrl(heroId, "1080p"),
+            ScreenshotUrls = ImageIds(g, "screenshots").Take(MaxScreenshots).Select(id => ImageUrl(id, "screenshot_big")).ToList() is { Count: > 0 } shots ? shots : null,
         };
     }
 
@@ -102,6 +105,23 @@ public static class IgdbParser
         }
 
         return null;
+    }
+
+    private static List<string> ImageIds(JsonElement g, string property)
+    {
+        var ids = new List<string>();
+        if (g.TryGetProperty(property, out var list) && list.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in list.EnumerateArray())
+            {
+                if (Text(item, "image_id") is { } id)
+                {
+                    ids.Add(id);
+                }
+            }
+        }
+
+        return ids;
     }
 
     private static List<string> Names(JsonElement g, string property)

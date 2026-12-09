@@ -8,21 +8,50 @@ namespace Urar.Application.Metadata;
 /// </summary>
 public static class MetadataMatcher
 {
+    private static readonly Dictionary<string, string> Romans = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ii"] = "2", ["iii"] = "3", ["iv"] = "4", ["v"] = "5", ["vi"] = "6", ["vii"] = "7", ["viii"] = "8",
+        ["ix"] = "9", ["x"] = "10", ["xi"] = "11", ["xii"] = "12", ["xiii"] = "13", ["xiv"] = "14", ["xv"] = "15",
+    };
+
     public static string Normalize(string name)
     {
-        var text = name.Replace("&", " and ", StringComparison.Ordinal);
-        var sb = new StringBuilder(text.Length);
-        foreach (var ch in text.Normalize(NormalizationForm.FormD))
+        var text = name.Replace("&", " and ", StringComparison.Ordinal).Normalize(NormalizationForm.FormD);
+        var tokens = new List<string>();
+        var current = new StringBuilder();
+        foreach (var ch in text)
         {
             if (char.IsLetterOrDigit(ch))
             {
-                sb.Append(char.ToLowerInvariant(ch));
+                current.Append(char.ToLowerInvariant(ch));
+            }
+            else if (current.Length > 0 && !char.IsLetterOrDigit(ch) && !IsMark(ch))
+            {
+                tokens.Add(current.ToString());
+                current.Clear();
             }
         }
 
-        var result = sb.ToString();
+        if (current.Length > 0)
+        {
+            tokens.Add(current.ToString());
+        }
+
+        // A numeral after the first word is a sequel number: "Diablo IV" and "Diablo 4" are the same game.
+        for (var i = 1; i < tokens.Count; i++)
+        {
+            if (Romans.TryGetValue(tokens[i], out var digits))
+            {
+                tokens[i] = digits;
+            }
+        }
+
+        var result = string.Concat(tokens);
         return result.StartsWith("the", StringComparison.Ordinal) && result.Length > 5 ? result[3..] : result;
     }
+
+    private static bool IsMark(char ch) =>
+        System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.NonSpacingMark;
 
     public static MetadataMatch? Best(string gameName, IReadOnlyList<MetadataMatch> matches)
     {

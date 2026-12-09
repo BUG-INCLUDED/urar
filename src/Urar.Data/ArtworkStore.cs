@@ -20,7 +20,7 @@ public sealed class ArtworkStore(string rootDirectory, HttpClient? http = null) 
         return target;
     }
 
-    public async Task<string> DownloadAsync(Guid gameId, ArtworkKind kind, string url, CancellationToken ct = default)
+    public async Task<string> DownloadAsync(Guid gameId, ArtworkKind kind, string url, int slot = 0, CancellationToken ct = default)
     {
         var client = http ?? SharedClient;
         var bytes = await client.GetByteArrayAsync(url, ct);
@@ -32,11 +32,11 @@ public sealed class ArtworkStore(string rootDirectory, HttpClient? http = null) 
         }
 
         var folder = GameFolder(gameId);
-        var prefix = $"{kind.ToString().ToLowerInvariant()}-fetched-";
+        var prefix = $"{kind.ToString().ToLowerInvariant()}-fetched-{slot}-";
         var target = Path.Combine(folder, $"{prefix}{Guid.NewGuid():N}{extension}");
         await File.WriteAllBytesAsync(target, bytes, ct);
 
-        // Only the previous download of this kind goes. Pictures the user picked are never touched.
+        // Only the previous download of this kind and slot goes. Pictures the user picked are never touched.
         foreach (var old in Directory.EnumerateFiles(folder, prefix + "*").Where(f => f != target))
         {
             try

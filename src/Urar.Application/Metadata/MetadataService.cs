@@ -1,14 +1,17 @@
+using System.Text.RegularExpressions;
 using Urar.Application.Artwork;
 using Urar.Application.Games;
 using Urar.Domain.Games;
 
 namespace Urar.Application.Metadata;
 
-public sealed record MetadataRunResult(int Matched, int Unmatched, string? Error);
+public sealed record MetadataRunResult(int Matched, int Unmatched, string? Error, IReadOnlyList<string>? UnmatchedNames = null);
 
 /// <summary>Finds a game at the metadata source, fills in what the user has not edited, and keeps the artwork.</summary>
-public sealed class MetadataService(IMetadataProvider provider, IArtworkStore artwork, IGameRepository games)
+public sealed partial class MetadataService(IMetadataProvider provider, IArtworkStore artwork, IGameRepository games)
 {
+    private const int MaxScreenshots = 5;
+
     public bool IsConfigured => provider.IsConfigured;
 
     public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct = default) =>
@@ -17,15 +20,34 @@ public sealed class MetadataService(IMetadataProvider provider, IArtworkStore ar
     /// <summary>Looks the game up by name and applies the result when it is clearly the same game.</summary>
     public async Task<bool> AutoMatchAsync(Game game, CancellationToken ct = default)
     {
-        var results = await provider.SearchAsync(game.Name, ct);
-        var best = MetadataMatcher.Best(game.Name, results);
-        if (best is null)
+        foreach (var query in QueryVariants(game.Name))
         {
-            return false;
+            var results = await provider.SearchAsync(query, ct);
+            if (MetadataMatcher.Best(query, results) is { } best)
+            {
+                await ApplyAsync(game, best.ExternalId, replaceEdits: false, ct);
+                return true;
+            }
         }
 
-        await ApplyAsync(game, best.ExternalId, replaceEdits: false, ct);
-        return true;
+        return false;
+    }
+
+    /// <summary>
+    /// The name as it is, then the name without things folders pick up: "(GOG)", "[x64]", "v1.2.3", "Build 4411".
+    /// </summary>
+    public static IReadOnlyList<string> QueryVariants(string name)
+    {
+        var variants = new List<string> { name.Trim() };
+        var cleaned = Brackets().Replace(name, " ");
+        cleaned = Versions().Replace(cleaned, " ");
+        cleaned = Spaces().Replace(cleaned, " ").Trim(' ', '-', '_', '.');
+        if (cleaned.Length >= 2 && !variants.Contains(cleaned, StringComparer.OrdinalIgnoreCase))
+        {
+            variants.Add(cleaned);
+        }
+
+        return variants;
     }
 
     /// <summary>
@@ -44,9 +66,23 @@ public sealed class MetadataService(IMetadataProvider provider, IArtworkStore ar
 
         game.ApplyMetadata(meta);
 
-        var cover = game.IsOverridden(Game.Fields.Cover) ? null : await TryDownloadAsync(game, ArtworkKind.Cover, meta.CoverUrl, ct);
-        var hero = game.IsOverridden(Game.Fields.Hero) ? null : await TryDownloadAsync(game, ArtworkKind.Hero, meta.HeroUrl, ct);
+        var cover = game.IsOverridden(Game.Fields.Cover) ? null : await TryDownloadAsync(game, ArtworkKind.Cover, meta.CoverUrl, 0, ct);
+        var hero = game.IsOverridden(Game.Fields.Hero) ? null : await TryDownloadAsync(game, ArtworkKind.Hero, meta.HeroUrl, 0, ct);
         game.ApplyFetchedArtwork(cover, hero);
+
+        if (!game.IsOverridden(Game.Fields.Screenshots) && meta.ScreenshotUrls is { Count: > 0 } urls)
+        {
+            var shots = new List<string>();
+            for (var i = 0; i < Math.Min(urls.Count, MaxScreenshots); i++)
+            {
+                if (await TryDownloadAsync(game, ArtworkKind.Screenshot, urls[i], i, ct) is { } path)
+                {
+                    shots.Add(path);
+                }
+            }
+
+            game.ApplyFetchedScreenshots(shots);
+        }
 
         await games.UpdateAsync(game, ct);
     }
@@ -60,7 +96,9 @@ public sealed class MetadataService(IMetadataProvider provider, IArtworkStore ar
             .Where(g => !onlyUnmatched || g.MetadataSource == MetadataSourceKind.None)
             .ToList();
 
-        int matched = 0, unmatched = 0, index = 0;
+        var unmatchedNames = new List<string>();
+        var matched = 0;
+        var index = 0;
         foreach (var listed in todo)
         {
             ct.ThrowIfCancellationRequested();
@@ -75,19 +113,20 @@ public sealed class MetadataService(IMetadataProvider provider, IArtworkStore ar
                 }
                 else
                 {
-                    unmatched++;
+                    unmatchedNames.Add(listed.Name);
                 }
             }
             catch (MetadataException ex)
             {
-                return new MetadataRunResult(matched, unmatched + (todo.Count - index), ex.Message);
+                unmatchedNames.AddRange(todo.Skip(index - 1).Select(g => g.Name));
+                return new MetadataRunResult(matched, unmatchedNames.Count, ex.Message, unmatchedNames);
             }
         }
 
-        return new MetadataRunResult(matched, unmatched, null);
+        return new MetadataRunResult(matched, unmatchedNames.Count, null, unmatchedNames);
     }
 
-    private async Task<string?> TryDownloadAsync(Game game, ArtworkKind kind, string? url, CancellationToken ct)
+    private async Task<string?> TryDownloadAsync(Game game, ArtworkKind kind, string? url, int slot, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -96,7 +135,7 @@ public sealed class MetadataService(IMetadataProvider provider, IArtworkStore ar
 
         try
         {
-            return await artwork.DownloadAsync(game.Id, kind, url, ct);
+            return await artwork.DownloadAsync(game.Id, kind, url, slot, ct);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException && !ct.IsCancellationRequested)
         {
@@ -119,6 +158,16 @@ public sealed class MetadataService(IMetadataProvider provider, IArtworkStore ar
         if (meta.Franchise is not null) fields.Add(Game.Fields.Franchise);
         if (meta.CoverUrl is not null) fields.Add(Game.Fields.Cover);
         if (meta.HeroUrl is not null) fields.Add(Game.Fields.Hero);
+        if (meta.ScreenshotUrls is { Count: > 0 }) fields.Add(Game.Fields.Screenshots);
         game.ReleaseOverrides([.. fields]);
     }
+
+    [GeneratedRegex(@"[\(\[][^\)\]]*[\)\]]")]
+    private static partial Regex Brackets();
+
+    [GeneratedRegex(@"\b(?:v\s?\d+(?:\.\d+)*|\d+(?:\.\d+){2,}|build\s*\d+)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Versions();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Spaces();
 }

@@ -46,3 +46,6 @@ Installers, uninstallers, redistributables and crash handlers are never candidat
 - A fetch never replaces a field the user edited, and never replaces a cover or hero image the user picked. Downloaded pictures are stored as `cover-fetched-*` and `hero-fetched-*`; only the previous download of that kind is replaced.
 - IGDB has no logo artwork. Logos are planned for SteamGridDB.
 - "Fetch information" never replaces your edits. "Match game…" is the deliberate override: when the game has hand-edited details it asks first, then replaces only the fields (and the cover and hero) the chosen match has a value for.
+- Matching treats a roman numeral after the first word as a number ("Diablo IV" equals "Diablo 4"), and retries once with folder leftovers removed ("(GOG)", "[x64]", "v1.2.3", "Build 4411").
+- Up to five screenshots per game are downloaded and kept as `screenshot-fetched-<n>-*`, unless the user chose their own. Keyless screenshot sources (Steam Store, GOG) come with the keyless sources step.
+

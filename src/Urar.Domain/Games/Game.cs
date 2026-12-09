@@ -156,6 +156,15 @@ public class Game
         if (!IsOverridden(Fields.Hero) && hero is not null) HeroPath = hero;
     }
 
+    /// <summary>Stores screenshots a provider supplied, unless the user chose their own.</summary>
+    public void ApplyFetchedScreenshots(IReadOnlyList<string> screenshots)
+    {
+        if (!IsOverridden(Fields.Screenshots) && screenshots.Count > 0)
+        {
+            ScreenshotPaths = [.. screenshots];
+        }
+    }
+
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static List<string> CleanList(IEnumerable<string> values) =>

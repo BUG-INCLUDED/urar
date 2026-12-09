@@ -74,6 +74,16 @@ public sealed class IgdbParserTests
     }
 
     [Fact]
+    public void Game_reads_up_to_five_screenshots()
+    {
+        var shots = string.Join(",", Enumerable.Range(1, 8).Select(i => $$"""{ "image_id": "s{{i}}" }"""));
+        var meta = IgdbParser.ParseGame($$"""[{ "id": 1, "name": "X", "screenshots": [ {{shots}} ] }]""");
+
+        Assert.Equal(5, meta!.ScreenshotUrls!.Count);
+        Assert.EndsWith("t_screenshot_big/s1.jpg", meta.ScreenshotUrls[0]);
+    }
+
+    [Fact]
     public void Empty_answer_means_no_game()
     {
         Assert.Null(IgdbParser.ParseGame("[]"));
@@ -89,6 +99,9 @@ public sealed class MetadataMatcherTests
     [InlineData("The Witcher 3 - Wild Hunt", "The Witcher 3: Wild Hunt")]
     [InlineData("hollow knight", "Hollow Knight")]
     [InlineData("Dark Souls III", "Dark Souls III")]
+    [InlineData("Diablo 4", "Diablo IV")]
+    [InlineData("Diablo IV", "Diablo 4")]
+    [InlineData("Mega Man X", "Mega Man 10")]
     [InlineData("Fire & Ice", "Fire and Ice")]
     public void Same_game_is_matched(string folderName, string igdbName)
     {
@@ -116,6 +129,22 @@ public sealed class MetadataMatcherTests
     public void Exact_match_wins_over_an_earlier_close_one()
     {
         Assert.Equal("Portal", MetadataMatcher.Best("Portal", [M("Portal Stories"), M("Portal")])?.Name);
+    }
+}
+
+public sealed class QueryVariantTests
+{
+    [Fact]
+    public void Folder_leftovers_are_removed_in_a_second_query()
+    {
+        Assert.Equal(["Hades (GOG) v1.2.3", "Hades"], MetadataService.QueryVariants("Hades (GOG) v1.2.3"));
+        Assert.Equal(["Cyberpunk 2077 Build 4411", "Cyberpunk 2077"], MetadataService.QueryVariants("Cyberpunk 2077 Build 4411"));
+    }
+
+    [Fact]
+    public void A_clean_name_has_one_query()
+    {
+        Assert.Equal(["Clair Obscur: Expedition 33"], MetadataService.QueryVariants("Clair Obscur: Expedition 33"));
     }
 }
 
@@ -229,6 +258,7 @@ public sealed class MetadataServiceTests : IDisposable
                 Developer = "Maddy Makes Games",
                 Description = "Climb.",
                 CoverUrl = "https://example.test/cover.jpg",
+                ScreenshotUrls = ["https://example.test/s1.jpg", "https://example.test/s2.jpg"],
             });
     }
 
@@ -237,10 +267,10 @@ public sealed class MetadataServiceTests : IDisposable
         public List<ArtworkKind> Downloads { get; } = [];
         public Task<string> ImportAsync(Guid gameId, ArtworkKind kind, string sourcePath, CancellationToken ct = default) => Task.FromResult(sourcePath);
 
-        public Task<string> DownloadAsync(Guid gameId, ArtworkKind kind, string url, CancellationToken ct = default)
+        public Task<string> DownloadAsync(Guid gameId, ArtworkKind kind, string url, int slot = 0, CancellationToken ct = default)
         {
             Downloads.Add(kind);
-            return Task.FromResult($"/art/{kind}.jpg");
+            return Task.FromResult($"/art/{kind}{slot}.jpg");
         }
     }
 
@@ -264,7 +294,8 @@ public sealed class MetadataServiceTests : IDisposable
         Assert.Equal("Maddy Makes Games", saved!.Developer);
         Assert.Equal(MetadataSourceKind.Igdb, saved.MetadataSource);
         Assert.Equal("9", saved.MetadataExternalId);
-        Assert.Equal("/art/Cover.jpg", saved.CoverPath);
+        Assert.Equal("/art/Cover0.jpg", saved.CoverPath);
+        Assert.Equal(["/art/Screenshot0.jpg", "/art/Screenshot1.jpg"], saved.ScreenshotPaths);
     }
 
     [Fact]
