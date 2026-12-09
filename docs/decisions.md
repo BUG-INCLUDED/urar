@@ -1,9 +1,53 @@
 # Decisions
 
-- Open source (GPL-3.0), free of charge.
-- .NET 10 LTS, Avalonia 12, Clean Architecture, MVVM.
-- Native window chrome for v1.
-- Library offers a split-pane view and a separate details page, switched by an icon toggle. Default: split pane.
-- Metadata: IGDB primary, SteamGridDB for artwork, behind an IMetadataProvider interface.
+A running record of what was decided and why. Newer decisions replace older ones where they conflict; the replaced line says so.
+
+## Project
+
+- Open source (GPL-3.0), free of charge. Local-only in version 1: no accounts.
+- .NET 10 LTS, Avalonia 12, Clean Architecture, MVVM. SQLite with EF Core. SkiaSharp, not ImageSharp.
+- Native window chrome for v1. Placeholder logo, no watermark.
 - Achievements are deferred until after the core features work.
-- Placeholder logo, no watermark.
+- Library size is not a concern when designing.
+- Left out on purpose: portable mode, random-game picker, personal note and rating fields, update check.
+
+## Library views
+
+- Three views, switched from the header: Details (list on the left, selected game on the right), Grid (full-width cards), List (compact rows). The choice is remembered.
+- Long game names must never push icons, badges or stars out of place in any view: names are capped to a few lines or one line and cut with "…", and the full name shows on hover.
+- Clicking a game selects it. In Grid view a short popup shows the essentials and a Play button. Double-click launches.
+- Clear library lives in Settings, never in the library header. Edit metadata, status, choose executable, open folder, hide and remove live in the ••• menu and the right-click menu. "Restore" appears there only for hidden games.
+- Removing a game never touches its files. Scanned games that are removed are remembered so a scan does not bring them back; "Restore removed games" in Settings undoes it.
+
+## Scanning
+
+- Name hierarchy and launch-program rules are in `metadata-hierarchy.md`.
+- The launch program is asked about only when the scan is unsure, but "Choose executable" is always in the menu.
+- A missing drive never deletes games; they are marked missing.
+
+## Testing
+
+- Nothing is tested until the user says "test time", and only once the code is working. Then there is one consolidated checklist, which includes getting the IGDB key.
+
+## Metadata: the engine
+
+- **Identify first, then merge per field.** Where a game was installed from never decides where its details come from. Store imports (Steam, Epic, GOG) only discover that a game exists and supply a name and ID as a hint.
+- Once identified, each field comes from the best source for that field, whichever store the game came from. A GOG game that is also on Steam can use Steam's description and artwork. Details in `metadata-hierarchy.md`.
+- **No key needed for the default experience.** Requiring every user to get a developer key is not acceptable. The default sources are keyless: Steam Store and GOG catalog data, with Wikidata for cross-links and specific genres.
+- IGDB stays as an optional source for users who add their own free Twitch key. A shared key inside an open-source app is not an option (it would be public, could be revoked, and the rate limit is shared). A small hosted proxy for IGDB is a "decide later" item, because it needs infrastructure and sends game names to a server.
+- SteamGridDB (artwork, the only realistic source of logos) is optional for the same reason: it needs a key.
+- RAWG is a possible extra keyed source. Its terms need reading first.
+- Steam user-generated tags are not used. They are mostly noise. Genres go through a small URAR vocabulary (roughly 40 to 60 specific terms, shipped as an editable file); anything unmapped is dropped, and a genre from a lower-trust source only counts when another source agrees.
+- Every field remembers which source it came from, and each source's raw answer is cached per game, so changing the priority order re-merges without new searching.
+- The user's own edits always win over every source.
+- Sources not to use: MobyGames (paid), and scraping sites with no API (GameFAQs, Metacritic, HowLongToBeat).
+
+## Roadmap
+
+1. Chunk 4 (done, untested): IGDB provider, fetching, Match dialog.
+2. Store import (Steam, Epic, GOG) from local files, as discovery only, with duplicate merging.
+3. Keyless catalog sources (Steam Store, GOG) with name matching.
+4. Wikidata for cross-links and specific genres.
+5. The merge engine: per-field priority, genre vocabulary, provenance, cache. Likely alongside real EF migrations.
+6. Grid density slider and a virtualised grid and list.
+7. Backup and restore (`.urar`), then statistics.

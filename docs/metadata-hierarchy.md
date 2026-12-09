@@ -2,6 +2,18 @@
 
 When two sources disagree, the one higher in each list wins. Anything you edit by hand is never replaced.
 
+## The principle: identify first, then merge per field
+
+1. **Identify the game.** The folder, the executable and any store file only give hints: a name and sometimes a store ID. The engine turns the hint into one canonical identity, a record of the game's IDs in each catalog (Steam, GOG, Wikidata, and IGDB when a key exists). It searches catalogs by name, and uses Wikidata to link IDs of the same game across catalogs. A match is accepted only when it is clear (same name, and release year or developer agree). An unclear game waits for the user to pick the match.
+2. **Fill each field from the best source for that field.** The store a game was installed from is never a factor. Priority is set per field, for example description from Steam, then GOG, then IGDB; genres from Wikidata, then the stores' official genres; cover from SteamGridDB, then the stores. An empty field falls through to the next source. The user's edit always wins.
+3. The identity, the source of each field and each source's raw answer are stored, so changing priorities re-merges without new searching.
+
+Keyless sources are the default. Sources that need a key (IGDB, SteamGridDB) only run when the user has added one.
+
+## Genres
+
+Steam user tags are ignored. Source genres, themes and keywords are mapped onto a small URAR vocabulary; anything unmapped is dropped. A genre from a lower-trust source is kept only if a second source agrees.
+
 ## Name
 
 1. Your edit in the metadata editor (kept as an override).
