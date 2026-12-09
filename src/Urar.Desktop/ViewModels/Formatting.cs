@@ -32,5 +32,21 @@ public static class Formatting
         _ => "Not set",
     };
 
-    public static string Playtime(TimeSpan time) => time > TimeSpan.Zero ? $"{(int)time.TotalHours} h" : "Never";
+    /// <summary>Minutes below an hour, one decimal below ten hours, whole hours after that.</summary>
+    public static string Playtime(TimeSpan time)
+    {
+        if (time <= TimeSpan.Zero)
+        {
+            return "Never";
+        }
+
+        if (time.TotalHours < 1)
+        {
+            return $"{Math.Max(1, (int)Math.Round(time.TotalMinutes))} min";
+        }
+
+        return time.TotalHours < 10
+            ? $"{time.TotalHours.ToString("0.#", CultureInfo.InvariantCulture)} h"
+            : $"{(int)time.TotalHours} h";
+    }
 }
