@@ -31,8 +31,9 @@
       </StackPanel>
     </Grid>
 
-    <TextBlock Grid.Row="1" Text="{Binding NoticeText}" IsVisible="{Binding HasNotice}"
-               Foreground="{DynamicResource Text2Brush}" Margin="0,0,0,12" />
+    <Border Grid.Row="1" Classes="notice" Classes.error="{Binding NoticeIsError}" IsVisible="{Binding HasNotice}" Margin="0,0,0,12">
+      <TextBlock Text="{Binding NoticeText}" TextWrapping="Wrap" />
+    </Border>
 
     <Grid Grid.Row="2" ColumnDefinitions="470,*">
 

@@ -28,11 +28,19 @@ public sealed class MetadataService(IMetadataProvider provider, IArtworkStore ar
         return true;
     }
 
-    /// <summary>Applies one specific match. Fields the user edited are never replaced.</summary>
-    public async Task ApplyAsync(Game game, string externalId, CancellationToken ct = default)
+    /// <summary>
+    /// Applies one specific match. Fields the user edited are kept, unless replaceEdits is true, which is
+    /// for when the user picked this match by hand and agreed to replace what they typed.
+    /// </summary>
+    public async Task ApplyAsync(Game game, string externalId, bool replaceEdits = false, CancellationToken ct = default)
     {
         var meta = await provider.GetAsync(externalId, ct)
             ?? throw new MetadataException($"{provider.Name} has no game with that id.");
+
+        if (replaceEdits)
+        {
+            ReleaseEditedFields(game, meta);
+        }
 
         game.ApplyMetadata(meta);
 
@@ -95,5 +103,22 @@ public sealed class MetadataService(IMetadataProvider provider, IArtworkStore ar
             // A missing picture should not stop the text from being saved.
             return null;
         }
+    }
+
+    /// <summary>Frees only the fields the match actually has a value for, so nothing is blanked.</summary>
+    private static void ReleaseEditedFields(Game game, GameMetadata meta)
+    {
+        var fields = new List<string>();
+        if (!string.IsNullOrWhiteSpace(meta.Name)) fields.Add(Game.Fields.Name);
+        if (meta.Developer is not null) fields.Add(Game.Fields.Developer);
+        if (meta.Publisher is not null) fields.Add(Game.Fields.Publisher);
+        if (meta.Description is not null) fields.Add(Game.Fields.Description);
+        if (meta.ReleaseDate is not null) fields.Add(Game.Fields.ReleaseDate);
+        if (meta.Genres is not null) fields.Add(Game.Fields.Genres);
+        if (meta.Series is not null) fields.Add(Game.Fields.Series);
+        if (meta.Franchise is not null) fields.Add(Game.Fields.Franchise);
+        if (meta.CoverUrl is not null) fields.Add(Game.Fields.Cover);
+        if (meta.HeroUrl is not null) fields.Add(Game.Fields.Hero);
+        game.ReleaseOverrides([.. fields]);
     }
 }

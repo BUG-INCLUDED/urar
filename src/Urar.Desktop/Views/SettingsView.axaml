@@ -44,7 +44,7 @@
           <CheckBox Content="Scan my folders when URAR starts" IsChecked="{Binding ScanOnStartup}" />
           <CheckBox Content="Also find games installed through Steam, Epic Games and GOG" IsChecked="{Binding ImportStores}" />
 
-          <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource Text2Brush}" />
+          <TextBlock Text="{Binding StatusText}" Classes.error="{Binding StatusIsError}" Foreground="{DynamicResource Text2Brush}" />
         </StackPanel>
       </Border>
 
@@ -63,7 +63,7 @@
             <Button Content="Get a free key" Command="{Binding OpenTwitchConsoleCommand}" />
             <Button Content="Fetch for games without information" Command="{Binding FetchAllCommand}" />
           </StackPanel>
-          <TextBlock Text="{Binding MetadataStatus}" TextWrapping="Wrap" Foreground="{DynamicResource Text2Brush}" />
+          <TextBlock Text="{Binding MetadataStatus}" Classes.error="{Binding MetadataIsError}" TextWrapping="Wrap" Foreground="{DynamicResource Text2Brush}" />
         </StackPanel>
       </Border>
 

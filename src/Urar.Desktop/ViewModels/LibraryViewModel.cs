@@ -125,12 +125,12 @@ public sealed partial class LibraryViewModel : ViewModelBase
             {
                 existing.IsRemoved = false;
                 await _repository.UpdateAsync(existing);
-                NoticeText = $"{existing.Name} is back in your library.";
+                Say($"{existing.Name} is back in your library.");
                 await ReloadAsync();
             }
             else
             {
-                NoticeText = $"{existing.Name} is already in your library.";
+                Say($"{existing.Name} is already in your library.");
             }
 
             return;
@@ -179,6 +179,16 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public bool HasNotice => NoticeText.Length > 0;
 
     [ObservableProperty]
+    private bool _noticeIsError;
+
+    /// <summary>Shows a message above the library. Errors are drawn in red.</summary>
+    private void Say(string text, bool error = false)
+    {
+        NoticeIsError = error && text.Length > 0;
+        NoticeText = text;
+    }
+
+    [ObservableProperty]
     private bool _isQuickViewOpen;
 
     [RelayCommand]
@@ -188,19 +198,19 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         if (_running.Contains(game.Id))
         {
-            NoticeText = $"{game.Name} is already running.";
+            Say($"{game.Name} is already running.");
             return;
         }
 
         var result = await _launcher.LaunchAsync(game);
         if (!result.Started)
         {
-            NoticeText = result.Error ?? "The game could not be started.";
+            Say(result.Error ?? "The game could not be started.", error: true);
             return;
         }
 
         IsQuickViewOpen = false;
-        NoticeText = $"Launched {game.Name}. Playtime is saved when you close it.";
+        Say($"Launched {game.Name}. Playtime is saved when you close it.");
         _running.Add(game.Id);
         MarkRunning(game.Id, true);
 
@@ -212,7 +222,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
                 {
                     _running.Remove(game.Id);
-                    NoticeText = string.Empty;
+                    Say(string.Empty);
                     await ReloadAsync();
                     if (_selectedId == game.Id && await _repository.GetAsync(game.Id) is { } fresh)
                     {
@@ -299,20 +309,25 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         if (!_metadata.IsConfigured)
         {
-            NoticeText = "Add your IGDB key in Settings to fetch game information.";
+            Say("Add your IGDB key in Settings to fetch game information.", error: true);
             return;
         }
 
-        NoticeText = $"Looking up {game.Name}…";
+        Say($"Looking up {game.Name}…");
         try
         {
-            NoticeText = await _metadata.AutoMatchAsync(game)
-                ? $"Updated {game.Name}."
-                : $"No clear match for {game.Name}. Use Match game… to pick one.";
+            if (await _metadata.AutoMatchAsync(game))
+            {
+                Say($"Updated {game.Name}.");
+            }
+            else
+            {
+                Say($"No clear match for {game.Name}. Use Match game… to pick one.", error: true);
+            }
         }
         catch (MetadataException ex)
         {
-            NoticeText = ex.Message;
+            Say(ex.Message, error: true);
         }
 
         await RefreshAsync(game.Id);
@@ -322,7 +337,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         if (!_metadata.IsConfigured)
         {
-            NoticeText = "Add your IGDB key in Settings to fetch game information.";
+            Say("Add your IGDB key in Settings to fetch game information.", error: true);
             return;
         }
 
@@ -335,11 +350,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
         try
         {
             await _metadata.ApplyAsync(game, pick.ExternalId);
-            NoticeText = $"Updated {game.Name} from {pick.Name}.";
+            Say($"Updated {game.Name} from {pick.Name}.");
         }
         catch (MetadataException ex)
         {
-            NoticeText = ex.Message;
+            Say(ex.Message, error: true);
         }
 
         await RefreshAsync(game.Id);
@@ -358,7 +373,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(game.InstallPath) || !Directory.Exists(game.InstallPath))
         {
-            NoticeText = "The install folder was not found.";
+            Say("The install folder was not found.", error: true);
             return;
         }
 
@@ -556,7 +571,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
     private async Task SelectCardAsync(GameCardViewModel card)
     {
-        NoticeText = string.Empty;
+        Say(string.Empty);
         _selectedId = card.Id;
         foreach (var g in Games)
         {

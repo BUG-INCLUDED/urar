@@ -84,6 +84,9 @@ public class Game
         }
     }
 
+    /// <summary>Forgets that the user edited these fields, so a provider may fill them again.</summary>
+    public void ReleaseOverrides(params string[] fields) => OverriddenFields.RemoveAll(f => Array.IndexOf(fields, f) >= 0);
+
     /// <summary>Fills fields from a provider. Fields the user overrode are left alone.</summary>
     public void ApplyMetadata(GameMetadata m)
     {

@@ -45,3 +45,4 @@ Installers, uninstallers, redistributables and crash handlers are never candidat
 - Automatic matching only accepts a clear match: the same name once punctuation, case and a leading "The" are ignored, or the same name plus edition words ("Definitive Edition", "GOTY"). Sequels ("Hades II", "Doom 3") and spin-offs are never accepted by themselves. An unsure game is left alone and can be matched by hand from the ••• menu (Match game…).
 - A fetch never replaces a field the user edited, and never replaces a cover or hero image the user picked. Downloaded pictures are stored as `cover-fetched-*` and `hero-fetched-*`; only the previous download of that kind is replaced.
 - IGDB has no logo artwork. Logos are planned for SteamGridDB.
+- "Fetch information" never replaces your edits. "Match game…" is the deliberate override: when the game has hand-edited details it asks first, then replaces only the fields (and the cover and hero) the chosen match has a value for.

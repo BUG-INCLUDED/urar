@@ -53,6 +53,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private string _statusText = string.Empty;
 
     [ObservableProperty]
+    private bool _statusIsError;
+
+    [ObservableProperty]
     private bool _scanOnStartup = UiStateStore.Load().ScanOnStartup;
 
     partial void OnScanOnStartupChanged(bool value) => UiStateStore.Update(s => s.ScanOnStartup = value);
@@ -106,6 +109,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         IsScanning = true;
         _library.IsScanning = true;
+        StatusIsError = false;
         StatusText = "Scanning…";
         try
         {
@@ -118,6 +122,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             StatusText = $"The scan stopped: {ex.Message}";
+            StatusIsError = true;
         }
         finally
         {
@@ -170,6 +175,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private string _clientSecret = string.Empty;
 
     [ObservableProperty]
+    private bool _metadataIsError;
+
+    [ObservableProperty]
     private string _metadataStatus = "Not connected. Game information stays local until you add a key.";
 
     [ObservableProperty]
@@ -194,10 +202,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
         _credentials.Save(new MetadataCredentials(id, secret));
         IsFetching = true;
+        MetadataIsError = false;
         MetadataStatus = "Checking the key…";
         try
         {
             var problem = await _provider.CheckConnectionAsync();
+            MetadataIsError = problem is not null;
             MetadataStatus = problem ?? "Connected to IGDB.";
         }
         finally
@@ -211,6 +221,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         if (!_metadata.IsConfigured)
         {
+            MetadataIsError = true;
             MetadataStatus = "Add and save your IGDB key first.";
             return;
         }
@@ -218,8 +229,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
         IsFetching = true;
         try
         {
+            MetadataIsError = false;
             var progress = new Progress<string>(text => MetadataStatus = text);
             var result = await _metadata.RefreshLibraryAsync(onlyUnmatched: true, progress);
+            MetadataIsError = result.Error is not null;
             MetadataStatus = result.Error is not null
                 ? $"Stopped: {result.Error} ({result.Matched} matched so far.)"
                 : $"Done: {result.Matched} matched, {result.Unmatched} need a manual match from the ••• menu.";

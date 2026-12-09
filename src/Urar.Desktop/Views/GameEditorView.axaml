@@ -149,7 +149,7 @@
 
     <Border Grid.Row="1" BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,1,0,0" Padding="24,0" Height="64">
       <Grid ColumnDefinitions="*,Auto,Auto">
-        <TextBlock Text="{Binding ErrorText}" IsVisible="{Binding HasError}" VerticalAlignment="Center" />
+        <TextBlock Classes="error" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" VerticalAlignment="Center" />
         <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelCommand}" Width="110" Height="40"
                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,12,0" VerticalAlignment="Center" />
         <Button Grid.Column="2" Classes="primary" Content="Save changes" Command="{Binding SaveCommand}" Width="150"

@@ -288,6 +288,24 @@ public sealed class MetadataServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_match_picked_by_hand_can_replace_edits_but_only_where_it_has_a_value()
+    {
+        var game = await AddAsync("Celeste");
+        game.ApplyEdit(new GameEdit("My Celeste", null, "My Publisher", "Mine", null, [], [], null, null));
+        await _repo.UpdateAsync(game);
+        var service = new MetadataService(new FakeProvider(), new FakeArtwork(), _repo);
+
+        await service.ApplyAsync(game, "9", replaceEdits: true);
+
+        var saved = await _repo.GetAsync(game.Id);
+        Assert.Equal("Celeste", saved!.Name);
+        Assert.Equal("Climb.", saved.Description);
+        Assert.Equal("My Publisher", saved.Publisher);
+        Assert.DoesNotContain(Game.Fields.Name, saved.OverriddenFields);
+        Assert.Contains(Game.Fields.Publisher, saved.OverriddenFields);
+    }
+
+    [Fact]
     public async Task An_unclear_match_changes_nothing()
     {
         var game = await AddAsync("Celeste");
