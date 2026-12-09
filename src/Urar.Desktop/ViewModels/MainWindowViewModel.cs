@@ -13,6 +13,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Settings = settings;
 
         library.AddFolderRequested = () => settings.AddFolderCommand.ExecuteAsync(null);
+        library.FindGamesRequested = () => settings.ScanNowCommand.ExecuteAsync(null);
 
         // Picking a collection or tag in the sidebar always brings the Library forward.
         library.FilterSelected += () => Section = AppSection.Library;

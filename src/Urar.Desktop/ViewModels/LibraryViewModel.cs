@@ -102,6 +102,12 @@ public sealed partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private Task AddFolder() => AddFolderRequested?.Invoke() ?? Task.CompletedTask;
 
+    /// <summary>Set by the shell so the welcome screen can run the same search as Settings → Scan now.</summary>
+    public Func<Task>? FindGamesRequested { get; set; }
+
+    [RelayCommand]
+    private Task FindGames() => FindGamesRequested?.Invoke() ?? Task.CompletedTask;
+
     [RelayCommand]
     private async Task AddGameAsync()
     {

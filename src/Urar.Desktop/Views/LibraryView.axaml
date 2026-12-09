@@ -178,10 +178,11 @@
   <Panel IsVisible="{Binding ShowWelcome}" Background="{DynamicResource BgBrush}">
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18" Width="460">
       <TextBlock Text="Welcome to URAR" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" />
-      <TextBlock Text="Point URAR at the folders where your games are installed and it will find them. Your game files are never changed."
+      <TextBlock Text="URAR finds games installed through Steam, Epic Games and GOG, and any folder you point it at. Your game files are never changed."
                  TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
       <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
-        <Button Classes="primary" Content="Add your games folder" Command="{Binding AddFolderCommand}" />
+        <Button Classes="primary" Content="Find my games" Command="{Binding FindGamesCommand}" />
+        <Button Content="Add a games folder" Command="{Binding AddFolderCommand}" Height="44" Padding="18,0" VerticalContentAlignment="Center" />
         <Button Content="Add a game manually" Command="{Binding AddGameCommand}" Height="44" Padding="18,0" VerticalContentAlignment="Center" />
       </StackPanel>
     </StackPanel>

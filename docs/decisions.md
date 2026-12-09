@@ -45,9 +45,20 @@ A running record of what was decided and why. Newer decisions replace older ones
 ## Roadmap
 
 1. Chunk 4 (done, untested): IGDB provider, fetching, Match dialog.
-2. Store import (Steam, Epic, GOG) from local files, as discovery only, with duplicate merging.
+2. Store import (Steam, Epic, GOG) from local files, as discovery only, with duplicate merging. Done, untested.
 3. Keyless catalog sources (Steam Store, GOG) with name matching.
 4. Wikidata for cross-links and specific genres.
 5. The merge engine: per-field priority, genre vocabulary, provenance, cache. Likely alongside real EF migrations.
 6. Grid density slider and a virtualised grid and list.
 7. Backup and restore (`.urar`), then statistics.
+
+## Store import (done, untested)
+
+- Reads only local launcher files: Steam `libraryfolders.vdf` and `appmanifest_*.acf`, Epic `.item` files in ProgramData, GOG registry entries (and `goggame-*.info` for the play task). No logins, no network.
+- Installed games only. Owned-but-uninstalled games would need a store account or key, which the local-only rule excludes.
+- A store game found in a folder the scan already knows is linked to the existing entry (same install folder), so it is never listed twice. The same holds the other way round: the folder scan skips any folder a game already owns.
+- Steam tools and runtimes (Proton, Steamworks redistributables, Linux runtimes) and Epic engines or unfinished installs are skipped. GOG add-ons are skipped.
+- The store name replaces a folder name, but never a name you edited and never an online match.
+- A removed game stays removed; a game the store no longer lists is marked missing by the folder check, never deleted.
+- Launching keeps using the game's program. A Steam game with no program found is handed to Steam (`steam://rungameid/...`); playtime is not tracked for those.
+- Settings: "Also find games installed through Steam, Epic Games and GOG" (on by default). Scan now and the startup scan run the store import first, then the folder scan. The welcome screen's "Find my games" does the same.

@@ -19,10 +19,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly IMetadataProvider _provider;
     private readonly MetadataService _metadata;
     private readonly IShell _shell;
+    private readonly IStoreImporter _stores;
 
     public SettingsViewModel(IScanLocationRepository locations, ILibraryScanner scanner, IFolderPicker picker, LibraryViewModel library, IDialogService dialogs,
-        IMetadataCredentialStore credentials, IMetadataProvider provider, MetadataService metadata, IShell shell)
+        IMetadataCredentialStore credentials, IMetadataProvider provider, MetadataService metadata, IShell shell, IStoreImporter stores)
     {
+        _stores = stores;
         _credentials = credentials;
         _provider = provider;
         _metadata = metadata;
@@ -55,11 +57,16 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     partial void OnScanOnStartupChanged(bool value) => UiStateStore.Update(s => s.ScanOnStartup = value);
 
+    [ObservableProperty]
+    private bool _importStores = UiStateStore.Load().ImportStores;
+
+    partial void OnImportStoresChanged(bool value) => UiStateStore.Update(s => s.ImportStores = value);
+
     /// <summary>Loads the folder list and, unless turned off, rescans it when the app starts.</summary>
     public async Task StartupAsync()
     {
         await LoadAsync();
-        if (ScanOnStartup && Locations.Any(l => l.IsEnabled))
+        if (ScanOnStartup)
         {
             await ScanNowAsync();
         }
@@ -102,8 +109,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
         StatusText = "Scanning…";
         try
         {
+            var stores = ImportStores ? await _stores.ImportAsync() : new StoreImportResult(0, 0, 0);
             var result = await _scanner.ScanAsync();
-            StatusText = $"Scan finished: {result.Added} added, {result.Restored} restored, {result.MarkedMissing} marked missing.";
+            var fromStores = stores.Added + stores.Linked > 0 ? $" {stores.Added} from Steam, Epic or GOG, {stores.Linked} linked." : string.Empty;
+            StatusText = $"Scan finished: {result.Added + stores.Added} added, {result.Restored} restored, {result.MarkedMissing} marked missing.{fromStores}";
             await _library.ReloadAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -7,6 +7,7 @@ using Urar.Application.Library;
 using Urar.Application.Metadata;
 using Urar.Data;
 using Urar.Data.Igdb;
+using Urar.Data.Stores;
 using Urar.Desktop.Services;
 using Urar.Desktop.ViewModels;
 
@@ -39,6 +40,10 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IFolderPicker, FolderPicker>();
         services.AddSingleton<IScanLocationRepository, ScanLocationRepository>();
         services.AddSingleton<ILibraryScanner, LibraryScanner>();
+        services.AddSingleton<IStoreSource, SteamSource>(_ => new SteamSource());
+        services.AddSingleton<IStoreSource, EpicSource>(_ => new EpicSource());
+        services.AddSingleton<IStoreSource, GogSource>(_ => new GogSource());
+        services.AddSingleton<IStoreImporter, StoreImporter>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<MainWindowViewModel>();

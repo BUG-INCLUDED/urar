@@ -11,9 +11,9 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
         var known = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
         foreach (var g in await games.ListAsync(new GameQuery(IncludeAll: true), ct))
         {
-            if (g.SourceStore == SourceStore.Folder && g.InstallPath is not null)
+            if (!string.IsNullOrWhiteSpace(g.InstallPath))
             {
-                known.TryAdd(g.InstallPath, g);
+                known.TryAdd(NormalizePath(g.InstallPath), g);
             }
         }
 
@@ -26,7 +26,7 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
             {
                 ct.ThrowIfCancellationRequested();
 
-                if (known.TryGetValue(found.Folder, out var game))
+                if (known.TryGetValue(NormalizePath(found.Folder), out var game))
                 {
                     if (game.IsRemoved)
                     {
@@ -73,7 +73,7 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
                         NeedsExecutableCheck = !found.Confident,
                     };
                     await games.AddAsync(created, ct);
-                    known[found.Folder] = created;
+                    known[NormalizePath(found.Folder)] = created;
                     added++;
                 }
             }
@@ -89,5 +89,17 @@ public sealed class LibraryScanner(IGameRepository games, IScanLocationRepositor
         }
 
         return new ScanResult(added, restored, missing);
+    }
+
+    private static string NormalizePath(string path)
+    {
+        try
+        {
+            return Path.GetFullPath(path).TrimEnd('\\', '/');
+        }
+        catch (ArgumentException)
+        {
+            return path.TrimEnd('\\', '/');
+        }
     }
 }

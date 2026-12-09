@@ -10,6 +10,21 @@ public sealed class GameLauncher(IGameRepository games) : IGameLauncher
 {
     public Task<LaunchResult> LaunchAsync(Game game, CancellationToken ct = default)
     {
+        if ((string.IsNullOrWhiteSpace(game.ExecutablePath) || !File.Exists(game.ExecutablePath))
+            && game.SourceStore == SourceStore.Steam && !string.IsNullOrWhiteSpace(game.SourceId))
+        {
+            // No program of its own was found, so hand the game to Steam. Playtime is not tracked this way.
+            try
+            {
+                Process.Start(new ProcessStartInfo { FileName = $"steam://rungameid/{game.SourceId}", UseShellExecute = true });
+                return Task.FromResult(new LaunchResult(true, null, null));
+            }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+            {
+                return Task.FromResult(new LaunchResult(false, $"Steam could not start the game: {ex.Message}", null));
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(game.ExecutablePath) || !File.Exists(game.ExecutablePath))
         {
             return Task.FromResult(new LaunchResult(false, "The game's executable was not found.", null));

@@ -42,6 +42,7 @@
           </ItemsControl>
 
           <CheckBox Content="Scan my folders when URAR starts" IsChecked="{Binding ScanOnStartup}" />
+          <CheckBox Content="Also find games installed through Steam, Epic Games and GOG" IsChecked="{Binding ImportStores}" />
 
           <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource Text2Brush}" />
         </StackPanel>

@@ -58,6 +58,9 @@ public static partial class GameFolderDetector
         return found;
     }
 
+    /// <summary>Finds the program that starts a game in one known game folder (used for store installs).</summary>
+    public static (string Path, bool Confident)? FindLaunchProgram(string gameFolder) => FindExecutable(gameFolder);
+
     /// <summary>The folder name wins. The executable's name is used only when the folder name says nothing (Game, bin, v1.2).</summary>
     public static string ChooseName(string folder, string executable)
     {

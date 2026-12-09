@@ -13,6 +13,7 @@ public sealed class UiState
     public LibrarySort Sort { get; set; } = LibrarySort.Name;
     public LibraryFilter Collection { get; set; } = LibraryFilter.All;
     public bool ScanOnStartup { get; set; } = true;
+    public bool ImportStores { get; set; } = true;
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
     public bool Maximized { get; set; }
