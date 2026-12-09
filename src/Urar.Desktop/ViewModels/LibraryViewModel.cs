@@ -347,9 +347,25 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
+        // Choosing a match by hand is deliberate, so it may replace what was typed in. Ask first.
+        var replaceEdits = false;
+        if (game.OverriddenFields.Count > 0)
+        {
+            var replace = await _dialogs.ConfirmAsync(
+                "Replace your edits?",
+                $"You changed some details of {game.Name} by hand. Use the details and artwork from {pick.Name} instead? Anything the match has no value for stays as it is.",
+                "Replace my edits");
+            if (!replace)
+            {
+                return;
+            }
+
+            replaceEdits = true;
+        }
+
         try
         {
-            await _metadata.ApplyAsync(game, pick.ExternalId);
+            await _metadata.ApplyAsync(game, pick.ExternalId, replaceEdits);
             Say($"Updated {game.Name} from {pick.Name}.");
         }
         catch (MetadataException ex)
