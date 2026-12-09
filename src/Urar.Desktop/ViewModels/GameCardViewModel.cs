@@ -20,6 +20,10 @@ public sealed partial class GameCardViewModel : ObservableObject
         CoverBrush = PlaceholderArt.Brush(game.Name);
         CoverImage = ImageLoader.Load(game.CoverPath, 264);
         IsFavorite = game.IsFavorite;
+        DeveloperText = string.IsNullOrWhiteSpace(game.Developer) ? string.Empty : game.Developer;
+        LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
+        StatusText = Formatting.Status(game.Status);
+        PlayedText = Formatting.Playtime(game.TotalPlaytime);
         SelectCommand = new RelayCommand(() => onSelect(this));
         ToggleFavoriteCommand = new RelayCommand(() => onToggleFavorite(this));
     }
@@ -35,6 +39,10 @@ public sealed partial class GameCardViewModel : ObservableObject
     public Bitmap? CoverImage { get; }
     public bool HasCover => CoverImage is not null;
     public bool IsFavorite { get; }
+    public string DeveloperText { get; }
+    public string LastPlayedText { get; }
+    public string StatusText { get; }
+    public string PlayedText { get; }
     public IRelayCommand SelectCommand { get; }
     public IRelayCommand ToggleFavoriteCommand { get; }
 

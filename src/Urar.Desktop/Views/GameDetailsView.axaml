@@ -19,7 +19,7 @@
         </Border>
 
         <StackPanel Margin="28,20,28,28" Spacing="18">
-          <TextBlock Text="{Binding Name}" FontSize="32" FontWeight="Bold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Name}" FontSize="32" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
 
           <WrapPanel>
             <TextBlock Text="{Binding Developer}" Foreground="{DynamicResource Text2Brush}" Margin="0,0,20,4" />

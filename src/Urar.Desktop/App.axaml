@@ -88,6 +88,20 @@
       <Setter Property="BoxShadow" Value="0 0 16 2 #66FFFFFF" />
     </Style>
 
+    <Style Selector="Border.rowbg">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.card:pointerover Border.rowbg">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+    </Style>
+    <Style Selector="Border.rowbg.selected">
+      <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    </Style>
+
     <Style Selector="Button.primary">
       <Setter Property="Background" Value="{DynamicResource TextBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource BgBrush}" />

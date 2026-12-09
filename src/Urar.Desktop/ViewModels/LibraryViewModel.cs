@@ -146,7 +146,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSplit), nameof(IsGrid), nameof(GridSpan))]
+    [NotifyPropertyChangedFor(nameof(IsSplit), nameof(IsGrid), nameof(IsList), nameof(GridSpan), nameof(RowStep))]
     private LibraryViewMode _viewMode;
 
     [ObservableProperty]
@@ -366,7 +366,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public bool NoSelection => SelectedDetails is null;
     public bool IsSplit => ViewMode == LibraryViewMode.Split;
     public bool IsGrid => ViewMode == LibraryViewMode.Grid;
-    public int GridSpan => IsGrid ? 2 : 1;
+    public bool IsList => ViewMode == LibraryViewMode.List;
+    public int GridSpan => IsSplit ? 1 : 2;
+
+    /// <summary>How far the up and down arrow keys move: a whole row of cards, or one row of the list.</summary>
+    public int RowStep => IsList ? 1 : GridColumns;
 
     public bool HasSearchText => SearchText.Length > 0;
 
@@ -421,6 +425,9 @@ public sealed partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private void ShowGrid() => ViewMode = LibraryViewMode.Grid;
 
+    [RelayCommand]
+    private void ShowList() => ViewMode = LibraryViewMode.List;
+
     private void SelectItem(SidebarItemViewModel item)
     {
         foreach (var i in Collections.Concat(Tags))
@@ -460,7 +467,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         var cts = _openPopupCts = new CancellationTokenSource();
 
         await SelectCardAsync(card);
-        if (ViewMode != LibraryViewMode.Grid)
+        if (ViewMode == LibraryViewMode.Split)
         {
             return;
         }

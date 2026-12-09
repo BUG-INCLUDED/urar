@@ -120,10 +120,10 @@ public partial class MainWindow : Window
                 library.MoveSelection(1);
                 break;
             case Key.Up:
-                library.MoveSelection(-library.GridColumns);
+                library.MoveSelection(-library.RowStep);
                 break;
             case Key.Down:
-                library.MoveSelection(library.GridColumns);
+                library.MoveSelection(library.RowStep);
                 break;
             default:
                 return;

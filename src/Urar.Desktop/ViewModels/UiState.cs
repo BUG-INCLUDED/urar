@@ -4,7 +4,8 @@ using Urar.Data;
 
 namespace Urar.Desktop.ViewModels;
 
-public enum LibraryViewMode { Split, Grid }
+/// <summary>Split is the "details view": games on the left, the selected game on the right.</summary>
+public enum LibraryViewMode { Split, Grid, List }
 
 public sealed class UiState
 {

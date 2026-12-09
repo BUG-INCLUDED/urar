@@ -22,16 +22,10 @@ public sealed partial class GameDetailsViewModel
         ReleaseText = game.ReleaseDate?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture) ?? "Release date unknown";
         GenresText = game.Genres.Count > 0 ? string.Join(", ", game.Genres) : "No genres";
         Description = string.IsNullOrWhiteSpace(game.Description) ? "No description yet." : game.Description;
-        PlayedText = game.TotalPlaytime > TimeSpan.Zero ? $"{(int)game.TotalPlaytime.TotalHours} h" : "Never";
-        LastPlayedText = FormatLastPlayed(game.LastPlayedAtUtc);
+        PlayedText = Formatting.Playtime(game.TotalPlaytime);
+        LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
         LaunchesText = game.LaunchCount.ToString(CultureInfo.InvariantCulture);
-        StatusText = game.Status switch
-        {
-            PlayStatus.Playing => "Playing",
-            PlayStatus.Completed => "Completed",
-            PlayStatus.Backlog => "Backlog",
-            _ => "Not set",
-        };
+        StatusText = Formatting.Status(game.Status);
         IsFavorite = game.IsFavorite;
         IsHidden = game.IsHidden;
         NeedsExecutableCheck = game.NeedsExecutableCheck;
@@ -72,24 +66,6 @@ public sealed partial class GameDetailsViewModel
     [RelayCommand] private Task Edit() => _run(GameAction.Edit);
     [RelayCommand] private Task ToggleFavorite() => _run(GameAction.ToggleFavorite);
     [RelayCommand] private Task ChooseExecutable() => _run(GameAction.ChooseExecutable);
-
-    private static string FormatLastPlayed(DateTime? utc)
-    {
-        if (utc is null)
-        {
-            return "Never";
-        }
-
-        var local = DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc).ToLocalTime();
-        var days = (DateTime.Now.Date - local.Date).Days;
-        return days switch
-        {
-            <= 0 => "Today",
-            1 => "Yesterday",
-            < 30 => $"{days} days ago",
-            _ => local.ToString("MMM d, yyyy", CultureInfo.InvariantCulture),
-        };
-    }
 }
 
 public sealed record ShotItem(IBrush Brush, Bitmap? Image);
