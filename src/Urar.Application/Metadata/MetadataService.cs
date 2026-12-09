@@ -24,7 +24,7 @@ public sealed class MetadataService(IMetadataProvider provider, IArtworkStore ar
             return false;
         }
 
-        await ApplyAsync(game, best.ExternalId, ct);
+        await ApplyAsync(game, best.ExternalId, replaceEdits: false, ct);
         return true;
     }
 
