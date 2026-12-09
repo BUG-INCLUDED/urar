@@ -256,7 +256,7 @@ public sealed class MetadataServiceTests : IDisposable
     {
         var game = await AddAsync("celeste");
         var art = new FakeArtwork();
-        var service = new MetadataService(new FakeProvider(new(MetadataSourceKind.Igdb, "9", "Celeste")), art, _repo);
+        var service = new MetadataService(new FakeProvider(new MetadataMatch(MetadataSourceKind.Igdb, "9", "Celeste")), art, _repo);
 
         Assert.True(await service.AutoMatchAsync(game));
 
@@ -275,7 +275,7 @@ public sealed class MetadataServiceTests : IDisposable
         game.ApplyArtwork("/mine.png", null, null, []);
         await _repo.UpdateAsync(game);
         var art = new FakeArtwork();
-        var service = new MetadataService(new FakeProvider(new(MetadataSourceKind.Igdb, "9", "Celeste")), art, _repo);
+        var service = new MetadataService(new FakeProvider(new MetadataMatch(MetadataSourceKind.Igdb, "9", "Celeste")), art, _repo);
 
         await service.ApplyAsync(game, "9");
 
@@ -291,7 +291,7 @@ public sealed class MetadataServiceTests : IDisposable
     public async Task An_unclear_match_changes_nothing()
     {
         var game = await AddAsync("Celeste");
-        var service = new MetadataService(new FakeProvider(new(MetadataSourceKind.Igdb, "9", "Totally Different")), new FakeArtwork(), _repo);
+        var service = new MetadataService(new FakeProvider(new MetadataMatch(MetadataSourceKind.Igdb, "9", "Totally Different")), new FakeArtwork(), _repo);
 
         Assert.False(await service.AutoMatchAsync(game));
         Assert.Equal(MetadataSourceKind.None, (await _repo.GetAsync(game.Id))!.MetadataSource);
@@ -304,7 +304,7 @@ public sealed class MetadataServiceTests : IDisposable
         done.MetadataSource = MetadataSourceKind.Igdb;
         await _repo.UpdateAsync(done);
         var fresh = await AddAsync("Celeste");
-        var service = new MetadataService(new FakeProvider(new(MetadataSourceKind.Igdb, "9", "Celeste")), new FakeArtwork(), _repo);
+        var service = new MetadataService(new FakeProvider(new MetadataMatch(MetadataSourceKind.Igdb, "9", "Celeste")), new FakeArtwork(), _repo);
 
         var result = await service.RefreshLibraryAsync(onlyUnmatched: true);
 

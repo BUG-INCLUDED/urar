@@ -37,7 +37,7 @@ public sealed class DialogService : IDialogService
 internal sealed class MatchWindow : Window
 {
     private readonly Func<string, Task<IReadOnlyList<MetadataMatch>>> _search;
-    private readonly TextBox _query = new() { Watermark = "Game name", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly TextBox _query = new() { PlaceholderText = "Game name", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ListBox _results = new() { Height = 260 };
     private readonly TextBlock _status = new() { FontSize = 12, Foreground = new SolidColorBrush(Color.Parse("#8A8A92")), TextWrapping = TextWrapping.Wrap };
     private readonly Button _use = new() { Content = "Use this match", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = false };

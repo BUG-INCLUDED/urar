@@ -56,8 +56,8 @@
             <TextBlock Text="Covers, descriptions, genres and release dates. Needs your own free Twitch developer key. It is stored only on this computer."
                        TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
           </StackPanel>
-          <TextBox Text="{Binding ClientId}" Watermark="Client ID" />
-          <TextBox Text="{Binding ClientSecret}" Watermark="Client secret" PasswordChar="●" />
+          <TextBox Text="{Binding ClientId}" PlaceholderText="Client ID" />
+          <TextBox Text="{Binding ClientSecret}" PlaceholderText="Client secret" PasswordChar="●" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Save and connect" Command="{Binding SaveKeyCommand}" />
             <Button Content="Get a free key" Command="{Binding OpenTwitchConsoleCommand}" />

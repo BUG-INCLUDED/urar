@@ -14,8 +14,7 @@ public sealed class GogSource(Func<IReadOnlyList<Dictionary<string, string>>>? r
 
     public IReadOnlyList<StoreGame> Discover()
     {
-        var entries = readEntries?.Invoke()
-            ?? WindowsRegistry.ReadSubKeys(RegistryHive.LocalMachine, GamesKey, RegistryView.Registry32);
+        var entries = readEntries?.Invoke() ?? ReadRegistry();
 
         var found = new List<StoreGame>();
         foreach (var entry in entries)
@@ -28,6 +27,11 @@ public sealed class GogSource(Func<IReadOnlyList<Dictionary<string, string>>>? r
 
         return found;
     }
+
+    private static IReadOnlyList<Dictionary<string, string>> ReadRegistry() =>
+        OperatingSystem.IsWindows()
+            ? WindowsRegistry.ReadSubKeys(RegistryHive.LocalMachine, GamesKey, RegistryView.Registry32)
+            : [];
 
     public static StoreGame? FromRegistry(IReadOnlyDictionary<string, string> values)
     {

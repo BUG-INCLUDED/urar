@@ -105,7 +105,9 @@ public sealed class SteamSource(string? steamRoot = null) : IStoreSource
 
     private static string? FindSteamRoot()
     {
-        var fromRegistry = WindowsRegistry.ReadString(RegistryHive.CurrentUser, @"Software\Valve\Steam", "SteamPath");
+        var fromRegistry = OperatingSystem.IsWindows()
+            ? WindowsRegistry.ReadString(RegistryHive.CurrentUser, @"Software\Valve\Steam", "SteamPath")
+            : null;
         if (!string.IsNullOrWhiteSpace(fromRegistry) && Directory.Exists(fromRegistry))
         {
             return Path.GetFullPath(fromRegistry);
