@@ -363,6 +363,25 @@ public sealed class MetadataServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Unrecognised_games_are_listed_with_their_ids_and_can_be_matched_afterwards()
+    {
+        var game = await AddAsync("Zzz Unknown");
+        var service = new MetadataService(new FakeProvider(), new FakeArtwork(), _repo);
+
+        var run = await service.RefreshLibraryAsync(onlyUnmatched: true);
+        var found = await service.FindUnmatchedAsync();
+
+        Assert.Equal(1, run.Unmatched);
+        Assert.Equal(game.Id, run.UnmatchedGames![0].Id);
+        Assert.Equal(game.Id, Assert.Single(found).Id);
+
+        await service.ApplyToGameAsync(game.Id, "9");
+
+        Assert.Empty(await service.FindUnmatchedAsync());
+        Assert.Equal("Maddy Makes Games", (await _repo.GetAsync(game.Id))!.Developer);
+    }
+
+    [Fact]
     public async Task Library_refresh_stops_with_a_message_when_the_source_fails()
     {
         await AddAsync("A");

@@ -5,7 +5,14 @@ using Urar.Domain.Games;
 
 namespace Urar.Application.Metadata;
 
-public sealed record MetadataRunResult(int Matched, int Unmatched, string? Error, IReadOnlyList<string>? UnmatchedNames = null);
+public sealed record UnmatchedGame(Guid Id, string Name, string? Folder);
+
+public sealed record MetadataRunResult(
+    int Matched,
+    int Unmatched,
+    string? Error,
+    IReadOnlyList<string>? UnmatchedNames = null,
+    IReadOnlyList<UnmatchedGame>? UnmatchedGames = null);
 
 /// <summary>Finds a game at the metadata source, fills in what the user has not edited, and keeps the artwork.</summary>
 public sealed partial class MetadataService(IMetadataProvider provider, IArtworkStore artwork, IGameRepository games)
@@ -87,6 +94,24 @@ public sealed partial class MetadataService(IMetadataProvider provider, IArtwork
         await games.UpdateAsync(game, ct);
     }
 
+    /// <summary>Every game that still has no information from any source.</summary>
+    public async Task<IReadOnlyList<UnmatchedGame>> FindUnmatchedAsync(CancellationToken ct = default)
+    {
+        var all = await games.ListAsync(new GameQuery(IncludeAll: true), ct);
+        return all
+            .Where(g => !g.IsRemoved && g.MetadataSource == MetadataSourceKind.None)
+            .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(g => new UnmatchedGame(g.Id, g.Name, g.InstallPath))
+            .ToList();
+    }
+
+    /// <summary>Applies a match the user chose to a game, looking the game up by id. Edits are kept.</summary>
+    public async Task ApplyToGameAsync(Guid gameId, string externalId, CancellationToken ct = default)
+    {
+        var game = await games.GetAsync(gameId, ct) ?? throw new MetadataException("That game is no longer in your library.");
+        await ApplyAsync(game, externalId, replaceEdits: false, ct);
+    }
+
     /// <summary>Matches every game that has no information yet, or every game when onlyUnmatched is false.</summary>
     public async Task<MetadataRunResult> RefreshLibraryAsync(bool onlyUnmatched, IProgress<string>? progress = null, CancellationToken ct = default)
     {
@@ -96,7 +121,7 @@ public sealed partial class MetadataService(IMetadataProvider provider, IArtwork
             .Where(g => !onlyUnmatched || g.MetadataSource == MetadataSourceKind.None)
             .ToList();
 
-        var unmatchedNames = new List<string>();
+        var unmatched = new List<UnmatchedGame>();
         var matched = 0;
         var index = 0;
         foreach (var listed in todo)
@@ -113,17 +138,17 @@ public sealed partial class MetadataService(IMetadataProvider provider, IArtwork
                 }
                 else
                 {
-                    unmatchedNames.Add(listed.Name);
+                    unmatched.Add(new UnmatchedGame(listed.Id, listed.Name, listed.InstallPath));
                 }
             }
             catch (MetadataException ex)
             {
-                unmatchedNames.AddRange(todo.Skip(index - 1).Select(g => g.Name));
-                return new MetadataRunResult(matched, unmatchedNames.Count, ex.Message, unmatchedNames);
+                unmatched.AddRange(todo.Skip(index - 1).Select(g => new UnmatchedGame(g.Id, g.Name, g.InstallPath)));
+                return new MetadataRunResult(matched, unmatched.Count, ex.Message, unmatched.Select(u => u.Name).ToList(), unmatched);
             }
         }
 
-        return new MetadataRunResult(matched, unmatchedNames.Count, null, unmatchedNames);
+        return new MetadataRunResult(matched, unmatched.Count, null, unmatched.Select(u => u.Name).ToList(), unmatched);
     }
 
     private async Task<string?> TryDownloadAsync(Game game, ArtworkKind kind, string? url, int slot, CancellationToken ct)

@@ -62,6 +62,7 @@
             <Button Content="Save and connect" Command="{Binding SaveKeyCommand}" />
             <Button Content="Get a free key" Command="{Binding OpenTwitchConsoleCommand}" />
             <Button Content="Fetch for games without information" Command="{Binding FetchAllCommand}" />
+            <Button Content="Review unrecognised games" Command="{Binding ReviewUnmatchedCommand}" />
           </StackPanel>
           <TextBlock Text="{Binding MetadataStatus}" Classes.error="{Binding MetadataIsError}" TextWrapping="Wrap" Foreground="{DynamicResource Text2Brush}" />
         </StackPanel>

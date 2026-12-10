@@ -32,6 +32,187 @@ public sealed class DialogService : IDialogService
         var dialog = new MatchWindow(gameName, search);
         return await dialog.ShowDialog<MetadataMatch?>(owner);
     }
+
+    public async Task<int> ReviewMatchesAsync(
+        IReadOnlyList<ReviewItem> items,
+        Func<string, Task<IReadOnlyList<MetadataMatch>>> search,
+        Func<Guid, MetadataMatch, Task> apply)
+    {
+        var owner = (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        if (owner is null || items.Count == 0)
+        {
+            return 0;
+        }
+
+        var dialog = new ReviewWindow(items, search, apply);
+        await dialog.ShowDialog(owner);
+        return dialog.Applied;
+    }
+}
+
+/// <summary>One page per game that was not recognised. Matches are applied as you go, so closing early loses nothing.</summary>
+internal sealed class ReviewWindow : Window
+{
+    private static readonly IBrush Grey = new SolidColorBrush(Color.Parse("#8A8A92"));
+    private static readonly IBrush Red = new SolidColorBrush(Color.Parse("#E98468"));
+
+    private readonly IReadOnlyList<ReviewItem> _items;
+    private readonly Func<string, Task<IReadOnlyList<MetadataMatch>>> _search;
+    private readonly Func<Guid, MetadataMatch, Task> _apply;
+
+    private readonly TextBlock _progress = new() { FontSize = 12, Foreground = Grey };
+    private readonly TextBlock _name = new() { FontSize = 22, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock _folder = new() { FontSize = 12, Foreground = Grey, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBox _query = new() { PlaceholderText = "Search by name", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly ListBox _results = new() { Height = 240 };
+    private readonly TextBlock _status = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
+    private readonly Button _use = new() { Content = "Use this match", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = false };
+    private readonly Button _skip = new() { Content = "Skip", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly Button _stop = new() { Content = "Stop", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
+
+    private IReadOnlyList<MetadataMatch> _found = [];
+    private int _index;
+
+    public int Applied { get; private set; }
+
+    public ReviewWindow(IReadOnlyList<ReviewItem> items, Func<string, Task<IReadOnlyList<MetadataMatch>>> search, Func<Guid, MetadataMatch, Task> apply)
+    {
+        _items = items;
+        _search = search;
+        _apply = apply;
+
+        Title = "Games URAR did not recognise";
+        Width = 560;
+        SizeToContent = SizeToContent.Height;
+        CanResize = false;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.Parse("#121213"));
+
+        var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(18, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        find.Click += async (_, _) => await RunSearchAsync();
+        _query.KeyDown += async (_, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                await RunSearchAsync();
+            }
+        };
+
+        _use.Classes.Add("primary");
+        _use.Click += async (_, _) => await UseSelectedAsync();
+        _results.SelectionChanged += (_, _) => _use.IsEnabled = _results.SelectedIndex >= 0;
+        _results.DoubleTapped += async (_, _) => await UseSelectedAsync();
+        _skip.Click += (_, _) => Next();
+        _stop.Click += (_, _) => Close();
+
+        var searchRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
+        searchRow.Children.Add(_query);
+        Grid.SetColumn(find, 1);
+        searchRow.Children.Add(find);
+
+        Content = new StackPanel
+        {
+            Margin = new Thickness(24),
+            Spacing = 12,
+            Children =
+            {
+                _progress,
+                _name,
+                _folder,
+                new TextBlock { Text = "Pick what this game really is, or skip it. You can match it later from the ••• menu.", TextWrapping = TextWrapping.Wrap, FontSize = 13, Foreground = Grey },
+                searchRow,
+                _results,
+                _status,
+                new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    Spacing = 10,
+                    Children = { _stop, _skip, _use },
+                },
+            },
+        };
+
+        Opened += async (_, _) => await ShowPageAsync();
+    }
+
+    private async Task ShowPageAsync()
+    {
+        var item = _items[_index];
+        _progress.Text = $"Game {_index + 1} of {_items.Count}";
+        _name.Text = item.Name;
+        _folder.Text = item.Folder ?? string.Empty;
+        _folder.IsVisible = !string.IsNullOrEmpty(item.Folder);
+        _query.Text = item.Name;
+        _found = [];
+        _results.ItemsSource = null;
+        _use.IsEnabled = false;
+        await RunSearchAsync();
+    }
+
+    private async Task RunSearchAsync()
+    {
+        var text = _query.Text?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        SetStatus("Searching…", error: false);
+        try
+        {
+            _found = await _search(text);
+            _results.ItemsSource = _found.Select(m =>
+                string.Join("  ·  ", new[] { m.Name, m.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture), m.Developer }.Where(p => !string.IsNullOrEmpty(p)))).ToList();
+            SetStatus(_found.Count == 0 ? "Nothing found. Try a shorter name, or skip this game." : string.Empty, error: false);
+        }
+        catch (MetadataException ex)
+        {
+            _found = [];
+            _results.ItemsSource = null;
+            SetStatus(ex.Message, error: true);
+        }
+    }
+
+    private async Task UseSelectedAsync()
+    {
+        if (_results.SelectedIndex < 0 || _results.SelectedIndex >= _found.Count)
+        {
+            return;
+        }
+
+        _use.IsEnabled = false;
+        SetStatus("Saving…", error: false);
+        try
+        {
+            await _apply(_items[_index].Id, _found[_results.SelectedIndex]);
+            Applied++;
+            Next();
+        }
+        catch (MetadataException ex)
+        {
+            SetStatus(ex.Message, error: true);
+            _use.IsEnabled = _results.SelectedIndex >= 0;
+        }
+    }
+
+    private async void Next()
+    {
+        _index++;
+        if (_index >= _items.Count)
+        {
+            Close();
+            return;
+        }
+
+        await ShowPageAsync();
+    }
+
+    private void SetStatus(string text, bool error)
+    {
+        _status.Text = text;
+        _status.Foreground = error ? Red : Grey;
+    }
 }
 
 internal sealed class MatchWindow : Window

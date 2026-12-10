@@ -182,6 +182,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(FetchAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReviewUnmatchedCommand))]
     [NotifyCanExecuteChangedFor(nameof(SaveKeyCommand))]
     private bool _isFetching;
 
@@ -226,6 +227,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
             return;
         }
 
+        IReadOnlyList<UnmatchedGame> pending = [];
         IsFetching = true;
         try
         {
@@ -237,8 +239,59 @@ public sealed partial class SettingsViewModel : ViewModelBase
                 ? $"Stopped: {result.Error} ({result.Matched} matched so far.)"
                 : result.Unmatched == 0
                     ? $"Done: all {result.Matched} games matched."
-                    : $"Done: {result.Matched} matched. {result.Unmatched} need a manual match (••• → Match game…): {NamesText(result.UnmatchedNames)}";
+                    : $"Done: {result.Matched} matched. {result.Unmatched} were not recognised: {NamesText(result.UnmatchedNames)}";
             await _library.ReloadAsync();
+            if (result.Error is null)
+            {
+                pending = result.UnmatchedGames ?? [];
+            }
+        }
+        finally
+        {
+            IsFetching = false;
+        }
+
+        // Games that were not recognised get a page each, so they can be matched by hand right away.
+        if (pending.Count > 0)
+        {
+            await ReviewAsync(pending);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUseMetadata))]
+    private async Task ReviewUnmatchedAsync()
+    {
+        if (!_metadata.IsConfigured)
+        {
+            MetadataIsError = true;
+            MetadataStatus = "Add and save your IGDB key first.";
+            return;
+        }
+
+        var pending = await _metadata.FindUnmatchedAsync();
+        if (pending.Count == 0)
+        {
+            MetadataIsError = false;
+            MetadataStatus = "Every game already has information.";
+            return;
+        }
+
+        await ReviewAsync(pending);
+    }
+
+    private async Task ReviewAsync(IReadOnlyList<UnmatchedGame> pending)
+    {
+        IsFetching = true;
+        try
+        {
+            var items = pending.Select(u => new ReviewItem(u.Id, u.Name, u.Folder)).ToList();
+            var matched = await _dialogs.ReviewMatchesAsync(
+                items,
+                query => _metadata.SearchAsync(query),
+                (id, match) => _metadata.ApplyToGameAsync(id, match.ExternalId));
+            await _library.ReloadAsync();
+            MetadataIsError = false;
+            MetadataStatus = $"Matched {matched} of {items.Count} games by hand. {items.Count - matched} left without information.";
         }
         finally
         {
