@@ -92,7 +92,7 @@ public sealed class SteamStoreProviderTests
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            Urls.Add(request.RequestUri!.ToString());
+            Urls.Add(request.RequestUri!.AbsoluteUri);
             return Task.FromResult(respond(request));
         }
     }
