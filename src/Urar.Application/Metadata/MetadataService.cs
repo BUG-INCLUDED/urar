@@ -66,6 +66,14 @@ public sealed partial class MetadataService(
     public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct = default) =>
         catalog.Primary.SearchAsync(query, ct);
 
+    /// <summary>The sources that are switched on and ready, as (id, name), the main one first.</summary>
+    public IReadOnlyList<(string Id, string Name)> ActiveSources =>
+        catalog.Enabled.OrderByDescending(p => p.Id == catalog.Primary.Id).Select(p => (p.Id, p.Name)).ToList();
+
+    /// <summary>Searches one chosen source by name.</summary>
+    public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, string providerId, CancellationToken ct = default) =>
+        (catalog.Enabled.FirstOrDefault(p => p.Id == providerId) ?? catalog.Primary).SearchAsync(query, ct);
+
     /// <summary>
     /// Asks every switched-on source about the game and merges the answers. Returns false when no source knew it.
     /// With one source, its error is passed on; with several, one source failing does not stop the others.
@@ -126,9 +134,9 @@ public sealed partial class MetadataService(
     /// game that was chosen. Fields the user edited are kept, unless replaceEdits is true, which is for when
     /// the user picked this match by hand and agreed to replace what they typed.
     /// </summary>
-    public async Task ApplyAsync(Game game, string externalId, bool replaceEdits = false, CancellationToken ct = default)
+    public async Task ApplyAsync(Game game, string externalId, bool replaceEdits = false, string? providerId = null, CancellationToken ct = default)
     {
-        var provider = catalog.Primary;
+        var provider = (providerId is null ? null : catalog.Enabled.FirstOrDefault(p => p.Id == providerId)) ?? catalog.Primary;
         var meta = await provider.GetAsync(externalId, ct)
             ?? throw new MetadataException($"{provider.Name} has no game with that id.");
         await snapshots.SaveAsync(game.Id, provider.Id, externalId, meta, ct);
@@ -168,7 +176,7 @@ public sealed partial class MetadataService(
     public async Task ApplyToGameAsync(Guid gameId, string externalId, CancellationToken ct = default)
     {
         var game = await games.GetAsync(gameId, ct) ?? throw new MetadataException("That game is no longer in your library.");
-        await ApplyAsync(game, externalId, replaceEdits: false, ct);
+        await ApplyAsync(game, externalId, replaceEdits: false, ct: ct);
     }
 
     /// <summary>Matches every game that has no information yet, or every game when onlyUnmatched is false.</summary>

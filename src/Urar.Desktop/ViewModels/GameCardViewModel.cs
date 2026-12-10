@@ -18,7 +18,7 @@ public sealed partial class GameCardViewModel : ObservableObject
         HasPlaytime = game.TotalPlaytime > TimeSpan.Zero;
         PlaytimeText = HasPlaytime ? Formatting.Playtime(game.TotalPlaytime) : "Never played";
         CoverBrush = PlaceholderArt.Brush(game.Name);
-        CoverImage = ImageLoader.Load(game.CoverPath, 264);
+        CoverImage = ImageLoader.Load(game.CoverPath, 360);
         CoverStretch = ImageLoader.FitFor(CoverImage, ImageLoader.CoverRatio);
         FrameBrush = CoverImage is null ? CoverBrush : new SolidColorBrush(Color.Parse("#1A1A1C"));
         IsFavorite = game.IsFavorite;
@@ -51,6 +51,18 @@ public sealed partial class GameCardViewModel : ObservableObject
     public string PlayedText { get; }
     public IRelayCommand SelectCommand { get; }
     public IRelayCommand ToggleFavoriteCommand { get; }
+
+    [ObservableProperty]
+    private double _cardWidth = 132;
+
+    [ObservableProperty]
+    private double _coverHeight = 198;
+
+    public void SetSize(double width)
+    {
+        CardWidth = width;
+        CoverHeight = Math.Round(width * 3 / 2);
+    }
 
     [ObservableProperty]
     private bool _isSelected;

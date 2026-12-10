@@ -14,7 +14,10 @@ public interface IDialogService
     Task ShowInformationAsync(Guid gameId);
 
     /// <summary>Lets the user search the metadata source and choose the right game. Null when cancelled.</summary>
-    Task<MetadataMatch?> PickMatchAsync(string gameName, Func<string, Task<IReadOnlyList<MetadataMatch>>> search);
+    Task<MatchPick?> PickMatchAsync(
+        string gameName,
+        IReadOnlyList<(string Id, string Name)> sources,
+        Func<string, string, Task<IReadOnlyList<MetadataMatch>>> search);
 
     /// <summary>
     /// Steps through games that were not recognised, one page each. The user picks a match or skips.
@@ -25,5 +28,8 @@ public interface IDialogService
         Func<string, Task<IReadOnlyList<MetadataMatch>>> search,
         Func<Guid, MetadataMatch, Task> apply);
 }
+
+/// <summary>The game the user chose, and the source it was chosen from.</summary>
+public sealed record MatchPick(string SourceId, MetadataMatch Match);
 
 public sealed record ReviewItem(Guid Id, string Name, string? Folder);

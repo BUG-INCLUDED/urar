@@ -90,16 +90,31 @@
             <ItemsControl ItemsSource="{Binding ShotItems}" IsVisible="{Binding HasShots}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <WrapPanel />
+                  <UniformGrid Columns="5" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ShotItem">
-                  <Button Classes="card" Command="{Binding OpenCommand}" Margin="0,0,12,12" ToolTip.Tip="View larger">
-                    <Border Classes="shot" Width="224" Height="126" CornerRadius="8" ClipToBounds="True">
-                      <Image Source="{Binding Image}" Stretch="{Binding Fit}" />
+                  <Button Classes="card" Command="{Binding OpenCommand}" Margin="0,0,8,0" ToolTip.Tip="View larger"
+                          HorizontalAlignment="Stretch">
+                    <Border Classes="shot" CornerRadius="6" ClipToBounds="True">
+                      <Image Source="{Binding Image}" Stretch="Uniform" />
                     </Border>
                   </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <StackPanel Spacing="10">
+            <TextBlock Text="Details" FontSize="18" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding Facts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DetailFact">
+                  <Grid ColumnDefinitions="140,*" Margin="0,0,0,8">
+                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Text3Brush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
+                  </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

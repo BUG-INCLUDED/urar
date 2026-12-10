@@ -15,6 +15,8 @@ public sealed class UiState
     public bool ScanOnStartup { get; set; } = true;
     public bool ImportStores { get; set; } = true;
     public string? DefaultMetadataSource { get; set; }
+    public double? CardWidth { get; set; }
+    public double? ListWidth { get; set; }
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
     public bool Maximized { get; set; }

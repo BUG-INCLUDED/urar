@@ -39,7 +39,10 @@ public sealed class DialogService(MetadataProviderCatalog catalog, MetadataServi
         return await dialog.ShowDialog<bool>(owner);
     }
 
-    public async Task<MetadataMatch?> PickMatchAsync(string gameName, Func<string, Task<IReadOnlyList<MetadataMatch>>> search)
+    public async Task<MatchPick?> PickMatchAsync(
+        string gameName,
+        IReadOnlyList<(string Id, string Name)> sources,
+        Func<string, string, Task<IReadOnlyList<MetadataMatch>>> search)
     {
         var owner = (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (owner is null)
@@ -47,8 +50,8 @@ public sealed class DialogService(MetadataProviderCatalog catalog, MetadataServi
             return null;
         }
 
-        var dialog = new MatchWindow(gameName, search);
-        return await dialog.ShowDialog<MetadataMatch?>(owner);
+        var dialog = new MatchWindow(gameName, sources, search);
+        return await dialog.ShowDialog<MatchPick?>(owner);
     }
 
     public async Task<int> ReviewMatchesAsync(
@@ -235,16 +238,22 @@ internal sealed class ReviewWindow : Window
 
 internal sealed class MatchWindow : Window
 {
-    private readonly Func<string, Task<IReadOnlyList<MetadataMatch>>> _search;
+    private readonly Func<string, string, Task<IReadOnlyList<MetadataMatch>>> _search;
+    private readonly IReadOnlyList<(string Id, string Name)> _sources;
+    private readonly ComboBox _source = new() { MinWidth = 200 };
     private readonly TextBox _query = new() { PlaceholderText = "Game name", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ListBox _results = new() { Height = 260 };
     private readonly TextBlock _status = new() { FontSize = 12, Foreground = new SolidColorBrush(Color.Parse("#8A8A92")), TextWrapping = TextWrapping.Wrap };
     private readonly Button _use = new() { Content = "Use this match", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = false };
     private IReadOnlyList<MetadataMatch> _found = [];
 
-    public MatchWindow(string gameName, Func<string, Task<IReadOnlyList<MetadataMatch>>> search)
+    public MatchWindow(string gameName, IReadOnlyList<(string Id, string Name)> sources, Func<string, string, Task<IReadOnlyList<MetadataMatch>>> search)
     {
         _search = search;
+        _sources = sources;
+        _source.ItemsSource = sources.Select(s => s.Name).ToList();
+        _source.SelectedIndex = 0;
+        _source.SelectionChanged += async (_, _) => await RunSearchAsync();
         Title = "Match game";
         Width = 520;
         SizeToContent = SizeToContent.Height;
@@ -264,13 +273,13 @@ internal sealed class MatchWindow : Window
         };
 
         _use.Classes.Add("primary");
-        _use.Click += (_, _) => Close(_results.SelectedIndex >= 0 ? _found[_results.SelectedIndex] : null);
+        _use.Click += (_, _) => Close(Pick());
         _results.SelectionChanged += (_, _) => _use.IsEnabled = _results.SelectedIndex >= 0;
         _results.DoubleTapped += (_, _) =>
         {
             if (_results.SelectedIndex >= 0)
             {
-                Close(_found[_results.SelectedIndex]);
+                Close(Pick());
             }
         };
 
@@ -289,6 +298,13 @@ internal sealed class MatchWindow : Window
             Children =
             {
                 new TextBlock { Text = "Pick the game this really is. Anything you edited by hand is kept.", TextWrapping = TextWrapping.Wrap, FontSize = 14 },
+                new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 10,
+                    IsVisible = sources.Count > 0,
+                    Children = { new TextBlock { Text = "Search in", VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#8A8A92")) }, _source },
+                },
                 searchRow,
                 _results,
                 _status,
@@ -305,10 +321,15 @@ internal sealed class MatchWindow : Window
         Opened += async (_, _) => await RunSearchAsync();
     }
 
+    private MatchPick? Pick() =>
+        _results.SelectedIndex >= 0 && _found.Count > _results.SelectedIndex
+            ? new MatchPick(_sources[Math.Max(0, _source.SelectedIndex)].Id, _found[_results.SelectedIndex])
+            : null;
+
     private async Task RunSearchAsync()
     {
         var text = _query.Text?.Trim();
-        if (string.IsNullOrEmpty(text))
+        if (string.IsNullOrEmpty(text) || _sources.Count == 0)
         {
             return;
         }
@@ -316,7 +337,7 @@ internal sealed class MatchWindow : Window
         _status.Text = "Searching…";
         try
         {
-            _found = await _search(text);
+            _found = await _search(_sources[Math.Max(0, _source.SelectedIndex)].Id, text);
             _results.ItemsSource = _found.Select(m =>
                 string.Join("  ·  ", new[] { m.Name, m.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture), m.Developer }.Where(p => !string.IsNullOrEmpty(p)))).ToList();
             _status.Text = _found.Count == 0 ? "Nothing found. Try a shorter name." : string.Empty;

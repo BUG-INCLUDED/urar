@@ -32,12 +32,25 @@
     </Grid>
 
     <Border Grid.Row="1" Classes="notice" Classes.error="{Binding NoticeIsError}" IsVisible="{Binding HasNotice}" Margin="0,0,0,12">
-      <TextBlock Text="{Binding NoticeText}" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding NoticeText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="✕" Command="{Binding DismissNoticeCommand}" Width="28" Height="28" Padding="0"
+                FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
+      </Grid>
     </Border>
 
-    <Grid Grid.Row="2" ColumnDefinitions="470,*">
+    <Grid x:Name="SplitGrid" Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="470" MinWidth="360" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" MinWidth="420" />
+      </Grid.ColumnDefinitions>
 
-      <Grid Grid.Column="0" Grid.ColumnSpan="{Binding GridSpan}" RowDefinitions="Auto,Auto,*" Margin="0,0,16,0">
+      <GridSplitter x:Name="ListSplitter" Grid.Column="1" Width="16" Background="Transparent"
+                    ResizeDirection="Columns" IsVisible="{Binding IsSplit}" />
+
+      <Grid Grid.Column="0" Grid.ColumnSpan="{Binding GridSpan}" RowDefinitions="Auto,Auto,*">
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
           <TextBlock Text="Sort by" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
           <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" MinWidth="170">
@@ -47,6 +60,10 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
+          <TextBlock Text="Size" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" Margin="12,0,0,0"
+                     IsVisible="{Binding !IsList}" />
+          <Slider Minimum="100" Maximum="240" Value="{Binding CardWidth}" Width="120" VerticalAlignment="Center"
+                  IsVisible="{Binding !IsList}" ToolTip.Tip="Game size" />
         </StackPanel>
 
         <Grid Grid.Row="1" ColumnDefinitions="44,*,90,130,110,36" ColumnSpacing="12" Margin="12,0,26,8" IsVisible="{Binding IsList}">
@@ -66,10 +83,10 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:GameCardViewModel">
-                  <Button Classes="card" Command="{Binding SelectCommand}" Width="132" Margin="0,0,14,16" ToolTip.Tip="{Binding Name}">
+                  <Button Classes="card" Command="{Binding SelectCommand}" Width="{Binding CardWidth}" Margin="0,0,14,16" ToolTip.Tip="{Binding Name}">
                     <StackPanel Spacing="8">
                       <Border Classes="cover" Classes.selected="{Binding IsSelected}"
-                              Width="132" Height="198" CornerRadius="8" ClipToBounds="True"
+                              Width="{Binding CardWidth}" Height="{Binding CoverHeight}" CornerRadius="8" ClipToBounds="True"
                               Background="{Binding FrameBrush}">
                         <Grid>
                           <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
@@ -167,7 +184,7 @@
         </ScrollViewer>
       </Grid>
 
-      <Panel Grid.Column="1" IsVisible="{Binding IsSplit}">
+      <Panel Grid.Column="2" IsVisible="{Binding IsSplit}">
         <Panel IsVisible="{Binding HasSelection}">
           <views:GameDetailsView DataContext="{Binding SelectedDetails}" />
         </Panel>

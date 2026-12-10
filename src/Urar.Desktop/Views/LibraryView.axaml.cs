@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Controls.Primitives;
 using Urar.Desktop.ViewModels;
 
 namespace Urar.Desktop.Views;
@@ -11,14 +12,42 @@ public partial class LibraryView : UserControl
     {
         InitializeComponent();
 
-        // The arrow keys need to know how many cards fit in a row (a card plus its gap is 146 wide).
-        GamesScroll.SizeChanged += (_, e) =>
+        // The arrow keys need to know how many cards fit in a row (a card plus its gap).
+        GamesScroll.SizeChanged += (_, _) => UpdateColumns();
+        DataContextChanged += (_, _) =>
         {
             if (DataContext is LibraryViewModel vm)
             {
-                vm.GridColumns = Math.Max(1, (int)(e.NewSize.Width / 146));
+                vm.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(LibraryViewModel.CardSlot))
+                    {
+                        UpdateColumns();
+                    }
+                };
+                UpdateColumns();
             }
         };
+
+        // The width of the games list next to the details is the user's to set, and is remembered.
+        if (UiStateStore.Load().ListWidth is { } saved && saved >= 360)
+        {
+            SplitGrid.ColumnDefinitions[0].Width = new GridLength(saved);
+        }
+
+        ListSplitter.DragCompleted += (_, _) =>
+        {
+            var width = SplitGrid.ColumnDefinitions[0].ActualWidth;
+            UiStateStore.Update(s => s.ListWidth = width);
+        };
+    }
+
+    private void UpdateColumns()
+    {
+        if (DataContext is LibraryViewModel vm)
+        {
+            vm.GridColumns = Math.Max(1, (int)(GamesScroll.Bounds.Width / vm.CardSlot));
+        }
     }
 
     private void OnScrimPressed(object? sender, PointerPressedEventArgs e) => CloseQuickView();

@@ -191,6 +191,27 @@ public sealed partial class LibraryViewModel : ViewModelBase
         NoticeText = text;
     }
 
+    [RelayCommand]
+    private void DismissNotice() => Say(string.Empty);
+
+    /// <summary>How wide a game card is, from the size slider. Cover height follows the standard 2:3 shape.</summary>
+    [ObservableProperty]
+    private double _cardWidth = Math.Clamp(UiStateStore.Load().CardWidth ?? 132, 100, 240);
+
+    partial void OnCardWidthChanged(double value)
+    {
+        UiStateStore.Update(s => s.CardWidth = value);
+        foreach (var card in Games)
+        {
+            card.SetSize(value);
+        }
+
+        OnPropertyChanged(nameof(CardSlot));
+    }
+
+    /// <summary>A card plus the gap after it, for working out how many fit in a row.</summary>
+    public double CardSlot => CardWidth + 14;
+
     [ObservableProperty]
     private bool _isQuickViewOpen;
 
@@ -348,11 +369,13 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
-        var pick = await _dialogs.PickMatchAsync(game.Name, query => _metadata.SearchAsync(query));
-        if (pick is null)
+        var choice = await _dialogs.PickMatchAsync(game.Name, _metadata.ActiveSources, (source, query) => _metadata.SearchAsync(query, source));
+        if (choice is null)
         {
             return;
         }
+
+        var pick = choice.Match;
 
         // Choosing a match by hand is deliberate, so it may replace what was typed in. Ask first.
         var replaceEdits = false;
@@ -372,7 +395,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
         try
         {
-            await _metadata.ApplyAsync(game, pick.ExternalId, replaceEdits);
+            await _metadata.ApplyAsync(game, pick.ExternalId, replaceEdits, choice.SourceId);
             Say($"Updated {game.Name} from {pick.Name}.");
         }
         catch (MetadataException ex)
@@ -471,7 +494,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public bool IsSplit => ViewMode == LibraryViewMode.Split;
     public bool IsGrid => ViewMode == LibraryViewMode.Grid;
     public bool IsList => ViewMode == LibraryViewMode.List;
-    public int GridSpan => IsSplit ? 1 : 2;
+    public int GridSpan => IsSplit ? 1 : 3;
 
     /// <summary>How far the up and down arrow keys move: a whole row of cards, or one row of the list.</summary>
     public int RowStep => IsList ? 1 : GridColumns;
@@ -631,11 +654,13 @@ public sealed partial class LibraryViewModel : ViewModelBase
             Games.Clear();
             foreach (var g in games)
             {
-                Games.Add(new GameCardViewModel(g, SelectCard, c => _ = RunGameActionAsync(c.Id, GameAction.ToggleFavorite))
+                var card = new GameCardViewModel(g, SelectCard, c => _ = RunGameActionAsync(c.Id, GameAction.ToggleFavorite))
                 {
                     IsSelected = g.Id == _selectedId,
                     IsRunning = _running.Contains(g.Id),
-                });
+                };
+                card.SetSize(CardWidth);
+                Games.Add(card);
             }
 
             ApplyCounts(counts);

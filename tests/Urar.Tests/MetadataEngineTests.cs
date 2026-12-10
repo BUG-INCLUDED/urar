@@ -335,6 +335,22 @@ public sealed class MultiSourceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_match_can_be_chosen_from_any_switched_on_source()
+    {
+        var steam = new Source("steam", "Hades II", "Steam text", "steam-cover");
+        var igdb = new Source("igdb", "Hades II", "IGDB text", "igdb-cover");
+        var (service, catalog, _) = Build(steam, igdb);
+        catalog.SavePreferences(new MetadataPreferences { EnabledSources = ["steam", "igdb"] });
+        var game = await AddAsync("Hades");
+
+        await service.ApplyAsync(game, "igdb-9", providerId: "igdb");
+
+        var saved = (await _repo.GetAsync(game.Id))!;
+        Assert.Equal("igdb-9", saved.MetadataExternalId);
+        Assert.Equal(["steam", "igdb"], service.ActiveSources.Select(s => s.Id).Order());
+    }
+
+    [Fact]
     public async Task A_manual_match_asks_the_other_sources_about_the_chosen_game()
     {
         var steam = new Source("steam", "Hades II", "Steam text", "steam-cover");
