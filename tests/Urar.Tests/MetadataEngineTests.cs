@@ -347,7 +347,7 @@ public sealed class MultiSourceServiceTests : IDisposable
 
         var saved = (await _repo.GetAsync(game.Id))!;
         Assert.Equal("igdb-9", saved.MetadataExternalId);
-        Assert.Equal(["steam", "igdb"], service.ActiveSources.Select(s => s.Id).Order());
+        Assert.Equal(["igdb", "steam"], service.ActiveSources.Select(s => s.Id).Order());
     }
 
     [Fact]
