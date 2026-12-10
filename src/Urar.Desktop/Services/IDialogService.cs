@@ -7,6 +7,12 @@ public interface IDialogService
     /// <summary>Asks a yes or no question. Returns true when the user confirms.</summary>
     Task<bool> ConfirmAsync(string title, string message, string confirmText);
 
+    /// <summary>Opens the window for choosing which information sources are on and which one wins each detail.</summary>
+    Task ShowSourcesAsync();
+
+    /// <summary>Opens a game's side-by-side information from every source, where one is picked per detail.</summary>
+    Task ShowInformationAsync(Guid gameId);
+
     /// <summary>Lets the user search the metadata source and choose the right game. Null when cancelled.</summary>
     Task<MetadataMatch?> PickMatchAsync(string gameName, Func<string, Task<IReadOnlyList<MetadataMatch>>> search);
 

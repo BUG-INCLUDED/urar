@@ -43,6 +43,8 @@ public static class UrarDatabase
         ("IsHidden", "INTEGER NOT NULL DEFAULT 0"),
         ("IsRemoved", "INTEGER NOT NULL DEFAULT 0"),
         ("NeedsExecutableCheck", "INTEGER NOT NULL DEFAULT 0"),
+        ("FieldPins", "TEXT NOT NULL DEFAULT '[]'"),
+        ("FieldSources", "TEXT NOT NULL DEFAULT '[]'"),
     ];
 
     /// <summary>
@@ -64,5 +66,20 @@ public static class UrarDatabase
             }
         }
 #pragma warning restore EF1002
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE TABLE IF NOT EXISTS "MetadataSnapshots" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_MetadataSnapshots" PRIMARY KEY,
+                "GameId" TEXT NOT NULL,
+                "SourceId" TEXT NOT NULL,
+                "ExternalId" TEXT NOT NULL,
+                "Json" TEXT NOT NULL,
+                "FetchedAtUtc" TEXT NOT NULL,
+                CONSTRAINT "FK_MetadataSnapshots_Games_GameId" FOREIGN KEY ("GameId") REFERENCES "Games" ("Id") ON DELETE CASCADE
+            )
+            """, ct);
+        await db.Database.ExecuteSqlRawAsync(
+            "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MetadataSnapshots_GameId_SourceId\" ON \"MetadataSnapshots\" (\"GameId\", \"SourceId\")", ct);
     }
 }

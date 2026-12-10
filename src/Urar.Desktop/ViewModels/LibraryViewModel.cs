@@ -268,6 +268,10 @@ public sealed partial class LibraryViewModel : ViewModelBase
             case GameAction.MatchGame:
                 await MatchGameAsync(game);
                 return;
+            case GameAction.ShowInformation:
+                await _dialogs.ShowInformationAsync(game.Id);
+                await RefreshAsync(game.Id);
+                return;
             case GameAction.OpenFolder:
                 OpenFolder(game);
                 return;

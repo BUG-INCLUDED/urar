@@ -14,30 +14,94 @@ public sealed record MetadataRunResult(
     IReadOnlyList<string>? UnmatchedNames = null,
     IReadOnlyList<UnmatchedGame>? UnmatchedGames = null);
 
-/// <summary>Finds a game at the metadata source, fills in what the user has not edited, and keeps the artwork.</summary>
-public sealed partial class MetadataService(IMetadataProvider provider, IArtworkStore artwork, IGameRepository games)
+public sealed record SourceValue(string SourceId, string SourceName, string Text);
+
+public sealed record FieldInformation(
+    string Field,
+    string Label,
+    string? CurrentSourceId,
+    string? PinnedSourceId,
+    bool Locked,
+    IReadOnlyList<SourceValue> Values);
+
+public sealed record ArtworkOption(string SourceId, string SourceName, IReadOnlyList<string> Urls);
+
+public sealed record ArtworkGroup(string Field, string Label, string? CurrentSourceId, string? PinnedSourceId, bool Locked, IReadOnlyList<ArtworkOption> Options);
+
+public sealed record SourceStatus(string Id, string Name, bool Enabled, bool Answered);
+
+public sealed record GameInformation(
+    Guid GameId,
+    string GameName,
+    IReadOnlyList<SourceStatus> Sources,
+    IReadOnlyList<FieldInformation> Fields,
+    IReadOnlyList<ArtworkGroup> Artwork);
+
+/// <summary>
+/// Finds a game at every source the user switched on, keeps what each one said, and merges the answers
+/// field by field. A game is identified first; where its information comes from is decided after.
+/// </summary>
+public sealed partial class MetadataService(
+    MetadataProviderCatalog catalog,
+    IArtworkStore artwork,
+    IGameRepository games,
+    IMetadataSnapshotStore snapshots)
 {
     private const int MaxScreenshots = 5;
 
-    public bool IsConfigured => provider.IsConfigured;
+    /// <summary>One source only, with nothing remembered between calls. For tests and simple uses.</summary>
+    public MetadataService(IMetadataProvider provider, IArtworkStore artwork, IGameRepository games)
+        : this(new MetadataProviderCatalog([provider], new NoMetadataSettings()), artwork, games, new InMemoryMetadataSnapshotStore())
+    {
+    }
 
+    private sealed class NoMetadataSettings : IMetadataSettings
+    {
+        public string? DefaultProviderId { get; set; }
+    }
+
+    public bool IsConfigured => catalog.Enabled.Any(p => p.IsConfigured);
+
+    /// <summary>Searches the main source by name, for matching a game by hand.</summary>
     public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct = default) =>
-        provider.SearchAsync(query, ct);
+        catalog.Primary.SearchAsync(query, ct);
 
-    /// <summary>Looks the game up by name and applies the result when it is clearly the same game.</summary>
+    /// <summary>
+    /// Asks every switched-on source about the game and merges the answers. Returns false when no source knew it.
+    /// With one source, its error is passed on; with several, one source failing does not stop the others.
+    /// </summary>
     public async Task<bool> AutoMatchAsync(Game game, CancellationToken ct = default)
     {
-        foreach (var query in QueryVariants(game.Name))
+        var sources = catalog.Enabled;
+        MetadataException? firstError = null;
+        var any = false;
+        foreach (var provider in sources)
         {
-            var results = await provider.SearchAsync(query, ct);
-            if (MetadataMatcher.Best(query, results) is { } best)
+            try
             {
-                await ApplyAsync(game, best.ExternalId, replaceEdits: false, ct);
-                return true;
+                if (await FetchFromAsync(game, provider, nameHint: null, reuseSaved: true, ct))
+                {
+                    any = true;
+                }
+            }
+            catch (MetadataException ex) when (sources.Count > 1)
+            {
+                firstError ??= ex;
             }
         }
 
-        return false;
+        if (!any)
+        {
+            if (firstError is not null)
+            {
+                throw firstError;
+            }
+
+            return false;
+        }
+
+        await MergeAsync(game, replaceEdits: false, fresh: true, forceFields: null, ct);
+        return true;
     }
 
     /// <summary>
@@ -58,45 +122,36 @@ public sealed partial class MetadataService(IMetadataProvider provider, IArtwork
     }
 
     /// <summary>
-    /// Applies one specific match. Fields the user edited are kept, unless replaceEdits is true, which is
-    /// for when the user picked this match by hand and agreed to replace what they typed.
+    /// Applies one specific match from the main source. The other switched-on sources are asked again for the
+    /// game that was chosen. Fields the user edited are kept, unless replaceEdits is true, which is for when
+    /// the user picked this match by hand and agreed to replace what they typed.
     /// </summary>
     public async Task ApplyAsync(Game game, string externalId, bool replaceEdits = false, CancellationToken ct = default)
     {
+        var provider = catalog.Primary;
         var meta = await provider.GetAsync(externalId, ct)
             ?? throw new MetadataException($"{provider.Name} has no game with that id.");
+        await snapshots.SaveAsync(game.Id, provider.Id, externalId, meta, ct);
 
-        if (replaceEdits)
+        foreach (var other in catalog.Enabled.Where(p => p.Id != provider.Id))
         {
-            ReleaseEditedFields(game, meta);
-        }
-
-        game.ApplyMetadata(meta);
-
-        var cover = game.IsOverridden(Game.Fields.Cover)
-            ? null
-            : await TryDownloadAsync(game, ArtworkKind.Cover, meta.CoverUrl, 0, ct)
-                ?? await TryDownloadAsync(game, ArtworkKind.Cover, meta.CoverFallbackUrl, 0, ct);
-        var hero = game.IsOverridden(Game.Fields.Hero) ? null : await TryDownloadAsync(game, ArtworkKind.Hero, meta.HeroUrl, 0, ct);
-        var logo = game.IsOverridden(Game.Fields.Logo) ? null : await TryDownloadAsync(game, ArtworkKind.Logo, meta.LogoUrl, 0, ct);
-        game.ApplyFetchedArtwork(cover, hero, logo);
-
-        if (!game.IsOverridden(Game.Fields.Screenshots) && meta.ScreenshotUrls is { Count: > 0 } urls)
-        {
-            var shots = new List<string>();
-            for (var i = 0; i < Math.Min(urls.Count, MaxScreenshots); i++)
+            await snapshots.DeleteAsync(game.Id, other.Id, ct);
+            try
             {
-                if (await TryDownloadAsync(game, ArtworkKind.Screenshot, urls[i], i, ct) is { } path)
-                {
-                    shots.Add(path);
-                }
+                await FetchFromAsync(game, other, meta.Name, reuseSaved: false, ct);
             }
-
-            game.ApplyFetchedScreenshots(shots);
+            catch (MetadataException)
+            {
+                // The others are a bonus; the match the user chose is what counts.
+            }
         }
 
-        await games.UpdateAsync(game, ct);
+        await MergeAsync(game, replaceEdits, fresh: true, forceFields: null, ct);
     }
+
+    /// <summary>Re-merges what the sources already said, using the current preferences. No network, except for new pictures.</summary>
+    public async Task<bool> RemergeAsync(Game game, CancellationToken ct = default) =>
+        await MergeAsync(game, replaceEdits: false, fresh: false, forceFields: null, ct);
 
     /// <summary>Every game that still has no information from any source.</summary>
     public async Task<IReadOnlyList<UnmatchedGame>> FindUnmatchedAsync(CancellationToken ct = default)
@@ -153,6 +208,220 @@ public sealed partial class MetadataService(IMetadataProvider provider, IArtwork
         }
 
         return new MetadataRunResult(matched, unmatched.Count, null, unmatched.Select(u => u.Name).ToList(), unmatched);
+    }
+
+    /// <summary>Asks every switched-on source about one game again.</summary>
+    public async Task<bool> RefreshGameAsync(Guid gameId, CancellationToken ct = default)
+    {
+        var game = await games.GetAsync(gameId, ct) ?? throw new MetadataException("That game is no longer in your library.");
+        return await AutoMatchAsync(game, ct);
+    }
+
+    /// <summary>What each switched-on source said about a game, field by field, and which one is in use.</summary>
+    public async Task<GameInformation?> GetInformationAsync(Guid gameId, CancellationToken ct = default)
+    {
+        var game = await games.GetAsync(gameId, ct);
+        if (game is null)
+        {
+            return null;
+        }
+
+        var enabled = catalog.Enabled;
+        var ids = enabled.Select(p => p.Id).ToList();
+        var answers = (await snapshots.ListAsync(gameId, ct))
+            .Where(a => ids.Contains(a.SourceId))
+            .OrderBy(a => ids.IndexOf(a.SourceId))
+            .ToList();
+        string NameOf(string id) => catalog.Find(id)?.Name ?? id;
+
+        var sources = enabled
+            .Select(p => new SourceStatus(p.Id, p.Name, true, answers.Any(a => a.SourceId == p.Id)))
+            .ToList();
+
+        var pictureFields = new[] { Game.Fields.Cover, Game.Fields.Hero, Game.Fields.Logo, Game.Fields.Screenshots };
+        var fields = new List<FieldInformation>();
+        var pictures = new List<ArtworkGroup>();
+        foreach (var (field, label) in MetadataMerger.Fields)
+        {
+            if (pictureFields.Contains(field))
+            {
+                var options = answers
+                    .Select(a => new ArtworkOption(a.SourceId, NameOf(a.SourceId), UrlsFor(field, a.Meta)))
+                    .Where(o => o.Urls.Count > 0)
+                    .ToList();
+                pictures.Add(new ArtworkGroup(field, label, game.SourceOf(field), game.PinnedSource(field), game.IsOverridden(field), options));
+                continue;
+            }
+
+            var values = answers
+                .Select(a => (Answer: a, Text: MetadataMerger.Describe(field, a.Meta)))
+                .Where(x => x.Text is not null)
+                .Select(x => new SourceValue(x.Answer.SourceId, NameOf(x.Answer.SourceId), x.Text!))
+                .ToList();
+            fields.Add(new FieldInformation(field, label, game.SourceOf(field), game.PinnedSource(field), game.IsOverridden(field), values));
+        }
+
+        return new GameInformation(gameId, game.Name, sources, fields, pictures);
+    }
+
+    /// <summary>
+    /// Makes a field (text or pictures) come from one source. This replaces a hand edit of that field.
+    /// A null source goes back to the automatic choice.
+    /// </summary>
+    public async Task PinAsync(Guid gameId, string field, string? sourceId, CancellationToken ct = default)
+    {
+        var game = await games.GetAsync(gameId, ct) ?? throw new MetadataException("That game is no longer in your library.");
+        game.PinField(field, sourceId);
+        if (sourceId is not null)
+        {
+            game.ReleaseOverrides(field);
+        }
+
+        if (!await MergeAsync(game, replaceEdits: false, fresh: false, forceFields: [field], ct))
+        {
+            await games.UpdateAsync(game, ct);
+        }
+    }
+
+    /// <summary>Drops the user's hand edit and any chosen source for one field, so the automatic choice applies again.</summary>
+    public async Task ResetFieldAsync(Guid gameId, string field, CancellationToken ct = default)
+    {
+        var game = await games.GetAsync(gameId, ct) ?? throw new MetadataException("That game is no longer in your library.");
+        game.PinField(field, null);
+        game.ReleaseOverrides(field);
+        if (!await MergeAsync(game, replaceEdits: false, fresh: false, forceFields: [field], ct))
+        {
+            await games.UpdateAsync(game, ct);
+        }
+    }
+
+    private static IReadOnlyList<string> UrlsFor(string field, GameMetadata m) => field switch
+    {
+        Game.Fields.Cover => new[] { m.CoverUrl ?? m.CoverFallbackUrl }.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => u!).ToList(),
+        Game.Fields.Hero => new[] { m.HeroUrl }.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => u!).ToList(),
+        Game.Fields.Logo => new[] { m.LogoUrl }.Where(u => !string.IsNullOrWhiteSpace(u)).Select(u => u!).ToList(),
+        Game.Fields.Screenshots => (m.ScreenshotUrls ?? []).Take(MaxScreenshots).ToList(),
+        _ => [],
+    };
+
+    private static string? StoreId(Game game, string providerId) =>
+        (providerId, game.SourceStore) switch
+        {
+            ("steam", SourceStore.Steam) => game.SourceId,
+            ("gog", SourceStore.Gog) => game.SourceId,
+            _ => null,
+        };
+
+    /// <summary>Identifies the game at one source and keeps that source's answer. False when the source does not know it.</summary>
+    private async Task<bool> FetchFromAsync(Game game, IMetadataProvider provider, string? nameHint, bool reuseSaved, CancellationToken ct)
+    {
+        string? id = null;
+        if (reuseSaved)
+        {
+            id = (await snapshots.ListAsync(game.Id, ct)).FirstOrDefault(a => a.SourceId == provider.Id)?.ExternalId;
+        }
+
+        if (id is null && nameHint is null && !string.IsNullOrWhiteSpace(StoreId(game, provider.Id)))
+        {
+            id = StoreId(game, provider.Id);
+        }
+
+        if (id is null)
+        {
+            foreach (var query in QueryVariants(nameHint ?? game.Name))
+            {
+                var results = await provider.SearchAsync(query, ct);
+                if (MetadataMatcher.Best(query, results) is { } best)
+                {
+                    id = best.ExternalId;
+                    break;
+                }
+            }
+        }
+
+        if (id is null)
+        {
+            return false;
+        }
+
+        var meta = await provider.GetAsync(id, ct);
+        if (meta is null)
+        {
+            return false;
+        }
+
+        await snapshots.SaveAsync(game.Id, provider.Id, id, meta, ct);
+        return true;
+    }
+
+    /// <summary>
+    /// Merges the saved answers of the switched-on sources into the game. With fresh, every picture is downloaded again;
+    /// otherwise only pictures whose source changed (or that are missing, or are named in forceFields).
+    /// </summary>
+    private async Task<bool> MergeAsync(Game game, bool replaceEdits, bool fresh, IReadOnlyCollection<string>? forceFields, CancellationToken ct)
+    {
+        var ids = catalog.Enabled.Select(p => p.Id).ToHashSet();
+        var answers = (await snapshots.ListAsync(game.Id, ct)).Where(a => ids.Contains(a.SourceId)).ToList();
+        var pins = game.FieldPins
+            .Select(e => e.Split('=', 2))
+            .Where(parts => parts.Length == 2)
+            .ToDictionary(parts => parts[0], parts => parts[1]);
+
+        if (MetadataMerger.Merge(answers, catalog.Preferences, pins) is not { } merged)
+        {
+            return false;
+        }
+
+        var meta = merged.Meta;
+        var before = game.FieldSources
+            .Select(e => e.Split('=', 2))
+            .Where(parts => parts.Length == 2)
+            .ToDictionary(parts => parts[0], parts => parts[1]);
+
+        if (replaceEdits)
+        {
+            ReleaseEditedFields(game, meta);
+        }
+
+        game.ApplyMetadata(meta);
+        game.SetFieldSources(merged.Sources);
+
+        bool Need(string field, string? existingPath) =>
+            fresh
+            || existingPath is null
+            || (forceFields?.Contains(field) ?? false)
+            || before.GetValueOrDefault(field) != merged.Sources.GetValueOrDefault(field);
+
+        var cover = game.IsOverridden(Game.Fields.Cover) || !Need(Game.Fields.Cover, game.CoverPath)
+            ? null
+            : await TryDownloadAsync(game, ArtworkKind.Cover, meta.CoverUrl, 0, ct)
+                ?? await TryDownloadAsync(game, ArtworkKind.Cover, meta.CoverFallbackUrl, 0, ct);
+        var hero = game.IsOverridden(Game.Fields.Hero) || !Need(Game.Fields.Hero, game.HeroPath)
+            ? null
+            : await TryDownloadAsync(game, ArtworkKind.Hero, meta.HeroUrl, 0, ct);
+        var logo = game.IsOverridden(Game.Fields.Logo) || !Need(Game.Fields.Logo, game.LogoPath)
+            ? null
+            : await TryDownloadAsync(game, ArtworkKind.Logo, meta.LogoUrl, 0, ct);
+        game.ApplyFetchedArtwork(cover, hero, logo);
+
+        if (!game.IsOverridden(Game.Fields.Screenshots)
+            && meta.ScreenshotUrls is { Count: > 0 } urls
+            && Need(Game.Fields.Screenshots, game.ScreenshotPaths.Count > 0 ? "set" : null))
+        {
+            var shots = new List<string>();
+            for (var i = 0; i < Math.Min(urls.Count, MaxScreenshots); i++)
+            {
+                if (await TryDownloadAsync(game, ArtworkKind.Screenshot, urls[i], i, ct) is { } path)
+                {
+                    shots.Add(path);
+                }
+            }
+
+            game.ApplyFetchedScreenshots(shots);
+        }
+
+        await games.UpdateAsync(game, ct);
+        return true;
     }
 
     private async Task<string?> TryDownloadAsync(Game game, ArtworkKind kind, string? url, int slot, CancellationToken ct)

@@ -173,20 +173,6 @@ public sealed class MetadataProviderCatalogTests
     }
 
     [Fact]
-    public async Task The_active_provider_follows_the_current_choice()
-    {
-        var settings = new Settings { DefaultProviderId = "steam" };
-        var active = new ActiveMetadataProvider(new MetadataProviderCatalog([new Fake("steam", false, true), new Fake("igdb", true, true)], settings));
-
-        Assert.Equal("steam", (await active.SearchAsync("x"))[0].ExternalId);
-
-        settings.DefaultProviderId = "igdb";
-
-        Assert.Equal("igdb", (await active.SearchAsync("x"))[0].ExternalId);
-        Assert.True(active.NeedsKey);
-    }
-
-    [Fact]
     public void An_unknown_saved_choice_falls_back_to_automatic()
     {
         var catalog = new MetadataProviderCatalog([new Fake("steam", false, true)], new Settings { DefaultProviderId = "gone" });

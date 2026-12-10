@@ -82,3 +82,15 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Covers are shown in one 2:3 frame and screenshots in one 16:9 frame everywhere. A picture close to the frame's shape fills it; a picture of a very different shape (a wide Steam header used as a cover) is shown whole instead of being cut up.
 - Screenshots in the details panel are thumbnails; a click opens a full-window viewer with arrows, Left and Right keys, Esc or a click to close.
 
+
+## Multiple sources and per-field choice
+
+- Sources are switched on or off in Settings → Sources and priorities. One source on means only that source is asked. Several on means each game is asked at all of them and the answers are merged field by field. Nothing chosen yet means only the default source, as before.
+- Identify first, merge after. Each source identifies the game itself (a saved id, the Steam or GOG install id, or a name search with the usual safe matching). Where the game was installed from does not decide where its information comes from.
+- Every source's answer is saved per game (table MetadataSnapshots), so changing a preference or picking a source for one detail needs no network, except for new pictures.
+- Presets: Best quality (default), Prefer Steam, Prefer IGDB, Custom per field. Best quality takes covers, banners, logos and screenshots from Steam first, descriptions, dates and genres from IGDB first, developers and publishers from Steam first.
+- Per game: ••• → Information sources… shows each source's answer side by side. A pick pins that field to that source and replaces a hand edit. Reset to automatic drops the pin and the lock. Fields show where they came from.
+- Genres go through a small URAR vocabulary (GenreVocabulary, about 50 terms). Names not on the list are dropped.
+- One source failing (blocked, offline) does not stop the others when several are on. With one source on, its error is shown.
+- Database: until real EF migrations exist, UrarDatabase.UpgradeSchemaAsync adds the new columns and table. Real migrations are generated on the Windows machine (`dotnet ef migrations add`), because the sandbox has no .NET SDK.
+- Not yet: preview before applying a bulk fetch, undo last bulk fetch, background fetch with progress and Cancel, a second source's agreement for low-trust genres, automatic fallback to the next source.

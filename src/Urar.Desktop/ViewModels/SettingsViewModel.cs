@@ -206,6 +206,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private bool _isFetching;
 
     [RelayCommand]
+    private async Task ShowSourcesAsync()
+    {
+        await _dialogs.ShowSourcesAsync();
+        var enabled = string.Join(", ", _catalog.Enabled.Select(p => p.Name));
+        MetadataIsError = false;
+        MetadataStatus = $"Asking: {enabled}.";
+    }
+
+    [RelayCommand]
     private void OpenTwitchConsole() => _shell.OpenUrl("https://dev.twitch.tv/console/apps");
 
     [RelayCommand(CanExecute = nameof(CanUseMetadata))]

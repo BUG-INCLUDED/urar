@@ -39,6 +39,12 @@ public class Game
     public string? MetadataExternalId { get; set; }
     public List<string> OverriddenFields { get; set; } = [];
 
+    /// <summary>"Field=sourceId": the user chose which source answers this field. Survives a refresh.</summary>
+    public List<string> FieldPins { get; set; } = [];
+
+    /// <summary>"Field=sourceId": which source each field's current value came from.</summary>
+    public List<string> FieldSources { get; set; } = [];
+
     public string? InstallPath { get; set; }
     public string? ExecutablePath { get; set; }
     public string? LaunchArguments { get; set; }
@@ -86,6 +92,35 @@ public class Game
 
     /// <summary>Forgets that the user edited these fields, so a provider may fill them again.</summary>
     public void ReleaseOverrides(params string[] fields) => OverriddenFields.RemoveAll(f => Array.IndexOf(fields, f) >= 0);
+
+    public string? PinnedSource(string field) => Lookup(FieldPins, field);
+
+    public string? SourceOf(string field) => Lookup(FieldSources, field);
+
+    /// <summary>Makes a field come from one source whenever that source has an answer. Null goes back to automatic.</summary>
+    public void PinField(string field, string? sourceId) => Store(FieldPins, field, sourceId);
+
+    public void SetFieldSources(IReadOnlyDictionary<string, string> sources)
+    {
+        FieldSources = [.. sources.Select(kv => $"{kv.Key}={kv.Value}")];
+    }
+
+    private static string? Lookup(List<string> list, string field)
+    {
+        var prefix = field + "=";
+        var hit = list.FirstOrDefault(e => e.StartsWith(prefix, StringComparison.Ordinal));
+        return hit?[prefix.Length..];
+    }
+
+    private static void Store(List<string> list, string field, string? value)
+    {
+        var prefix = field + "=";
+        list.RemoveAll(e => e.StartsWith(prefix, StringComparison.Ordinal));
+        if (!string.IsNullOrEmpty(value))
+        {
+            list.Add(prefix + value);
+        }
+    }
 
     /// <summary>Fills fields from a provider. Fields the user overrode are left alone.</summary>
     public void ApplyMetadata(GameMetadata m)

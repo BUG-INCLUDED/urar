@@ -7,6 +7,7 @@ public enum GameAction
     Edit,
     FetchInfo,
     MatchGame,
+    ShowInformation,
     ToggleFavorite,
     StatusPlaying,
     StatusCompleted,

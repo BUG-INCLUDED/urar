@@ -33,6 +33,8 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IGameLauncher, GameLauncher>();
         services.AddSingleton<IMetadataCredentialStore>(new MetadataCredentialStore(MetadataCredentialStore.DefaultPath));
         services.AddSingleton<IMetadataSettings, MetadataSettings>();
+        services.AddSingleton<IMetadataPreferences>(new MetadataPreferencesStore(MetadataPreferencesStore.DefaultPath));
+        services.AddSingleton<IMetadataSnapshotStore, MetadataSnapshotStore>();
         services.AddSingleton(sp =>
         {
             var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
@@ -43,9 +45,9 @@ public partial class App : Avalonia.Application
                     new GogMetadataProvider(http),
                     new IgdbMetadataProvider(http, sp.GetRequiredService<IMetadataCredentialStore>()),
                 ],
-                sp.GetRequiredService<IMetadataSettings>());
+                sp.GetRequiredService<IMetadataSettings>(),
+                sp.GetRequiredService<IMetadataPreferences>());
         });
-        services.AddSingleton<IMetadataProvider, ActiveMetadataProvider>();
         services.AddSingleton<MetadataService>();
         services.AddSingleton<IImagePicker, ImagePicker>();
         services.AddSingleton<IExecutablePicker, ExecutablePicker>();

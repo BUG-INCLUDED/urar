@@ -10,6 +10,7 @@ public class UrarDbContext(DbContextOptions<UrarDbContext> options) : DbContext(
     public DbSet<Game> Games => Set<Game>();
     public DbSet<PlaySession> PlaySessions => Set<PlaySession>();
     public DbSet<ScanLocation> ScanLocations => Set<ScanLocation>();
+    public DbSet<MetadataSnapshot> MetadataSnapshots => Set<MetadataSnapshot>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -32,6 +33,16 @@ public class UrarDbContext(DbContextOptions<UrarDbContext> options) : DbContext(
             e.HasKey(s => s.Id);
             e.Ignore(s => s.Duration);
             e.HasIndex(s => s.GameId);
+            e.HasOne<Game>().WithMany().HasForeignKey(s => s.GameId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<MetadataSnapshot>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.Property(s => s.SourceId).IsRequired();
+            e.Property(s => s.ExternalId).IsRequired();
+            e.Property(s => s.Json).IsRequired();
+            e.HasIndex(s => new { s.GameId, s.SourceId }).IsUnique();
             e.HasOne<Game>().WithMany().HasForeignKey(s => s.GameId).OnDelete(DeleteBehavior.Cascade);
         });
 

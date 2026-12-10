@@ -8,8 +8,44 @@ public interface IMetadataSettings
 }
 
 /// <summary>Every metadata source URAR knows, and which one is the default.</summary>
-public sealed class MetadataProviderCatalog(IReadOnlyList<IMetadataProvider> providers, IMetadataSettings settings)
+public sealed class MetadataProviderCatalog(
+    IReadOnlyList<IMetadataProvider> providers,
+    IMetadataSettings settings,
+    IMetadataPreferences? preferences = null)
 {
+    private readonly IMetadataPreferences _preferences = preferences ?? new InMemoryMetadataPreferences();
+
+    public MetadataPreferences Preferences => _preferences.Current;
+
+    public void SavePreferences(MetadataPreferences value) => _preferences.Save(value);
+
+    /// <summary>
+    /// The sources that are asked: the ones the user switched on (that are ready to use), or with no choice yet,
+    /// just the default source. Never empty.
+    /// </summary>
+    public IReadOnlyList<IMetadataProvider> Enabled
+    {
+        get
+        {
+            var chosen = _preferences.Current.EnabledSources;
+            if (chosen is not null)
+            {
+                var picked = providers.Where(p => chosen.Contains(p.Id) && (!p.NeedsKey || p.IsConfigured)).ToList();
+                if (picked.Count > 0)
+                {
+                    return picked;
+                }
+            }
+
+            return [Default];
+        }
+    }
+
+    public bool IsEnabled(string id) => Enabled.Any(p => p.Id == id);
+
+    /// <summary>The source used to search by name when the user matches a game by hand.</summary>
+    public IMetadataProvider Primary => Enabled.FirstOrDefault(p => p.Id == Default.Id) ?? Enabled[0];
+
     public IReadOnlyList<IMetadataProvider> All => providers;
 
     /// <summary>
@@ -23,23 +59,4 @@ public sealed class MetadataProviderCatalog(IReadOnlyList<IMetadataProvider> pro
         ?? providers[0];
 
     public IMetadataProvider? Find(string id) => providers.FirstOrDefault(p => p.Id == id);
-}
-
-/// <summary>Sends every request to whichever source is the default right now, so a change in Settings applies at once.</summary>
-public sealed class ActiveMetadataProvider(MetadataProviderCatalog catalog) : IMetadataProvider
-{
-    private IMetadataProvider Current => catalog.Default;
-
-    public string Name => Current.Name;
-    public string Id => Current.Id;
-    public bool NeedsKey => Current.NeedsKey;
-    public bool IsConfigured => Current.IsConfigured;
-
-    public Task<string?> CheckConnectionAsync(CancellationToken ct = default) => Current.CheckConnectionAsync(ct);
-
-    public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct = default) =>
-        Current.SearchAsync(query, ct);
-
-    public Task<Urar.Domain.Games.GameMetadata?> GetAsync(string externalId, CancellationToken ct = default) =>
-        Current.GetAsync(externalId, ct);
 }

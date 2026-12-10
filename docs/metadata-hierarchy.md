@@ -49,3 +49,15 @@ Installers, uninstallers, redistributables and crash handlers are never candidat
 - Matching treats a roman numeral after the first word as a number ("Diablo IV" equals "Diablo 4"), and retries once with folder leftovers removed ("(GOG)", "[x64]", "v1.2.3", "Build 4411").
 - Up to five screenshots per game are downloaded and kept as `screenshot-fetched-<n>-*`, unless the user chose their own. Keyless screenshot sources (Steam Store, GOG) come with the keyless sources step.
 
+
+## Merge order (Best quality preset)
+
+| Detail | Order |
+| --- | --- |
+| Title, description, release date, series, franchise | IGDB, Steam, GOG |
+| Developer, publisher | Steam, IGDB, GOG |
+| Genres | IGDB, GOG, Steam |
+| Cover, screenshots | Steam, GOG, IGDB |
+| Banner, logo | Steam, IGDB, GOG |
+
+A source with no value for a detail is skipped. A per-game pick comes first, then the preset or custom choice, then this order.

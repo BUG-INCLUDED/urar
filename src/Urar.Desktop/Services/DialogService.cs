@@ -7,8 +7,26 @@ using Urar.Application.Metadata;
 
 namespace Urar.Desktop.Services;
 
-public sealed class DialogService : IDialogService
+public sealed class DialogService(MetadataProviderCatalog catalog, MetadataService metadata) : IDialogService
 {
+    public async Task ShowSourcesAsync()
+    {
+        var owner = (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        if (owner is not null)
+        {
+            await new SourcesWindow(catalog).ShowDialog<bool>(owner);
+        }
+    }
+
+    public async Task ShowInformationAsync(Guid gameId)
+    {
+        var owner = (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        if (owner is not null)
+        {
+            await new InformationWindow(metadata, gameId).ShowDialog(owner);
+        }
+    }
+
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText)
     {
         var owner = (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
