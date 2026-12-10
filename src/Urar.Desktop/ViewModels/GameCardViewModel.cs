@@ -26,6 +26,9 @@ public sealed partial class GameCardViewModel : ObservableObject
         LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
         StatusText = Formatting.Status(game.Status);
         PlayedText = Formatting.Playtime(game.TotalPlaytime);
+        ReleaseText = game.ReleaseDate?.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        GenresText = string.Join(", ", game.Genres);
+        LaunchesText = game.LaunchCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
         SelectCommand = new RelayCommand(() => onSelect(this));
         ToggleFavoriteCommand = new RelayCommand(() => onToggleFavorite(this));
     }
@@ -49,6 +52,26 @@ public sealed partial class GameCardViewModel : ObservableObject
     public string LastPlayedText { get; }
     public string StatusText { get; }
     public string PlayedText { get; }
+    public string ReleaseText { get; }
+    public string GenresText { get; }
+    public string LaunchesText { get; }
+
+    /// <summary>Which of the optional list columns fit. Set by the library as the window changes size.</summary>
+    [ObservableProperty]
+    private bool _showRelease;
+
+    [ObservableProperty]
+    private bool _showGenres;
+
+    [ObservableProperty]
+    private bool _showLaunches;
+
+    public void SetColumns(bool release, bool genres, bool launches)
+    {
+        ShowRelease = release;
+        ShowGenres = genres;
+        ShowLaunches = launches;
+    }
     public IRelayCommand SelectCommand { get; }
     public IRelayCommand ToggleFavoriteCommand { get; }
 

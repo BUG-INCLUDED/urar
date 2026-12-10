@@ -53,62 +53,6 @@ public sealed partial class GameDetailsViewModel
         }
 
         ShotItems = shots;
-        Facts = BuildFacts(game);
-    }
-
-    private static List<DetailFact> BuildFacts(Game game)
-    {
-        var facts = new List<DetailFact>();
-        void Add(string label, string? value)
-        {
-            if (!string.IsNullOrWhiteSpace(value))
-            {
-                facts.Add(new DetailFact(label, value));
-            }
-        }
-
-        Add("Publisher", game.Publisher);
-        Add("Series", game.Series);
-        Add("Franchise", game.Franchise);
-        Add("Tags", game.Tags.Count > 0 ? string.Join(", ", game.Tags) : null);
-        Add("Store", game.SourceStore switch
-        {
-            SourceStore.Steam => "Steam",
-            SourceStore.Epic => "Epic Games",
-            SourceStore.Gog => "GOG",
-            SourceStore.Folder => "Found in a games folder",
-            _ => "Added by hand",
-        });
-        Add("Install folder", game.InstallPath is { } path ? (game.IsMissing ? $"{path} (not found)" : path) : "Not installed");
-        Add("Program", game.ExecutablePath is { } exe ? Path.GetFileName(exe) : null);
-        Add("Added to URAR", game.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture));
-        Add("Information from", InfoSources(game));
-        Add("Edited by you", game.OverriddenFields.Count > 0 ? string.Join(", ", game.OverriddenFields) : null);
-        return facts;
-    }
-
-    private static string InfoSources(Game game)
-    {
-        var ids = game.FieldSources
-            .Select(e => e.Split('=', 2))
-            .Where(p => p.Length == 2)
-            .Select(p => p[1])
-            .Distinct()
-            .Select(id => id switch { "steam" => "Steam", "gog" => "GOG", "igdb" => "IGDB", _ => id })
-            .ToList();
-        if (ids.Count > 0)
-        {
-            return string.Join(", ", ids);
-        }
-
-        return game.MetadataSource switch
-        {
-            MetadataSourceKind.Igdb => "IGDB",
-            MetadataSourceKind.SteamStore => "Steam",
-            MetadataSourceKind.Gog => "GOG",
-            MetadataSourceKind.Manual => "You, by hand",
-            _ => "No information yet",
-        };
     }
 
     public Guid Id => _game.Id;
@@ -130,7 +74,6 @@ public sealed partial class GameDetailsViewModel
     public bool HasLogo => LogoImage is not null;
     public bool ShowHeroTitle => LogoImage is null && HeroImage is null;
     public IReadOnlyList<ShotItem> ShotItems { get; }
-    public IReadOnlyList<DetailFact> Facts { get; }
     public bool HasShots => ShotItems.Count > 0;
 
     public Task RunAsync(GameAction action) => _run(action);
@@ -140,7 +83,5 @@ public sealed partial class GameDetailsViewModel
     [RelayCommand] private Task ToggleFavorite() => _run(GameAction.ToggleFavorite);
     [RelayCommand] private Task ChooseExecutable() => _run(GameAction.ChooseExecutable);
 }
-
-public sealed record DetailFact(string Label, string Value);
 
 public sealed record ShotItem(Bitmap Image, Stretch Fit, ICommand OpenCommand);

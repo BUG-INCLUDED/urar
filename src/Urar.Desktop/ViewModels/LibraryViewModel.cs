@@ -220,8 +220,38 @@ public sealed partial class LibraryViewModel : ViewModelBase
         Relayout();
     }
 
+    /// <summary>Optional list columns, shown as the window gets wide enough: release date, then launches, then genres.</summary>
+    [ObservableProperty]
+    private bool _showRelease;
+
+    [ObservableProperty]
+    private bool _showGenres;
+
+    [ObservableProperty]
+    private bool _showLaunches;
+
+    private void UpdateListColumns()
+    {
+        var release = _availableWidth >= 820;
+        var launches = _availableWidth >= 915;
+        var genres = _availableWidth >= 1100;
+        if (release == ShowRelease && launches == ShowLaunches && genres == ShowGenres)
+        {
+            return;
+        }
+
+        ShowRelease = release;
+        ShowLaunches = launches;
+        ShowGenres = genres;
+        foreach (var card in Games)
+        {
+            card.SetColumns(release, genres, launches);
+        }
+    }
+
     private void Relayout()
     {
+        UpdateListColumns();
         const double gap = 14;
         const double scrollbar = 18;
         var usable = _availableWidth - scrollbar;
@@ -693,6 +723,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                     IsRunning = _running.Contains(g.Id),
                 };
                 card.SetSize(_effectiveWidth > 0 ? _effectiveWidth : CardWidth);
+                card.SetColumns(ShowRelease, ShowGenres, ShowLaunches);
                 Games.Add(card);
             }
 
