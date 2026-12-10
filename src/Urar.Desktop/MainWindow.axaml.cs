@@ -47,6 +47,27 @@ public partial class MainWindow : Window
         var library = vm.Library;
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
 
+        if (library.Viewer.IsOpen)
+        {
+            switch (e.Key)
+            {
+                case Key.Escape:
+                    library.Viewer.CloseCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                case Key.Left:
+                    library.Viewer.PreviousCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+                case Key.Right:
+                    library.Viewer.NextCommand.Execute(null);
+                    e.Handled = true;
+                    break;
+            }
+
+            return;
+        }
+
         if (ctrl && e.Key == Key.F)
         {
             vm.ShowLibraryCommand.Execute(null);

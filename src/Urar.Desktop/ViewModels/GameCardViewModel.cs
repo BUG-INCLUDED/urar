@@ -16,9 +16,11 @@ public sealed partial class GameCardViewModel : ObservableObject
         IsMissing = game.IsMissing;
         IsHidden = game.IsHidden;
         HasPlaytime = game.TotalPlaytime > TimeSpan.Zero;
-        PlaytimeText = HasPlaytime ? $"{(int)game.TotalPlaytime.TotalHours} h" : "Never played";
+        PlaytimeText = HasPlaytime ? Formatting.Playtime(game.TotalPlaytime) : "Never played";
         CoverBrush = PlaceholderArt.Brush(game.Name);
         CoverImage = ImageLoader.Load(game.CoverPath, 264);
+        CoverStretch = ImageLoader.FitFor(CoverImage, ImageLoader.CoverRatio);
+        FrameBrush = CoverImage is null ? CoverBrush : new SolidColorBrush(Color.Parse("#1A1A1C"));
         IsFavorite = game.IsFavorite;
         DeveloperText = string.IsNullOrWhiteSpace(game.Developer) ? string.Empty : game.Developer;
         LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
@@ -38,6 +40,10 @@ public sealed partial class GameCardViewModel : ObservableObject
     public IBrush CoverBrush { get; }
     public Bitmap? CoverImage { get; }
     public bool HasCover => CoverImage is not null;
+    public Stretch CoverStretch { get; }
+
+    /// <summary>Behind a cover that does not fill its frame: plain dark, not the placeholder gradient.</summary>
+    public IBrush FrameBrush { get; }
     public bool IsFavorite { get; }
     public string DeveloperText { get; }
     public string LastPlayedText { get; }

@@ -115,6 +115,15 @@
       <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
     </Style>
 
+    <Style Selector="Border.shot">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.card:pointerover Border.shot">
+      <Setter Property="BorderBrush" Value="{DynamicResource Text2Brush}" />
+    </Style>
+
     <Style Selector="Border.rowbg">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="CornerRadius" Value="10" />

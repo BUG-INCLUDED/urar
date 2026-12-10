@@ -169,8 +169,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
     public bool IsEditing => Editor is not null;
 
+    /// <summary>The full-window screenshot viewer, opened by clicking a screenshot in the details.</summary>
+    public ScreenshotViewerViewModel Viewer { get; } = new();
+
     private GameDetailsViewModel CreateDetails(Game game) =>
-        new(game, action => RunGameActionAsync(game.Id, action));
+        new(game, action => RunGameActionAsync(game.Id, action), Viewer.Open);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNotice))]

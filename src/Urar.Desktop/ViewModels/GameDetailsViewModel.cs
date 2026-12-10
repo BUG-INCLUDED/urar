@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
@@ -12,7 +13,7 @@ public sealed partial class GameDetailsViewModel
     private readonly Game _game;
     private readonly Func<GameAction, Task> _run;
 
-    public GameDetailsViewModel(Game game, Func<GameAction, Task> run)
+    public GameDetailsViewModel(Game game, Func<GameAction, Task> run, Action<IReadOnlyList<string>, int>? openViewer = null)
     {
         _game = game;
         _run = run;
@@ -32,12 +33,26 @@ public sealed partial class GameDetailsViewModel
         HeroBrush = PlaceholderArt.Brush(game.Name, wide: true);
         HeroImage = ImageLoader.Load(game.HeroPath, 1400);
         LogoImage = ImageLoader.Load(game.LogoPath, 600);
-        ShotItems =
-        [
-            .. Enumerable.Range(0, 3).Select(i => new ShotItem(
-                PlaceholderArt.Brush(game.Name + (i + 1), wide: true),
-                i < game.ScreenshotPaths.Count ? ImageLoader.Load(game.ScreenshotPaths[i], 640) : null)),
-        ];
+
+        // Only screenshots that exist are shown, each in the same 16:9 frame, and a click opens it large.
+        var paths = game.ScreenshotPaths.Where(File.Exists).ToList();
+        var shots = new List<ShotItem>();
+        for (var i = 0; i < paths.Count; i++)
+        {
+            var image = ImageLoader.Load(paths[i], 640);
+            if (image is null)
+            {
+                continue;
+            }
+
+            var index = i;
+            shots.Add(new ShotItem(
+                image,
+                ImageLoader.FitFor(image, ImageLoader.ScreenshotRatio),
+                new RelayCommand(() => openViewer?.Invoke(paths, index))));
+        }
+
+        ShotItems = shots;
     }
 
     public Guid Id => _game.Id;
@@ -59,6 +74,7 @@ public sealed partial class GameDetailsViewModel
     public bool HasLogo => LogoImage is not null;
     public bool ShowHeroTitle => LogoImage is null && HeroImage is null;
     public IReadOnlyList<ShotItem> ShotItems { get; }
+    public bool HasShots => ShotItems.Count > 0;
 
     public Task RunAsync(GameAction action) => _run(action);
 
@@ -68,4 +84,4 @@ public sealed partial class GameDetailsViewModel
     [RelayCommand] private Task ChooseExecutable() => _run(GameAction.ChooseExecutable);
 }
 
-public sealed record ShotItem(IBrush Brush, Bitmap? Image);
+public sealed record ShotItem(Bitmap Image, Stretch Fit, ICommand OpenCommand);

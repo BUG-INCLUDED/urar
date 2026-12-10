@@ -46,7 +46,7 @@ A running record of what was decided and why. Newer decisions replace older ones
 
 1. Chunk 4 (done, untested): IGDB provider, fetching, Match dialog.
 2. Store import (Steam, Epic, GOG) from local files, as discovery only, with duplicate merging. Done, untested.
-3. Keyless catalog sources with name matching. Steam Store is done (untested); GOG is next.
+3. Keyless catalog sources with name matching. Steam Store and GOG are done (untested).
 4. Wikidata for cross-links and specific genres.
 5. The merge engine: per-field priority, genre vocabulary, provenance, cache. Likely alongside real EF migrations.
 6. Grid density slider and a virtualised grid and list.
@@ -70,4 +70,15 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Steam Store (keyless) gives description, developer, publisher, release date, official genres, cover, hero, logo and up to five screenshots. Its genres are coarse; specific genres come later from Wikidata and the genre vocabulary.
 - Only one source is used per lookup for now. Filling gaps from several sources and per-field priority belong to the merge engine.
 - Games not recognised after "Fetch for games without information" open a review popup with one page per game (search, pick a match, or skip). It can also be opened any time from Settings → Review unrecognised games.
+
+## Sources considered for "keyless and reliable"
+
+- Steam Store and GOG qualify: no key, no account, real artwork and text. GOG has no official public API, so its reader accepts several spellings of each field and leaves missing ones empty; the first run on a real machine is the real test.
+- Wikidata and Wikipedia are keyless and dependable but give facts and a summary, not artwork or screenshots. They belong inside the merge engine as extra facts (specific genres, cross-catalog IDs), not as a default source.
+- Epic and the Microsoft Store have no official public API, itch.io and RAWG need a key, and IGDB needs a key: none of these are default candidates.
+
+## Pictures
+
+- Covers are shown in one 2:3 frame and screenshots in one 16:9 frame everywhere. A picture close to the frame's shape fills it; a picture of a very different shape (a wide Steam header used as a cover) is shown whole instead of being cut up.
+- Screenshots in the details panel are thumbnails; a click opens a full-window viewer with arrows, Left and Right keys, Esc or a click to close.
 

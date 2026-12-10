@@ -9,6 +9,7 @@ using Urar.Data;
 using Urar.Data.Igdb;
 using Urar.Data.Stores;
 using Urar.Data.Steam;
+using Urar.Data.Gog;
 using Urar.Desktop.Services;
 using Urar.Desktop.ViewModels;
 
@@ -39,6 +40,7 @@ public partial class App : Avalonia.Application
             return new MetadataProviderCatalog(
                 [
                     new SteamStoreMetadataProvider(http),
+                    new GogMetadataProvider(http),
                     new IgdbMetadataProvider(http, sp.GetRequiredService<IMetadataCredentialStore>()),
                 ],
                 sp.GetRequiredService<IMetadataSettings>());

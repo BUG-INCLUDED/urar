@@ -42,6 +42,15 @@ public partial class LibraryView : UserControl
         }
     }
 
+    private void OnViewerBackdropPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
+    {
+        // Clicks on the arrows and the close button are theirs; only the dark area and the picture itself close it.
+        if ((e.Source == sender || e.Source is Image) && DataContext is LibraryViewModel vm)
+        {
+            vm.Viewer.CloseCommand.Execute(null);
+        }
+    }
+
     private void CloseQuickView()
     {
         if (DataContext is LibraryViewModel vm)

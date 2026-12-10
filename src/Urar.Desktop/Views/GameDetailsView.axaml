@@ -85,17 +85,24 @@
 
           <StackPanel Spacing="10">
             <TextBlock Text="Screenshots" FontSize="18" FontWeight="SemiBold" />
-            <Grid ColumnDefinitions="*,*,*" Height="110">
-              <Border Grid.Column="0" Margin="0,0,5,0" CornerRadius="8" ClipToBounds="True" Background="{Binding ShotItems[0].Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
-                <Image Source="{Binding ShotItems[0].Image}" Stretch="UniformToFill" />
-              </Border>
-              <Border Grid.Column="1" Margin="5,0" CornerRadius="8" ClipToBounds="True" Background="{Binding ShotItems[1].Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
-                <Image Source="{Binding ShotItems[1].Image}" Stretch="UniformToFill" />
-              </Border>
-              <Border Grid.Column="2" Margin="5,0,0,0" CornerRadius="8" ClipToBounds="True" Background="{Binding ShotItems[2].Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
-                <Image Source="{Binding ShotItems[2].Image}" Stretch="UniformToFill" />
-              </Border>
-            </Grid>
+            <TextBlock Text="No screenshots yet. Use ••• → Fetch information to get some." IsVisible="{Binding !HasShots}"
+                       Foreground="{DynamicResource Text3Brush}" />
+            <ItemsControl ItemsSource="{Binding ShotItems}" IsVisible="{Binding HasShots}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ShotItem">
+                  <Button Classes="card" Command="{Binding OpenCommand}" Margin="0,0,12,12" ToolTip.Tip="View larger">
+                    <Border Classes="shot" Width="224" Height="126" CornerRadius="8" ClipToBounds="True">
+                      <Image Source="{Binding Image}" Stretch="{Binding Fit}" />
+                    </Border>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
         </StackPanel>
 

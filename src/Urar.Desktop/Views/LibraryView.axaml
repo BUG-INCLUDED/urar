@@ -70,9 +70,9 @@
                     <StackPanel Spacing="8">
                       <Border Classes="cover" Classes.selected="{Binding IsSelected}"
                               Width="132" Height="198" CornerRadius="8" ClipToBounds="True"
-                              Background="{Binding CoverBrush}">
+                              Background="{Binding FrameBrush}">
                         <Grid>
-                          <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
+                          <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
                           <TextBlock Text="{Binding CoverTitle}" IsVisible="{Binding !HasCover}" VerticalAlignment="Bottom" Margin="10"
                                      FontSize="14" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
                           <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Spacing="4">
@@ -120,8 +120,8 @@
                     <Border Classes="rowbg" Classes.selected="{Binding IsSelected}" Padding="12,8">
                       <Grid ColumnDefinitions="44,*,90,130,110,36" ColumnSpacing="12">
                         <Border Grid.Column="0" Width="44" Height="62" CornerRadius="6" ClipToBounds="True"
-                                Background="{Binding CoverBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
-                          <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
+                                Background="{Binding FrameBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                          <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
                         </Border>
 
                         <Grid Grid.Column="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center" RowDefinitions="Auto,Auto">
@@ -267,5 +267,21 @@
       </Panel>
     </Border>
   </Panel>
+
+  <Grid IsVisible="{Binding Viewer.IsOpen}" Background="#F2000000" PointerPressed="OnViewerBackdropPressed">
+    <Image Source="{Binding Viewer.CurrentImage}" Stretch="Uniform" Margin="84,64" />
+    <Button Classes="iconbtn" Command="{Binding Viewer.PreviousCommand}" IsVisible="{Binding Viewer.HasMany}"
+            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,0,0" ToolTip.Tip="Previous (←)">
+      <Path Data="M15,4 L7,12 L15,20" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" Width="18" Height="18" Stretch="Uniform" />
+    </Button>
+    <Button Classes="iconbtn" Command="{Binding Viewer.NextCommand}" IsVisible="{Binding Viewer.HasMany}"
+            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0" ToolTip.Tip="Next (→)">
+      <Path Data="M9,4 L17,12 L9,20" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" Width="18" Height="18" Stretch="Uniform" />
+    </Button>
+    <Button Classes="iconbtn" Content="✕" Command="{Binding Viewer.CloseCommand}"
+            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,20,20,0" ToolTip.Tip="Close (Esc)" />
+    <TextBlock Text="{Binding Viewer.CounterText}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24"
+               Foreground="{DynamicResource Text2Brush}" />
+  </Grid>
   </Panel>
 </UserControl>
