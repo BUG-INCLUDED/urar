@@ -52,10 +52,21 @@
               BorderThickness="1" CornerRadius="12" Padding="18">
         <StackPanel Spacing="12">
           <StackPanel>
-            <TextBlock Text="Game information (IGDB)" FontSize="16" FontWeight="SemiBold" />
-            <TextBlock Text="Covers, descriptions, genres and release dates. Needs your own free Twitch developer key. It is stored only on this computer."
+            <TextBlock Text="Game information" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="Covers, logos, screenshots, descriptions and release dates. Steam Store needs nothing. IGDB is richer but needs your own free Twitch developer key, which is stored only on this computer."
                        TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
           </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="Default source" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+            <ComboBox ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}" MinWidth="320">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SourceOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <TextBlock Text="IGDB key (optional)" FontSize="12" Foreground="{DynamicResource Text3Brush}" Margin="0,6,0,0" />
           <TextBox Text="{Binding ClientId}" PlaceholderText="Client ID" />
           <TextBox Text="{Binding ClientSecret}" PlaceholderText="Client secret" PasswordChar="●" />
           <StackPanel Orientation="Horizontal" Spacing="8">

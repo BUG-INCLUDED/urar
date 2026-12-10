@@ -8,6 +8,7 @@ using Urar.Application.Metadata;
 using Urar.Data;
 using Urar.Data.Igdb;
 using Urar.Data.Stores;
+using Urar.Data.Steam;
 using Urar.Desktop.Services;
 using Urar.Desktop.ViewModels;
 
@@ -30,8 +31,19 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IArtworkStore>(new ArtworkStore(ArtworkStore.DefaultDirectory));
         services.AddSingleton<IGameLauncher, GameLauncher>();
         services.AddSingleton<IMetadataCredentialStore>(new MetadataCredentialStore(MetadataCredentialStore.DefaultPath));
-        services.AddSingleton<IMetadataProvider>(sp => new IgdbMetadataProvider(
-            new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, sp.GetRequiredService<IMetadataCredentialStore>()));
+        services.AddSingleton<IMetadataSettings, MetadataSettings>();
+        services.AddSingleton(sp =>
+        {
+            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("URAR (game library; open source)");
+            return new MetadataProviderCatalog(
+                [
+                    new SteamStoreMetadataProvider(http),
+                    new IgdbMetadataProvider(http, sp.GetRequiredService<IMetadataCredentialStore>()),
+                ],
+                sp.GetRequiredService<IMetadataSettings>());
+        });
+        services.AddSingleton<IMetadataProvider, ActiveMetadataProvider>();
         services.AddSingleton<MetadataService>();
         services.AddSingleton<IImagePicker, ImagePicker>();
         services.AddSingleton<IExecutablePicker, ExecutablePicker>();

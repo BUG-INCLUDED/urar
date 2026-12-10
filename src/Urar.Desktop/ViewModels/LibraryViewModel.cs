@@ -309,7 +309,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         if (!_metadata.IsConfigured)
         {
-            Say("Add your IGDB key in Settings to fetch game information.", error: true);
+            Say("The selected game information source needs a key. Open Settings → Game information to add it or pick another source.", error: true);
             return;
         }
 
@@ -337,7 +337,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         if (!_metadata.IsConfigured)
         {
-            Say("Add your IGDB key in Settings to fetch game information.", error: true);
+            Say("The selected game information source needs a key. Open Settings → Game information to add it or pick another source.", error: true);
             return;
         }
 

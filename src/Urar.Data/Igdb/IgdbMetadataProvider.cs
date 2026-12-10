@@ -23,6 +23,8 @@ public sealed class IgdbMetadataProvider(HttpClient http, IMetadataCredentialSto
     private DateTime _lastRequest;
 
     public string Name => "IGDB";
+    public string Id => "igdb";
+    public bool NeedsKey => true;
 
     public bool IsConfigured => credentials.Load() is not null;
 

@@ -16,17 +16,21 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly LibraryViewModel _library;
     private readonly IDialogService _dialogs;
     private readonly IMetadataCredentialStore _credentials;
-    private readonly IMetadataProvider _provider;
+    private readonly MetadataProviderCatalog _catalog;
+    private readonly IMetadataSettings _metadataSettings;
     private readonly MetadataService _metadata;
     private readonly IShell _shell;
     private readonly IStoreImporter _stores;
 
     public SettingsViewModel(IScanLocationRepository locations, ILibraryScanner scanner, IFolderPicker picker, LibraryViewModel library, IDialogService dialogs,
-        IMetadataCredentialStore credentials, IMetadataProvider provider, MetadataService metadata, IShell shell, IStoreImporter stores)
+        IMetadataCredentialStore credentials, MetadataProviderCatalog catalog, IMetadataSettings metadataSettings, MetadataService metadata, IShell shell, IStoreImporter stores)
     {
         _stores = stores;
         _credentials = credentials;
-        _provider = provider;
+        _catalog = catalog;
+        _metadataSettings = metadataSettings;
+        SourceOptions = [new SourceOption(null, "Automatic (recommended)"), .. catalog.All.Select(p => new SourceOption(p.Id, $"{p.Name}{(p.NeedsKey ? " (needs your key)" : " (no key needed)")}"))];
+        _selectedSource = SourceOptions.FirstOrDefault(o => o.Id == metadataSettings.DefaultProviderId) ?? SourceOptions[0];
         _metadata = metadata;
         _shell = shell;
         if (credentials.Load() is { } saved)
@@ -168,6 +172,21 @@ public sealed partial class SettingsViewModel : ViewModelBase
         StatusText = "Sample games removed.";
     }
 
+    public IReadOnlyList<SourceOption> SourceOptions { get; }
+
+    [ObservableProperty]
+    private SourceOption _selectedSource;
+
+    partial void OnSelectedSourceChanged(SourceOption value)
+    {
+        _metadataSettings.DefaultProviderId = value.Id;
+        var active = _catalog.Default;
+        MetadataIsError = active.NeedsKey && !active.IsConfigured;
+        MetadataStatus = MetadataIsError
+            ? $"{active.Name} needs your key. Add it below, or pick a source that needs none."
+            : $"Game information now comes from {active.Name}.";
+    }
+
     [ObservableProperty]
     private string _clientId = string.Empty;
 
@@ -207,7 +226,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         MetadataStatus = "Checking the key…";
         try
         {
-            var problem = await _provider.CheckConnectionAsync();
+            var problem = await (_catalog.All.FirstOrDefault(p => p.NeedsKey) ?? _catalog.Default).CheckConnectionAsync();
             MetadataIsError = problem is not null;
             MetadataStatus = problem ?? "Connected to IGDB.";
         }
@@ -223,7 +242,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (!_metadata.IsConfigured)
         {
             MetadataIsError = true;
-            MetadataStatus = "Add and save your IGDB key first.";
+            MetadataStatus = $"{_catalog.Default.Name} needs your key. Add and save it first, or choose a source that needs none.";
             return;
         }
 
@@ -264,7 +283,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (!_metadata.IsConfigured)
         {
             MetadataIsError = true;
-            MetadataStatus = "Add and save your IGDB key first.";
+            MetadataStatus = $"{_catalog.Default.Name} needs your key. Add and save it first, or choose a source that needs none.";
             return;
         }
 
@@ -323,3 +342,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
         StatusText = "Folder removed. Games already found stay in your library.";
     }
 }
+
+/// <summary>One choice in the "default source" list. A null id means automatic.</summary>
+public sealed record SourceOption(string? Id, string Label);

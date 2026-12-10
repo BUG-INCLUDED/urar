@@ -15,6 +15,9 @@ public sealed record GameMetadata
     public string? Franchise { get; init; }
     public string? CoverUrl { get; init; }
     public string? HeroUrl { get; init; }
+
+    /// <summary>Tried when the cover cannot be downloaded (older Steam games have no tall cover).</summary>
+    public string? CoverFallbackUrl { get; init; }
     public string? LogoUrl { get; init; }
     public IReadOnlyList<string>? ScreenshotUrls { get; init; }
 }

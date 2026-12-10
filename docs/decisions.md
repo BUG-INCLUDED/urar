@@ -46,7 +46,7 @@ A running record of what was decided and why. Newer decisions replace older ones
 
 1. Chunk 4 (done, untested): IGDB provider, fetching, Match dialog.
 2. Store import (Steam, Epic, GOG) from local files, as discovery only, with duplicate merging. Done, untested.
-3. Keyless catalog sources (Steam Store, GOG) with name matching.
+3. Keyless catalog sources with name matching. Steam Store is done (untested); GOG is next.
 4. Wikidata for cross-links and specific genres.
 5. The merge engine: per-field priority, genre vocabulary, provenance, cache. Likely alongside real EF migrations.
 6. Grid density slider and a virtualised grid and list.
@@ -62,3 +62,12 @@ A running record of what was decided and why. Newer decisions replace older ones
 - A removed game stays removed; a game the store no longer lists is marked missing by the folder check, never deleted.
 - Launching keeps using the game's program. A Steam game with no program found is handed to Steam (`steam://rungameid/...`); playtime is not tracked for those.
 - Settings: "Also find games installed through Steam, Epic Games and GOG" (on by default). Scan now and the startup scan run the store import first, then the folder scan. The welcome screen's "Find my games" does the same.
+
+## Metadata sources (done, untested)
+
+- Sources are interchangeable behind one interface. Settings has a "Default source": Automatic, Steam Store, or IGDB.
+- Automatic means IGDB when its key is set up (it is richer), otherwise a source that needs no key. A new user with no key therefore gets Steam Store with nothing to set up. An explicit choice always wins.
+- Steam Store (keyless) gives description, developer, publisher, release date, official genres, cover, hero, logo and up to five screenshots. Its genres are coarse; specific genres come later from Wikidata and the genre vocabulary.
+- Only one source is used per lookup for now. Filling gaps from several sources and per-field priority belong to the merge engine.
+- Games not recognised after "Fetch for games without information" open a review popup with one page per game (search, pick a match, or skip). It can also be opened any time from Settings → Review unrecognised games.
+

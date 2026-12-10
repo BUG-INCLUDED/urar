@@ -150,8 +150,9 @@ public class Game
     }
 
     /// <summary>Stores artwork a provider supplied. Kinds the user set by hand are not passed in.</summary>
-    public void ApplyFetchedArtwork(string? cover, string? hero)
+    public void ApplyFetchedArtwork(string? cover, string? hero, string? logo = null)
     {
+        if (!IsOverridden(Fields.Logo) && logo is not null) LogoPath = logo;
         if (!IsOverridden(Fields.Cover) && cover is not null) CoverPath = cover;
         if (!IsOverridden(Fields.Hero) && hero is not null) HeroPath = hero;
     }

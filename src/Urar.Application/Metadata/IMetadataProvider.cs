@@ -15,6 +15,12 @@ public interface IMetadataProvider
 {
     string Name { get; }
 
+    /// <summary>A short stable id, saved in settings.</summary>
+    string Id => Name.ToLowerInvariant().Replace(' ', '-');
+
+    /// <summary>True when the user must supply their own key before this source works.</summary>
+    bool NeedsKey => false;
+
     /// <summary>True once the user has entered the keys this source needs.</summary>
     bool IsConfigured { get; }
 

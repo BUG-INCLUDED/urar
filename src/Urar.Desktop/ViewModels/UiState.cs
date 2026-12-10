@@ -14,6 +14,7 @@ public sealed class UiState
     public LibraryFilter Collection { get; set; } = LibraryFilter.All;
     public bool ScanOnStartup { get; set; } = true;
     public bool ImportStores { get; set; } = true;
+    public string? DefaultMetadataSource { get; set; }
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
     public bool Maximized { get; set; }
@@ -60,5 +61,15 @@ public static class UiStateStore
         {
             // Not worth interrupting the user for.
         }
+    }
+}
+
+/// <summary>Keeps the chosen game-information source in the same small settings file as the rest of the interface choices.</summary>
+public sealed class MetadataSettings : Urar.Application.Metadata.IMetadataSettings
+{
+    public string? DefaultProviderId
+    {
+        get => UiStateStore.Load().DefaultMetadataSource;
+        set => UiStateStore.Update(s => s.DefaultMetadataSource = value);
     }
 }

@@ -73,9 +73,13 @@ public sealed partial class MetadataService(IMetadataProvider provider, IArtwork
 
         game.ApplyMetadata(meta);
 
-        var cover = game.IsOverridden(Game.Fields.Cover) ? null : await TryDownloadAsync(game, ArtworkKind.Cover, meta.CoverUrl, 0, ct);
+        var cover = game.IsOverridden(Game.Fields.Cover)
+            ? null
+            : await TryDownloadAsync(game, ArtworkKind.Cover, meta.CoverUrl, 0, ct)
+                ?? await TryDownloadAsync(game, ArtworkKind.Cover, meta.CoverFallbackUrl, 0, ct);
         var hero = game.IsOverridden(Game.Fields.Hero) ? null : await TryDownloadAsync(game, ArtworkKind.Hero, meta.HeroUrl, 0, ct);
-        game.ApplyFetchedArtwork(cover, hero);
+        var logo = game.IsOverridden(Game.Fields.Logo) ? null : await TryDownloadAsync(game, ArtworkKind.Logo, meta.LogoUrl, 0, ct);
+        game.ApplyFetchedArtwork(cover, hero, logo);
 
         if (!game.IsOverridden(Game.Fields.Screenshots) && meta.ScreenshotUrls is { Count: > 0 } urls)
         {
@@ -183,6 +187,7 @@ public sealed partial class MetadataService(IMetadataProvider provider, IArtwork
         if (meta.Franchise is not null) fields.Add(Game.Fields.Franchise);
         if (meta.CoverUrl is not null) fields.Add(Game.Fields.Cover);
         if (meta.HeroUrl is not null) fields.Add(Game.Fields.Hero);
+        if (meta.LogoUrl is not null) fields.Add(Game.Fields.Logo);
         if (meta.ScreenshotUrls is { Count: > 0 }) fields.Add(Game.Fields.Screenshots);
         game.ReleaseOverrides([.. fields]);
     }
