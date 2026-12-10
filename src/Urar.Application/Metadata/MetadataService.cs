@@ -70,9 +70,25 @@ public sealed partial class MetadataService(
     public IReadOnlyList<(string Id, string Name)> ActiveSources =>
         catalog.Enabled.OrderByDescending(p => p.Id == catalog.Primary.Id).Select(p => (p.Id, p.Name)).ToList();
 
+    /// <summary>
+    /// Every source that is ready to use, for matching a game by hand: the switched-on ones first, then the others,
+    /// marked as off. Offering a source here does not switch it on.
+    /// </summary>
+    public IReadOnlyList<(string Id, string Name)> MatchSources
+    {
+        get
+        {
+            var on = ActiveSources;
+            var off = catalog.All
+                .Where(p => (!p.NeedsKey || p.IsConfigured) && !catalog.IsEnabled(p.Id))
+                .Select(p => (p.Id, $"{p.Name} (not switched on)"));
+            return [.. on, .. off];
+        }
+    }
+
     /// <summary>Searches one chosen source by name.</summary>
     public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, string providerId, CancellationToken ct = default) =>
-        (catalog.Enabled.FirstOrDefault(p => p.Id == providerId) ?? catalog.Primary).SearchAsync(query, ct);
+        (catalog.Find(providerId) ?? catalog.Primary).SearchAsync(query, ct);
 
     /// <summary>
     /// Asks every switched-on source about the game and merges the answers. Returns false when no source knew it.
@@ -136,7 +152,8 @@ public sealed partial class MetadataService(
     /// </summary>
     public async Task ApplyAsync(Game game, string externalId, bool replaceEdits = false, string? providerId = null, CancellationToken ct = default)
     {
-        var provider = (providerId is null ? null : catalog.Enabled.FirstOrDefault(p => p.Id == providerId)) ?? catalog.Primary;
+        var provider = (providerId is null ? null : catalog.Find(providerId)) ?? catalog.Primary;
+        var switchedOff = !catalog.IsEnabled(provider.Id);
         var meta = await provider.GetAsync(externalId, ct)
             ?? throw new MetadataException($"{provider.Name} has no game with that id.");
         await snapshots.SaveAsync(game.Id, provider.Id, externalId, meta, ct);
@@ -154,7 +171,36 @@ public sealed partial class MetadataService(
             }
         }
 
+        if (switchedOff)
+        {
+            // A match from a source that is not switched on applies to this game only: its details are
+            // chosen for the fields it has, and Reset to automatic undoes that. The setting stays as it was.
+            foreach (var (field, _) in MetadataMerger.Fields)
+            {
+                if (MetadataMerger.HasValue(field, meta))
+                {
+                    game.PinField(field, provider.Id);
+                }
+            }
+        }
+
         await MergeAsync(game, replaceEdits, fresh: true, forceFields: null, ct);
+    }
+
+    /// <summary>The sources whose saved answers count for this game: the switched-on ones, and any the user chose a detail from.</summary>
+    private HashSet<string> AllowedSources(Game game)
+    {
+        var ids = catalog.Enabled.Select(p => p.Id).ToHashSet();
+        foreach (var pin in game.FieldPins)
+        {
+            var parts = pin.Split('=', 2);
+            if (parts.Length == 2)
+            {
+                ids.Add(parts[1]);
+            }
+        }
+
+        return ids;
     }
 
     /// <summary>Re-merges what the sources already said, using the current preferences. No network, except for new pictures.</summary>
@@ -235,15 +281,16 @@ public sealed partial class MetadataService(
         }
 
         var enabled = catalog.Enabled;
-        var ids = enabled.Select(p => p.Id).ToList();
+        var allowed = AllowedSources(game);
+        var ids = enabled.Select(p => p.Id).Concat(allowed.Except(enabled.Select(p => p.Id))).ToList();
         var answers = (await snapshots.ListAsync(gameId, ct))
-            .Where(a => ids.Contains(a.SourceId))
+            .Where(a => allowed.Contains(a.SourceId))
             .OrderBy(a => ids.IndexOf(a.SourceId))
             .ToList();
         string NameOf(string id) => catalog.Find(id)?.Name ?? id;
 
-        var sources = enabled
-            .Select(p => new SourceStatus(p.Id, p.Name, true, answers.Any(a => a.SourceId == p.Id)))
+        var sources = ids
+            .Select(id => new SourceStatus(id, NameOf(id), catalog.IsEnabled(id), answers.Any(a => a.SourceId == id)))
             .ToList();
 
         var pictureFields = new[] { Game.Fields.Cover, Game.Fields.Hero, Game.Fields.Logo, Game.Fields.Screenshots };
@@ -368,14 +415,15 @@ public sealed partial class MetadataService(
     /// </summary>
     private async Task<bool> MergeAsync(Game game, bool replaceEdits, bool fresh, IReadOnlyCollection<string>? forceFields, CancellationToken ct)
     {
-        var ids = catalog.Enabled.Select(p => p.Id).ToHashSet();
+        var ids = AllowedSources(game);
         var answers = (await snapshots.ListAsync(game.Id, ct)).Where(a => ids.Contains(a.SourceId)).ToList();
         var pins = game.FieldPins
             .Select(e => e.Split('=', 2))
             .Where(parts => parts.Length == 2)
             .ToDictionary(parts => parts[0], parts => parts[1]);
 
-        if (MetadataMerger.Merge(answers, catalog.Preferences, pins) is not { } merged)
+        var switchedOff = ids.Except(catalog.Enabled.Select(p => p.Id)).ToHashSet();
+        if (MetadataMerger.Merge(answers, catalog.Preferences, pins, switchedOff) is not { } merged)
         {
             return false;
         }

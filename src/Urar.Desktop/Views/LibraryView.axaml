@@ -60,10 +60,8 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <TextBlock Text="Size" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" Margin="12,0,0,0"
-                     IsVisible="{Binding !IsList}" />
-          <Slider Minimum="100" Maximum="240" Value="{Binding CardWidth}" Width="120" VerticalAlignment="Center"
-                  IsVisible="{Binding !IsList}" ToolTip.Tip="Game size" />
+          <TextBlock Text="Ctrl + mouse wheel changes the size" Foreground="{DynamicResource Text3Brush}" FontSize="12"
+                     VerticalAlignment="Center" Margin="12,0,0,0" IsVisible="{Binding !IsList}" />
         </StackPanel>
 
         <Grid Grid.Row="1" ColumnDefinitions="44,*,90,130,110,36" ColumnSpacing="12" Margin="12,0,26,8" IsVisible="{Binding IsList}">
@@ -212,9 +210,10 @@
 
   <Panel IsVisible="{Binding IsQuickViewOpen}">
     <Border Background="#B0000000" PointerPressed="OnScrimPressed" />
-    <Border Width="760" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="14" ClipToBounds="True"
+    <Border Width="760" MaxHeight="720" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="14" ClipToBounds="True"
             Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
       <Panel DataContext="{Binding SelectedDetails}" x:DataType="vm:GameDetailsViewModel">
+        <ScrollViewer>
         <StackPanel>
           <Border Height="240" Background="{Binding HeroBrush}" ClipToBounds="True">
             <Grid>
@@ -279,8 +278,20 @@
                 </StackPanel>
               </Grid>
             </Border>
+
+            <ItemsControl ItemsSource="{Binding Facts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DetailFact">
+                  <Grid ColumnDefinitions="140,*" Margin="0,0,0,8">
+                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Text3Brush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
         </StackPanel>
+        </ScrollViewer>
       </Panel>
     </Border>
   </Panel>

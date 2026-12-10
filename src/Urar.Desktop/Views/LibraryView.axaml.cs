@@ -13,21 +13,14 @@ public partial class LibraryView : UserControl
         InitializeComponent();
 
         // The arrow keys need to know how many cards fit in a row (a card plus its gap).
-        GamesScroll.SizeChanged += (_, _) => UpdateColumns();
-        DataContextChanged += (_, _) =>
+        GamesScroll.SizeChanged += (_, e) =>
         {
             if (DataContext is LibraryViewModel vm)
             {
-                vm.PropertyChanged += (_, e) =>
-                {
-                    if (e.PropertyName == nameof(LibraryViewModel.CardSlot))
-                    {
-                        UpdateColumns();
-                    }
-                };
-                UpdateColumns();
+                vm.SetAvailableWidth(e.NewSize.Width);
             }
         };
+        GamesScroll.AddHandler(PointerWheelChangedEvent, OnGamesWheel, RoutingStrategies.Tunnel);
 
         // The width of the games list next to the details is the user's to set, and is remembered.
         if (UiStateStore.Load().ListWidth is { } saved && saved >= 360)
@@ -42,11 +35,13 @@ public partial class LibraryView : UserControl
         };
     }
 
-    private void UpdateColumns()
+    /// <summary>Ctrl and the mouse wheel change how big the games are. Without Ctrl the wheel scrolls as usual.</summary>
+    private void OnGamesWheel(object? sender, PointerWheelEventArgs e)
     {
-        if (DataContext is LibraryViewModel vm)
+        if ((e.KeyModifiers & KeyModifiers.Control) != 0 && DataContext is LibraryViewModel { IsList: false } vm)
         {
-            vm.GridColumns = Math.Max(1, (int)(GamesScroll.Bounds.Width / vm.CardSlot));
+            vm.ZoomCards(e.Delta.Y > 0 ? 12 : -12);
+            e.Handled = true;
         }
     }
 

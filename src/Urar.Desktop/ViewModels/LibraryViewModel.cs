@@ -194,23 +194,56 @@ public sealed partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private void DismissNotice() => Say(string.Empty);
 
-    /// <summary>How wide a game card is, from the size slider. Cover height follows the standard 2:3 shape.</summary>
+    /// <summary>The card width the user asked for (Ctrl and the mouse wheel). The cards then stretch a little so each row is filled exactly.</summary>
     [ObservableProperty]
     private double _cardWidth = Math.Clamp(UiStateStore.Load().CardWidth ?? 132, 100, 240);
+
+    private double _availableWidth;
+    private double _effectiveWidth;
 
     partial void OnCardWidthChanged(double value)
     {
         UiStateStore.Update(s => s.CardWidth = value);
-        foreach (var card in Games)
-        {
-            card.SetSize(value);
-        }
-
-        OnPropertyChanged(nameof(CardSlot));
+        Relayout();
     }
 
-    /// <summary>A card plus the gap after it, for working out how many fit in a row.</summary>
-    public double CardSlot => CardWidth + 14;
+    /// <summary>Makes the cards bigger or smaller by one step. Cover height follows the standard 2:3 shape.</summary>
+    public void ZoomCards(double step) => CardWidth = Math.Clamp(CardWidth + step, 100, 240);
+
+    /// <summary>
+    /// Called with the width of the games area as it changes, so the cards follow the window or the splitter
+    /// smoothly instead of leaving a gap at the end of each row.
+    /// </summary>
+    public void SetAvailableWidth(double width)
+    {
+        _availableWidth = width;
+        Relayout();
+    }
+
+    private void Relayout()
+    {
+        const double gap = 14;
+        const double scrollbar = 18;
+        var usable = _availableWidth - scrollbar;
+        if (usable < 100)
+        {
+            return;
+        }
+
+        var columns = Math.Max(1, (int)Math.Floor((usable + gap) / (CardWidth + gap)));
+        var width = Math.Max(80, Math.Floor(usable / columns - gap));
+        GridColumns = columns;
+        if (Math.Abs(width - _effectiveWidth) < 0.5)
+        {
+            return;
+        }
+
+        _effectiveWidth = width;
+        foreach (var card in Games)
+        {
+            card.SetSize(width);
+        }
+    }
 
     [ObservableProperty]
     private bool _isQuickViewOpen;
@@ -369,7 +402,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
-        var choice = await _dialogs.PickMatchAsync(game.Name, _metadata.ActiveSources, (source, query) => _metadata.SearchAsync(query, source));
+        var choice = await _dialogs.PickMatchAsync(game.Name, _metadata.MatchSources, (source, query) => _metadata.SearchAsync(query, source));
         if (choice is null)
         {
             return;
@@ -659,7 +692,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                     IsSelected = g.Id == _selectedId,
                     IsRunning = _running.Contains(g.Id),
                 };
-                card.SetSize(CardWidth);
+                card.SetSize(_effectiveWidth > 0 ? _effectiveWidth : CardWidth);
                 Games.Add(card);
             }
 

@@ -351,6 +351,31 @@ public sealed class MultiSourceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_match_from_a_switched_off_source_applies_without_switching_it_on()
+    {
+        var steam = new Source("steam", "Hades II", "Steam text", "steam-cover");
+        var igdb = new Source("igdb", "Hades II", "IGDB text", "igdb-cover");
+        var (service, catalog, _) = Build(steam, igdb);
+        catalog.SavePreferences(new MetadataPreferences { EnabledSources = ["steam"] });
+        var game = await AddAsync("Hades");
+
+        Assert.Contains(service.MatchSources, s => s.Id == "igdb" && s.Name.Contains("not switched on"));
+
+        await service.ApplyAsync(game, "igdb-9", providerId: "igdb");
+
+        var saved = (await _repo.GetAsync(game.Id))!;
+        Assert.Equal("IGDB text", saved.Description);
+        Assert.Equal(["steam"], catalog.Preferences.EnabledSources);
+
+        // A later fetch from the switched-on sources keeps the details chosen from the other source.
+        await service.AutoMatchAsync(saved);
+        Assert.Equal("IGDB text", (await _repo.GetAsync(game.Id))!.Description);
+
+        await service.ResetFieldAsync(game.Id, Game.Fields.Description);
+        Assert.Equal("Steam text", (await _repo.GetAsync(game.Id))!.Description);
+    }
+
+    [Fact]
     public async Task A_manual_match_asks_the_other_sources_about_the_chosen_game()
     {
         var steam = new Source("steam", "Hades II", "Steam text", "steam-cover");

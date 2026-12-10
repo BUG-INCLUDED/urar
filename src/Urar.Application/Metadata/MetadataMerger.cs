@@ -73,7 +73,8 @@ public static class MetadataMerger
     public static MergedMetadata? Merge(
         IReadOnlyList<SourceAnswer> answers,
         MetadataPreferences prefs,
-        IReadOnlyDictionary<string, string>? pins = null)
+        IReadOnlyDictionary<string, string>? pins = null,
+        IReadOnlySet<string>? pinnedOnly = null)
     {
         if (answers.Count == 0)
         {
@@ -83,7 +84,7 @@ public static class MetadataMerger
         var picks = new Dictionary<string, SourceAnswer>();
         foreach (var (field, _) in Fields)
         {
-            var ranked = Rank(field, answers, prefs, pins);
+            var ranked = Rank(field, answers, prefs, pins, pinnedOnly);
             var winner = ranked.FirstOrDefault(a => HasValue(field, a.Meta));
             if (winner is not null)
             {
@@ -98,7 +99,7 @@ public static class MetadataMerger
 
         var coverWinner = P(Game.Fields.Cover);
         var coverFallback = coverWinner?.Meta.CoverFallbackUrl
-            ?? Rank(Game.Fields.Cover, answers, prefs, pins)
+            ?? Rank(Game.Fields.Cover, answers, prefs, pins, pinnedOnly)
                 .Where(a => a != coverWinner)
                 .Select(a => a.Meta.CoverUrl ?? a.Meta.CoverFallbackUrl)
                 .FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
@@ -150,7 +151,8 @@ public static class MetadataMerger
         string field,
         IReadOnlyList<SourceAnswer> answers,
         MetadataPreferences prefs,
-        IReadOnlyDictionary<string, string>? pins)
+        IReadOnlyDictionary<string, string>? pins,
+        IReadOnlySet<string>? pinnedOnly = null)
     {
         var order = OrderFor(field, prefs).ToList();
         if (pins is not null && pins.TryGetValue(field, out var pinned))
@@ -158,7 +160,9 @@ public static class MetadataMerger
             MoveToFront(order, pinned);
         }
 
+        // A source that is switched off only counts for the details the user chose from it.
         return answers
+            .Where(a => pinnedOnly is null || !pinnedOnly.Contains(a.SourceId) || (pins is not null && pins.GetValueOrDefault(field) == a.SourceId))
             .OrderBy(a =>
             {
                 var i = order.IndexOf(a.SourceId);
