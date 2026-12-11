@@ -94,3 +94,9 @@ A running record of what was decided and why. Newer decisions replace older ones
 - One source failing (blocked, offline) does not stop the others when several are on. With one source on, its error is shown.
 - Database: until real EF migrations exist, UrarDatabase.UpgradeSchemaAsync adds the new columns and table. Real migrations are generated on the Windows machine (`dotnet ef migrations add`), because the sandbox has no .NET SDK.
 - Not yet: preview before applying a bulk fetch, undo last bulk fetch, background fetch with progress and Cancel, a second source's agreement for low-trust genres, automatic fallback to the next source.
+
+## Automatic order and fallback
+
+- With no sources chosen by hand (Automatic), URAR asks one source first and moves to the next only when the first does not know the game or cannot be reached. The order is: a source with a saved key (IGDB) first, then Steam, then GOG. A default picked in Settings goes first instead.
+- A new install therefore starts on Steam, with GOG as the fallback, and nothing to set up.
+- Choosing sources by hand in Sources and priorities turns the fallback off: the sources switched on are all asked and merged, and no others. "Use automatic" in that window goes back.

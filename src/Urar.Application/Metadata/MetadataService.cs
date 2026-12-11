@@ -99,6 +99,7 @@ public sealed partial class MetadataService(
     public async Task<bool> AutoMatchAsync(Game game, CancellationToken ct = default)
     {
         var sources = catalog.Enabled;
+        var fallbacks = catalog.Fallbacks;
         MetadataException? firstError = null;
         var any = false;
         foreach (var provider in sources)
@@ -110,9 +111,29 @@ public sealed partial class MetadataService(
                     any = true;
                 }
             }
-            catch (MetadataException ex) when (sources.Count > 1)
+            catch (MetadataException ex) when (sources.Count > 1 || fallbacks.Count > 0)
             {
                 firstError ??= ex;
+            }
+        }
+
+        // Automatic mode: if the first source did not know the game or was blocked, try the next ones in order.
+        if (!any)
+        {
+            foreach (var next in fallbacks)
+            {
+                try
+                {
+                    if (await FetchFromAsync(game, next, nameHint: null, reuseSaved: true, ct))
+                    {
+                        any = true;
+                        break;
+                    }
+                }
+                catch (MetadataException ex)
+                {
+                    firstError ??= ex;
+                }
             }
         }
 
@@ -192,7 +213,7 @@ public sealed partial class MetadataService(
     /// <summary>The sources whose saved answers count for this game: the switched-on ones, and any the user chose a detail from.</summary>
     private HashSet<string> AllowedSources(Game game)
     {
-        var ids = catalog.Enabled.Select(p => p.Id).ToHashSet();
+        var ids = catalog.Participating.Select(p => p.Id).ToHashSet();
         foreach (var pin in game.FieldPins)
         {
             var parts = pin.Split('=', 2);
@@ -348,7 +369,7 @@ public sealed partial class MetadataService(
             return null;
         }
 
-        var enabled = catalog.Enabled;
+        var enabled = catalog.Participating;
         var allowed = AllowedSources(game);
         var ids = enabled.Select(p => p.Id).Concat(allowed.Except(enabled.Select(p => p.Id))).ToList();
         var answers = (await snapshots.ListAsync(gameId, ct))
@@ -490,7 +511,7 @@ public sealed partial class MetadataService(
             .Where(parts => parts.Length == 2)
             .ToDictionary(parts => parts[0], parts => parts[1]);
 
-        var switchedOff = ids.Except(catalog.Enabled.Select(p => p.Id)).ToHashSet();
+        var switchedOff = ids.Except(catalog.Participating.Select(p => p.Id)).ToHashSet();
         if (MetadataMerger.Merge(answers, catalog.Preferences, pins, switchedOff) is not { } merged)
         {
             return false;

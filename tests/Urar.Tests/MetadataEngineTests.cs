@@ -162,7 +162,7 @@ public sealed class MultiSourceServiceTests : IDisposable
         public string? DefaultProviderId { get; set; }
     }
 
-    private sealed class Source(string id, string name, string description, string cover, bool fail = false) : IMetadataProvider
+    private sealed class Source(string id, string name, string description, string cover, bool fail = false, bool empty = false) : IMetadataProvider
     {
         public int Gets { get; private set; }
         public string Name => id.ToUpperInvariant();
@@ -173,7 +173,7 @@ public sealed class MultiSourceServiceTests : IDisposable
         public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct = default) =>
             fail
                 ? throw new MetadataException("blocked")
-                : Task.FromResult<IReadOnlyList<MetadataMatch>>([new MetadataMatch(MetadataSourceKind.None, id + "-1", name)]);
+                : Task.FromResult<IReadOnlyList<MetadataMatch>>(empty ? [] : [new MetadataMatch(MetadataSourceKind.None, id + "-1", name)]);
 
         public Task<GameMetadata?> GetAsync(string externalId, CancellationToken ct = default)
         {
@@ -414,6 +414,60 @@ public sealed class MultiSourceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Automatic_mode_falls_back_to_the_next_source_when_the_first_cannot_be_reached()
+    {
+        var steam = new Source("steam", "Hades", "Steam text", "steam-cover", fail: true);
+        var gog = new Source("gog", "Hades", "GOG text", "gog-cover");
+        var (service, catalog, _) = Build(steam, gog);
+        var game = await AddAsync();
+
+        Assert.True(catalog.IsAutomatic);
+        Assert.True(await service.AutoMatchAsync(game));
+
+        Assert.Equal("GOG text", (await _repo.GetAsync(game.Id))!.Description);
+    }
+
+    [Fact]
+    public async Task Automatic_mode_falls_back_when_the_first_source_does_not_know_the_game()
+    {
+        var steam = new Source("steam", "Hades", "Steam text", "steam-cover", empty: true);
+        var gog = new Source("gog", "Hades", "GOG text", "gog-cover");
+        var (service, _, _) = Build(steam, gog);
+        var game = await AddAsync();
+
+        Assert.True(await service.AutoMatchAsync(game));
+
+        Assert.Equal("GOG text", (await _repo.GetAsync(game.Id))!.Description);
+    }
+
+    [Fact]
+    public async Task Automatic_mode_does_not_ask_the_fallback_when_the_first_source_answers()
+    {
+        var steam = new Source("steam", "Hades", "Steam text", "steam-cover");
+        var gog = new Source("gog", "Hades", "GOG text", "gog-cover");
+        var (service, _, _) = Build(steam, gog);
+        var game = await AddAsync();
+
+        await service.AutoMatchAsync(game);
+
+        Assert.Equal(0, gog.Gets);
+        Assert.Equal("Steam text", (await _repo.GetAsync(game.Id))!.Description);
+    }
+
+    [Fact]
+    public async Task Chosen_sources_do_not_fall_back()
+    {
+        var steam = new Source("steam", "Hades", "Steam text", "steam-cover", empty: true);
+        var gog = new Source("gog", "Hades", "GOG text", "gog-cover");
+        var (service, catalog, _) = Build(steam, gog);
+        catalog.SavePreferences(new MetadataPreferences { EnabledSources = ["steam"] });
+        var game = await AddAsync();
+
+        Assert.False(await service.AutoMatchAsync(game));
+        Assert.Equal(0, gog.Gets);
+    }
+
+    [Fact]
     public async Task A_manual_match_asks_the_other_sources_about_the_chosen_game()
     {
         var steam = new Source("steam", "Hades II", "Steam text", "steam-cover");
@@ -519,6 +573,43 @@ public sealed class EnabledSourcesTests
         public Task<string?> CheckConnectionAsync(CancellationToken ct = default) => Task.FromResult<string?>(null);
         public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<MetadataMatch>>([]);
         public Task<GameMetadata?> GetAsync(string externalId, CancellationToken ct = default) => Task.FromResult<GameMetadata?>(null);
+    }
+
+    [Fact]
+    public void Automatic_order_is_steam_then_gog()
+    {
+        var catalog = new MetadataProviderCatalog([new Fake("gog", false, true), new Fake("steam", false, true)], new NoSettings());
+
+        Assert.Equal(["steam", "gog"], catalog.AutomaticChain.Select(p => p.Id));
+        Assert.Equal(["gog"], catalog.Fallbacks.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void A_saved_key_puts_that_source_first_then_steam_then_gog()
+    {
+        var catalog = new MetadataProviderCatalog([new Fake("steam", false, true), new Fake("gog", false, true), new Fake("igdb", true, true)], new NoSettings());
+
+        Assert.Equal(["igdb", "steam", "gog"], catalog.AutomaticChain.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void A_default_chosen_in_settings_goes_first_even_with_a_key()
+    {
+        var catalog = new MetadataProviderCatalog(
+            [new Fake("steam", false, true), new Fake("gog", false, true), new Fake("igdb", true, true)],
+            new NoSettings { DefaultProviderId = "gog" });
+
+        Assert.Equal(["gog", "steam", "igdb"], catalog.AutomaticChain.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void Chosen_sources_turn_the_fallback_off()
+    {
+        var catalog = new MetadataProviderCatalog([new Fake("steam", false, true), new Fake("gog", false, true)], new NoSettings());
+        catalog.SavePreferences(new MetadataPreferences { EnabledSources = ["steam"] });
+
+        Assert.False(catalog.IsAutomatic);
+        Assert.Empty(catalog.Fallbacks);
     }
 
     [Fact]

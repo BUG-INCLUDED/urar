@@ -89,6 +89,17 @@ internal sealed class SourcesWindow : Window
             _custom.Children.Add(row);
         }
 
+        var automatic = WindowParts.Action("Use automatic");
+        automatic.Click += (_, _) =>
+        {
+            _catalog.SavePreferences(new MetadataPreferences());
+            Close(true);
+        };
+        var chain = string.Join(", then ", catalog.AutomaticChain.Select(p => p.Name));
+        var autoNote = WindowParts.Muted(catalog.IsAutomatic
+            ? $"Automatic is on: URAR asks {chain}, moving to the next one only when a source does not know the game or cannot be reached."
+            : $"Automatic would ask {chain}. Press Use automatic to go back to it.");
+
         var save = WindowParts.Action("Save");
         save.Classes.Add("primary");
         save.Click += (_, _) => Save();
@@ -104,13 +115,14 @@ internal sealed class SourcesWindow : Window
                 Children =
                 {
                     new TextBlock { Text = "Information sources", FontSize = 22, FontWeight = FontWeight.Bold },
+                    autoNote,
                     WindowParts.Muted("Every game is looked up at each source you switch on. With one source on, only that one is asked. With several on, URAR asks them all and picks each detail from the best one."),
                     list,
                     WindowParts.Muted("Which source wins each detail"),
                     _preset,
                     _custom,
                     _status,
-                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { save, cancel } },
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { save, automatic, cancel } },
                 },
             },
         };
