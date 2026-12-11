@@ -53,7 +53,7 @@ public partial class LibraryView : UserControl
     {
         if (sender is Control button && DataContext is LibraryViewModel { SelectedDetails: { } details })
         {
-            GameMenu.Open(button, details.IsHidden, details.RunAsync);
+            GameMenu.Open(button, details.IsHidden, details.IsFinished, details.RunAsync);
         }
     }
 
@@ -62,7 +62,7 @@ public partial class LibraryView : UserControl
         if (e.Source is Control source && source.DataContext is GameCardViewModel card && DataContext is LibraryViewModel vm)
         {
             e.Handled = true;
-            GameMenu.Open(source, card.IsHidden, action => vm.RunGameActionAsync(card.Id, action));
+            GameMenu.Open(source, card.IsHidden, card.IsFinished, action => vm.RunGameActionAsync(card.Id, action));
         }
     }
 

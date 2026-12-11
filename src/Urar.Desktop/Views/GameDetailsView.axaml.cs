@@ -12,7 +12,7 @@ public partial class GameDetailsView : UserControl
     {
         if (sender is Control button && DataContext is GameDetailsViewModel vm)
         {
-            GameMenu.Open(button, vm.IsHidden, vm.RunAsync);
+            GameMenu.Open(button, vm.IsHidden, vm.IsFinished, vm.RunAsync);
         }
     }
 }

@@ -100,3 +100,10 @@ A running record of what was decided and why. Newer decisions replace older ones
 - With no sources chosen by hand (Automatic), URAR asks one source first and moves to the next only when the first does not know the game or cannot be reached. The order is: a source with a saved key (IGDB) first, then Steam, then GOG. A default picked in Settings goes first instead.
 - A new install therefore starts on Steam, with GOG as the fallback, and nothing to set up.
 - Choosing sources by hand in Sources and priorities turns the fallback off: the sources switched on are all asked and merged, and no others. "Use automatic" in that window goes back.
+
+## Status and banner frames
+
+- Status shows only what play history says: Playing (played in the last 30 days) or Abandoned (played, then nothing for over 90 days). A game never started shows nothing.
+- Finished is set only by the user, from the ••• menu ("Mark as finished" / "Remove finished mark"). "Finished (estimated)" is deferred until time-to-beat data exists.
+- The old stored Playing and Backlog values are ignored; no migration needed.
+- The hero banner frame follows the source it came from: Steam 1920x620, GOG 1600x670, IGDB 16:9 (height capped). Unknown sources use Steam's shape.

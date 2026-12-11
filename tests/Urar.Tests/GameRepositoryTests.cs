@@ -149,8 +149,8 @@ public sealed class GameRepositoryTests : IDisposable
     [Fact]
     public async Task Counts_cover_every_sidebar_collection()
     {
-        await _repo.AddAsync(new Game { Name = "A", IsInstalled = true, IsFavorite = true, Status = PlayStatus.Playing });
-        await _repo.AddAsync(new Game { Name = "B", IsInstalled = true, IsMissing = true, Status = PlayStatus.Backlog });
+        await _repo.AddAsync(new Game { Name = "A", IsInstalled = true, IsFavorite = true, LaunchCount = 3, LastPlayedAtUtc = DateTime.UtcNow.AddDays(-2) });
+        await _repo.AddAsync(new Game { Name = "B", IsInstalled = true, IsMissing = true });
         await _repo.AddAsync(new Game { Name = "C", Status = PlayStatus.Completed });
 
         var counts = await _repo.GetCountsAsync();

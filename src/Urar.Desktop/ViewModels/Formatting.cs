@@ -24,12 +24,13 @@ public static class Formatting
         };
     }
 
-    public static string Status(PlayStatus status) => status switch
+    /// <summary>Finished only when the user marked it. Playing and Abandoned follow from play history. Empty when there is nothing to say.</summary>
+    public static string Status(Game game) => StatusRules.Of(game, DateTime.UtcNow) switch
     {
-        PlayStatus.Playing => "Playing",
-        PlayStatus.Completed => "Completed",
-        PlayStatus.Backlog => "Backlog",
-        _ => "Not set",
+        EffectiveStatus.Finished => "Finished",
+        EffectiveStatus.Playing => "Playing",
+        EffectiveStatus.Abandoned => "Abandoned",
+        _ => string.Empty,
     };
 
     /// <summary>Minutes below an hour, one decimal below ten hours, whole hours after that.</summary>

@@ -48,7 +48,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
             new("Installed", LibraryFilter.Installed, null, SelectItem),
             new("Favorites", LibraryFilter.Favorites, null, SelectItem),
             new("Playing", LibraryFilter.Playing, null, SelectItem),
-            new("Completed", LibraryFilter.Completed, null, SelectItem),
+            new("Abandoned", LibraryFilter.Abandoned, null, SelectItem),
+            new("Finished", LibraryFilter.Completed, null, SelectItem),
             new("Backlog", LibraryFilter.Backlog, null, SelectItem),
             new("Missing", LibraryFilter.Missing, null, SelectItem),
             new("Hidden", LibraryFilter.Hidden, null, SelectItem),
@@ -382,17 +383,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 }
 
                 break;
-            case GameAction.StatusPlaying:
-                game.Status = PlayStatus.Playing;
-                break;
-            case GameAction.StatusCompleted:
-                game.Status = PlayStatus.Completed;
-                break;
-            case GameAction.StatusBacklog:
-                game.Status = PlayStatus.Backlog;
-                break;
-            case GameAction.StatusNone:
-                game.Status = PlayStatus.None;
+            case GameAction.ToggleFinished:
+                game.Status = game.Status == PlayStatus.Completed ? PlayStatus.None : PlayStatus.Completed;
                 break;
         }
 
@@ -761,6 +753,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 LibraryFilter.Favorites => counts.Favorites,
                 LibraryFilter.Playing => counts.Playing,
                 LibraryFilter.Completed => counts.Completed,
+                LibraryFilter.Abandoned => counts.Abandoned,
                 LibraryFilter.Backlog => counts.Backlog,
                 LibraryFilter.Missing => counts.Missing,
                 LibraryFilter.Hidden => counts.Hidden,
@@ -814,7 +807,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 IsInstalled = i != 11,
                 IsMissing = i == 11,
                 IsFavorite = i % 4 == 0,
-                Status = (PlayStatus)(i % 4),
+                Status = i % 7 == 0 ? PlayStatus.Completed : PlayStatus.None,
                 TotalPlaytime = played ? TimeSpan.FromHours(rng.Next(5, 220)) : TimeSpan.Zero,
                 LaunchCount = played ? rng.Next(1, 90) : 0,
                 LastPlayedAtUtc = played ? now.AddDays(-rng.Next(0, 60)) : null,

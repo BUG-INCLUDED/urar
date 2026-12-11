@@ -29,13 +29,17 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             q = q.Where(g => g.Tags.Contains(tag));
         }
 
+        var now = DateTime.UtcNow;
+        var playingSince = now - StatusRules.PlayingWithin;
+        var abandonedBefore = now - StatusRules.AbandonedAfter;
         q = query.Filter switch
         {
             LibraryFilter.Installed => q.Where(g => g.IsInstalled && !g.IsMissing),
             LibraryFilter.Favorites => q.Where(g => g.IsFavorite),
-            LibraryFilter.Playing => q.Where(g => g.Status == PlayStatus.Playing),
+            LibraryFilter.Playing => q.Where(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc >= playingSince),
+            LibraryFilter.Abandoned => q.Where(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc < abandonedBefore),
             LibraryFilter.Completed => q.Where(g => g.Status == PlayStatus.Completed),
-            LibraryFilter.Backlog => q.Where(g => g.Status == PlayStatus.Backlog),
+            LibraryFilter.Backlog => q.Where(g => g.Status != PlayStatus.Completed && g.LaunchCount == 0 && g.LastPlayedAtUtc == null),
             LibraryFilter.Missing => q.Where(g => g.IsMissing),
             _ => q,
         };
@@ -77,15 +81,19 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         await using var db = await factory.CreateDbContextAsync(ct);
         var all = db.Games.AsNoTracking().Where(g => !g.IsRemoved);
         var games = all.Where(g => !g.IsHidden);
+        var now = DateTime.UtcNow;
+        var playingSince = now - StatusRules.PlayingWithin;
+        var abandonedBefore = now - StatusRules.AbandonedAfter;
         return new LibraryCounts(
             All: await games.CountAsync(ct),
             Installed: await games.CountAsync(g => g.IsInstalled && !g.IsMissing, ct),
             Favorites: await games.CountAsync(g => g.IsFavorite, ct),
-            Playing: await games.CountAsync(g => g.Status == PlayStatus.Playing, ct),
+            Playing: await games.CountAsync(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc >= playingSince, ct),
             Completed: await games.CountAsync(g => g.Status == PlayStatus.Completed, ct),
-            Backlog: await games.CountAsync(g => g.Status == PlayStatus.Backlog, ct),
+            Backlog: await games.CountAsync(g => g.Status != PlayStatus.Completed && g.LaunchCount == 0 && g.LastPlayedAtUtc == null, ct),
             Missing: await games.CountAsync(g => g.IsMissing, ct),
-            Hidden: await all.CountAsync(g => g.IsHidden, ct));
+            Hidden: await all.CountAsync(g => g.IsHidden, ct),
+            Abandoned: await games.CountAsync(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc < abandonedBefore, ct));
     }
 
     public async Task<IReadOnlyList<TagCount>> GetTagCountsAsync(CancellationToken ct = default)

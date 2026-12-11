@@ -27,7 +27,8 @@ public sealed partial class GameCardViewModel : ObservableObject
         IsFavorite = game.IsFavorite;
         DeveloperText = string.IsNullOrWhiteSpace(game.Developer) ? string.Empty : game.Developer;
         LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
-        StatusText = Formatting.Status(game.Status);
+        StatusText = Formatting.Status(game);
+        IsFinished = game.Status == PlayStatus.Completed;
         PlayedText = Formatting.Playtime(game.TotalPlaytime);
         ReleaseText = game.ReleaseDate?.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "";
         GenresText = string.Join(", ", game.Genres);
@@ -54,6 +55,7 @@ public sealed partial class GameCardViewModel : ObservableObject
     public string DeveloperText { get; }
     public string LastPlayedText { get; }
     public string StatusText { get; }
+    public bool IsFinished { get; }
     public string PlayedText { get; }
     public string ReleaseText { get; }
     public string GenresText { get; }

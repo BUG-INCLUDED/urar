@@ -27,7 +27,9 @@ public sealed partial class GameDetailsViewModel
         PlayedText = Formatting.Playtime(game.TotalPlaytime);
         LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
         LaunchesText = game.LaunchCount.ToString(CultureInfo.InvariantCulture);
-        StatusText = Formatting.Status(game.Status);
+        StatusText = Formatting.Status(game) is { Length: > 0 } status ? status : "—";
+        IsFinished = game.Status == PlayStatus.Completed;
+        HeroRatio = BannerFrames.RatioFor(game);
         IsFavorite = game.IsFavorite;
         IsHidden = game.IsHidden;
         NeedsExecutableCheck = game.NeedsExecutableCheck;
@@ -67,6 +69,8 @@ public sealed partial class GameDetailsViewModel
     public string LastPlayedText { get; }
     public string LaunchesText { get; }
     public string StatusText { get; }
+    public bool IsFinished { get; }
+    public double HeroRatio { get; }
     public bool IsFavorite { get; }
     public bool IsHidden { get; }
     public bool NeedsExecutableCheck { get; }

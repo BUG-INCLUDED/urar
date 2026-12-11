@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Urar.Desktop.ViewModels"
+             xmlns:c="using:Urar.Desktop.Controls"
              x:Class="Urar.Desktop.Views.GameDetailsView"
              x:DataType="vm:GameDetailsViewModel">
   <Border CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Surface1Brush}"
@@ -8,7 +9,8 @@
     <ScrollViewer>
       <StackPanel>
 
-        <Border Height="260" Background="{Binding HeroBrush}" ClipToBounds="True" IsVisible="{Binding Options.DetailsBanner}">
+        <c:AspectFrame Ratio="{Binding HeroRatio}" IsVisible="{Binding Options.DetailsBanner}">
+         <Border Background="{Binding HeroBrush}" ClipToBounds="True">
           <Grid>
             <Image Source="{Binding HeroImage}" Stretch="UniformToFill" />
             <TextBlock Text="{Binding Name}" FontSize="40" FontWeight="Bold" Opacity="0.85" IsVisible="{Binding ShowHeroTitle}"
@@ -16,7 +18,8 @@
             <Image Source="{Binding LogoImage}" IsVisible="{Binding HasLogo}" MaxHeight="110" MaxWidth="420"
                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28,0,28,24" />
           </Grid>
-        </Border>
+         </Border>
+        </c:AspectFrame>
 
         <StackPanel Margin="28,20,28,28" Spacing="18">
           <TextBlock Text="{Binding Name}" FontSize="32" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
