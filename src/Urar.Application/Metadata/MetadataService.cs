@@ -307,7 +307,16 @@ public sealed partial class MetadataService(
 
     private async Task<MetadataRunResult> RunRefreshAsync(bool onlyUnmatched, IProgress<string>? progress, Dictionary<Guid, string> backup, CancellationToken ct)
     {
-        var all = await games.ListAsync(new GameQuery(IncludeAll: true), ct);
+        IReadOnlyList<Game> all;
+        try
+        {
+            all = await games.ListAsync(new GameQuery(IncludeAll: true), ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return new MetadataRunResult(0, 0, null, [], [], Cancelled: true);
+        }
+
         var todo = all
             .Where(g => !g.IsRemoved && g.MetadataSource != MetadataSourceKind.Manual)
             .Where(g => !onlyUnmatched || g.MetadataSource == MetadataSourceKind.None)
