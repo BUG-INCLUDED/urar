@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Urar.Desktop.ViewModels"
+             x:Class="Urar.Desktop.Views.StatisticsView"
+             x:DataType="vm:StatisticsViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Surface3Brush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="18" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="24" Spacing="16">
+      <StackPanel>
+        <TextBlock Text="Statistics" FontSize="28" FontWeight="SemiBold" />
+        <TextBlock Text="Built from the games you start in URAR. Time played outside URAR is not counted."
+                   Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <UniformGrid Columns="5">
+        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
+          <TextBlock Text="Total played" Foreground="{DynamicResource Text3Brush}" />
+          <TextBlock Text="{Binding TotalHours}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
+          <TextBlock Text="Last 7 days" Foreground="{DynamicResource Text3Brush}" />
+          <TextBlock Text="{Binding WeekHours}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
+          <TextBlock Text="Last 30 days" Foreground="{DynamicResource Text3Brush}" />
+          <TextBlock Text="{Binding MonthHours}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
+          <TextBlock Text="Games played" Foreground="{DynamicResource Text3Brush}" />
+          <TextBlock Text="{Binding GamesPlayed}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+        <Border Classes="card"><StackPanel Spacing="4">
+          <TextBlock Text="Launches" Foreground="{DynamicResource Text3Brush}" />
+          <TextBlock Text="{Binding Launches}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+      </UniformGrid>
+
+      <TextBlock Text="Nothing played yet. Start a game from URAR and this page fills in."
+                 IsVisible="{Binding !HasPlaytime}" Foreground="{DynamicResource Text2Brush}" />
+
+      <UniformGrid Columns="2" IsVisible="{Binding HasPlaytime}">
+        <Border Classes="card" Margin="0,0,8,16"><StackPanel Spacing="10">
+          <TextBlock Text="Most played games" FontSize="16" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding TopGames}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
+            <StackPanel Margin="0,0,0,8" Spacing="3">
+              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
+              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
+            </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+        <Border Classes="card" Margin="0,0,0,16"><StackPanel Spacing="10">
+          <TextBlock Text="Genres by hours" FontSize="16" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding GenresByHours}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
+            <StackPanel Margin="0,0,0,8" Spacing="3">
+              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
+              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
+            </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="10">
+          <TextBlock Text="Favourite studios by hours" FontSize="16" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding StudiosByHours}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
+            <StackPanel Margin="0,0,0,8" Spacing="3">
+              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
+              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
+            </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+        <Border Classes="card"><StackPanel Spacing="10">
+          <TextBlock Text="Library by status" FontSize="16" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding StatusMakeup}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
+            <StackPanel Margin="0,0,0,8" Spacing="3">
+              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
+              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
+            </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+      </UniformGrid>
+
+      <Border Classes="card"><StackPanel Spacing="10">
+        <TextBlock Text="Library by genre" FontSize="16" FontWeight="SemiBold" />
+        <ItemsControl ItemsSource="{Binding GenreMakeup}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
+          <StackPanel Margin="0,0,0,8" Spacing="3">
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
+          </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

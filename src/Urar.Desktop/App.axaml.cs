@@ -5,6 +5,7 @@ using Urar.Application.Artwork;
 using Urar.Application.Games;
 using Urar.Application.Library;
 using Urar.Application.Metadata;
+using Urar.Application.Statistics;
 using Urar.Data;
 using Urar.Data.Igdb;
 using Urar.Data.Stores;
@@ -60,6 +61,8 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IStoreSource, EpicSource>(_ => new EpicSource());
         services.AddSingleton<IStoreSource, GogSource>(_ => new GogSource());
         services.AddSingleton<IStoreImporter, StoreImporter>();
+        services.AddSingleton<ISessionStore, SessionStore>();
+        services.AddSingleton<StatisticsViewModel>();
         services.AddSingleton<ViewOptions>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<LibraryViewModel>();

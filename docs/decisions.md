@@ -107,3 +107,9 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Finished is set only by the user, from the ••• menu ("Mark as finished" / "Remove finished mark"). "Finished (estimated)" is deferred until time-to-beat data exists.
 - The old stored Playing and Backlog values are ignored; no migration needed.
 - The hero banner frame follows the source it came from: Steam 1920x620, GOG 1600x670, IGDB 16:9 (height capped). Unknown sources use Steam's shape.
+
+## Statistics
+
+- Built only from what URAR recorded: the library and its play sessions. Nothing is fetched, no account needed. Time played outside URAR is not counted.
+- Headline numbers (total, last 7 and 30 days, games played, launches), most played games, genres and studios by hours, library by genre and by status.
+- Sidebar no longer lists Installed and Missing.

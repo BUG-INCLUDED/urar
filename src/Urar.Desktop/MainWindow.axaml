@@ -109,6 +109,9 @@
         <Panel IsVisible="{Binding IsLibrary}">
           <views:LibraryView DataContext="{Binding Library}" />
         </Panel>
+        <Panel IsVisible="{Binding IsStatistics}">
+          <views:StatisticsView DataContext="{Binding Statistics}" />
+        </Panel>
         <Panel IsVisible="{Binding IsSettings}">
           <views:SettingsView DataContext="{Binding Settings}" />
         </Panel>

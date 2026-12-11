@@ -7,8 +7,9 @@ public enum AppSection { Library, Discover, Statistics, Settings }
 
 public sealed partial class MainWindowViewModel : ViewModelBase
 {
-    public MainWindowViewModel(LibraryViewModel library, SettingsViewModel settings)
+    public MainWindowViewModel(LibraryViewModel library, SettingsViewModel settings, StatisticsViewModel statistics)
     {
+        Statistics = statistics;
         Library = library;
         Settings = settings;
 
@@ -21,6 +22,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     public LibraryViewModel Library { get; }
     public SettingsViewModel Settings { get; }
+    public StatisticsViewModel Statistics { get; }
+
+    partial void OnSectionChanged(AppSection value)
+    {
+        if (value == AppSection.Statistics)
+        {
+            _ = Statistics.LoadAsync();
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLibrary), nameof(IsDiscover), nameof(IsStatistics), nameof(IsSettings), nameof(IsPlaceholder), nameof(PlaceholderText))]
@@ -30,7 +40,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public bool IsDiscover => Section == AppSection.Discover;
     public bool IsStatistics => Section == AppSection.Statistics;
     public bool IsSettings => Section == AppSection.Settings;
-    public bool IsPlaceholder => Section is AppSection.Discover or AppSection.Statistics;
+    public bool IsPlaceholder => Section is AppSection.Discover;
     public string PlaceholderText => $"{Section} arrives in a later step.";
 
     [RelayCommand] private void ShowLibrary() => Section = AppSection.Library;
