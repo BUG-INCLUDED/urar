@@ -15,11 +15,35 @@ public sealed class UiState
     public bool ScanOnStartup { get; set; } = true;
     public bool ImportStores { get; set; } = true;
     public string? DefaultMetadataSource { get; set; }
+    public ViewOptionsData Views { get; set; } = new();
     public double? CardWidth { get; set; }
     public double? ListWidth { get; set; }
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
     public bool Maximized { get; set; }
+}
+
+/// <summary>What the list, grid and details views show. Saved with the other interface choices.</summary>
+public sealed class ViewOptionsData
+{
+    public bool ListDeveloper { get; set; } = true;
+    public bool ListPublisher { get; set; }
+    public bool ListReleased { get; set; } = true;
+    public bool ListGenres { get; set; } = true;
+    public bool ListPlayed { get; set; } = true;
+    public bool ListLastPlayed { get; set; } = true;
+    public bool ListLaunches { get; set; } = true;
+    public bool ListStatus { get; set; } = true;
+
+    public bool GridShowTitle { get; set; } = true;
+    public bool GridShowPlaytime { get; set; } = true;
+    public bool GridShowDeveloper { get; set; }
+
+    public bool DetailsBanner { get; set; } = true;
+    public bool DetailsInfoLine { get; set; } = true;
+    public bool DetailsStats { get; set; } = true;
+    public bool DetailsAbout { get; set; } = true;
+    public bool DetailsScreenshots { get; set; } = true;
 }
 
 /// <summary>Remembers small interface choices between launches. Failures are ignored on purpose.</summary>

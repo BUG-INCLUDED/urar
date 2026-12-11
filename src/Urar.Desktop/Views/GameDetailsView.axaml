@@ -8,7 +8,7 @@
     <ScrollViewer>
       <StackPanel>
 
-        <Border Height="260" Background="{Binding HeroBrush}" ClipToBounds="True">
+        <Border Height="260" Background="{Binding HeroBrush}" ClipToBounds="True" IsVisible="{Binding Options.DetailsBanner}">
           <Grid>
             <Image Source="{Binding HeroImage}" Stretch="UniformToFill" />
             <TextBlock Text="{Binding Name}" FontSize="40" FontWeight="Bold" Opacity="0.85" IsVisible="{Binding ShowHeroTitle}"
@@ -21,7 +21,7 @@
         <StackPanel Margin="28,20,28,28" Spacing="18">
           <TextBlock Text="{Binding Name}" FontSize="32" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
 
-          <WrapPanel>
+          <WrapPanel IsVisible="{Binding Options.DetailsInfoLine}">
             <TextBlock Text="{Binding Developer}" Foreground="{DynamicResource Text2Brush}" Margin="0,0,20,4" />
             <TextBlock Text="{Binding ReleaseText}" Foreground="{DynamicResource Text2Brush}" Margin="0,0,20,4" />
             <TextBlock Text="{Binding GenresText}" Foreground="{DynamicResource Text2Brush}" Margin="0,0,0,4" />
@@ -56,7 +56,7 @@
             </Grid>
           </Border>
 
-          <Border CornerRadius="10" Background="{DynamicResource SidebarBrush}"
+          <Border CornerRadius="10" Background="{DynamicResource SidebarBrush}" IsVisible="{Binding Options.DetailsStats}"
                   BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="1" Padding="8,16">
             <Grid ColumnDefinitions="*,*,*,*">
               <StackPanel Grid.Column="0" Spacing="2" Margin="16,0">
@@ -78,12 +78,12 @@
             </Grid>
           </Border>
 
-          <StackPanel Spacing="8">
+          <StackPanel Spacing="8" IsVisible="{Binding Options.DetailsAbout}">
             <TextBlock Text="About" FontSize="18" FontWeight="SemiBold" />
             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" LineHeight="22" />
           </StackPanel>
 
-          <StackPanel Spacing="10">
+          <StackPanel Spacing="10" IsVisible="{Binding Options.DetailsScreenshots}">
             <TextBlock Text="Screenshots" FontSize="18" FontWeight="SemiBold" />
             <TextBlock Text="No screenshots yet. Use ••• → Fetch information to get some." IsVisible="{Binding !HasShots}"
                        Foreground="{DynamicResource Text3Brush}" />

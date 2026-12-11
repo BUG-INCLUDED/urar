@@ -8,8 +8,11 @@ namespace Urar.Desktop.ViewModels;
 
 public sealed partial class GameCardViewModel : ObservableObject
 {
-    public GameCardViewModel(Game game, Action<GameCardViewModel> onSelect, Action<GameCardViewModel> onToggleFavorite)
+    public GameCardViewModel(Game game, ViewOptions options, ListColumns columns, Action<GameCardViewModel> onSelect, Action<GameCardViewModel> onToggleFavorite)
     {
+        Options = options;
+        Columns = columns;
+        PublisherText = game.Publisher ?? string.Empty;
         Id = game.Id;
         Name = game.Name;
         CoverTitle = game.Name.ToUpperInvariant();
@@ -56,22 +59,9 @@ public sealed partial class GameCardViewModel : ObservableObject
     public string GenresText { get; }
     public string LaunchesText { get; }
 
-    /// <summary>Which of the optional list columns fit. Set by the library as the window changes size.</summary>
-    [ObservableProperty]
-    private bool _showRelease;
-
-    [ObservableProperty]
-    private bool _showGenres;
-
-    [ObservableProperty]
-    private bool _showLaunches;
-
-    public void SetColumns(bool release, bool genres, bool launches)
-    {
-        ShowRelease = release;
-        ShowGenres = genres;
-        ShowLaunches = launches;
-    }
+    public ViewOptions Options { get; }
+    public ListColumns Columns { get; }
+    public string PublisherText { get; }
     public IRelayCommand SelectCommand { get; }
     public IRelayCommand ToggleFavoriteCommand { get; }
 

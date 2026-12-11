@@ -60,6 +60,7 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IStoreSource, EpicSource>(_ => new EpicSource());
         services.AddSingleton<IStoreSource, GogSource>(_ => new GogSource());
         services.AddSingleton<IStoreImporter, StoreImporter>();
+        services.AddSingleton<ViewOptions>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<MainWindowViewModel>();

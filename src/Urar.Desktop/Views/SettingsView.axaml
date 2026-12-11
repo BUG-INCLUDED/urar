@@ -84,6 +84,56 @@
               BorderThickness="1" CornerRadius="12" Padding="18">
         <StackPanel Spacing="14">
           <StackPanel>
+            <TextBlock Text="Views" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="Choose what each view shows. Changes apply at once. Columns that do not fit the window are left out, starting with the least useful."
+                       TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="List view columns" FontWeight="SemiBold" />
+            <WrapPanel>
+              <CheckBox Content="Developer (under the name)" IsChecked="{Binding Options.ListDeveloper}" />
+              <CheckBox Content="Publisher" IsChecked="{Binding Options.ListPublisher}" />
+              <CheckBox Content="Release date" IsChecked="{Binding Options.ListReleased}" />
+              <CheckBox Content="Genres" IsChecked="{Binding Options.ListGenres}" />
+              <CheckBox Content="Played" IsChecked="{Binding Options.ListPlayed}" />
+              <CheckBox Content="Last played" IsChecked="{Binding Options.ListLastPlayed}" />
+              <CheckBox Content="Launches" IsChecked="{Binding Options.ListLaunches}" />
+              <CheckBox Content="Status" IsChecked="{Binding Options.ListStatus}" />
+            </WrapPanel>
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Grid view" FontWeight="SemiBold" />
+            <WrapPanel>
+              <CheckBox Content="Title" IsChecked="{Binding Options.GridShowTitle}" />
+              <CheckBox Content="Time played" IsChecked="{Binding Options.GridShowPlaytime}" />
+              <CheckBox Content="Developer" IsChecked="{Binding Options.GridShowDeveloper}" />
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <TextBlock Text="Game size" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
+              <Slider Minimum="100" Maximum="240" Value="{Binding Library.CardWidth}" Width="220" VerticalAlignment="Center" />
+              <TextBlock Text="Also Ctrl + mouse wheel over the games" FontSize="12" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Details view" FontWeight="SemiBold" />
+            <WrapPanel>
+              <CheckBox Content="Banner" IsChecked="{Binding Options.DetailsBanner}" />
+              <CheckBox Content="Developer, date and genres" IsChecked="{Binding Options.DetailsInfoLine}" />
+              <CheckBox Content="Play statistics" IsChecked="{Binding Options.DetailsStats}" />
+              <CheckBox Content="Description" IsChecked="{Binding Options.DetailsAbout}" />
+              <CheckBox Content="Screenshots" IsChecked="{Binding Options.DetailsScreenshots}" />
+            </WrapPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+              BorderThickness="1" CornerRadius="12" Padding="18">
+        <StackPanel Spacing="14">
+          <StackPanel>
             <TextBlock Text="Library maintenance" FontSize="16" FontWeight="SemiBold" />
             <TextBlock Text="Your game files are never touched by anything here."
                        Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />

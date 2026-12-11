@@ -13,8 +13,9 @@ public sealed partial class GameDetailsViewModel
     private readonly Game _game;
     private readonly Func<GameAction, Task> _run;
 
-    public GameDetailsViewModel(Game game, Func<GameAction, Task> run, Action<IReadOnlyList<string>, int>? openViewer = null)
+    public GameDetailsViewModel(Game game, Func<GameAction, Task> run, Action<IReadOnlyList<string>, int>? openViewer = null, ViewOptions? options = null)
     {
+        Options = options ?? new ViewOptions();
         _game = game;
         _run = run;
 
@@ -55,6 +56,7 @@ public sealed partial class GameDetailsViewModel
         ShotItems = shots;
     }
 
+    public ViewOptions Options { get; }
     public Guid Id => _game.Id;
     public string Name { get; }
     public string Developer { get; }

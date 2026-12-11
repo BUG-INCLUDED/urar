@@ -30,8 +30,10 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private readonly MetadataService _metadata;
 
     public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker, IGameLauncher launcher,
-        IExecutablePicker exePicker, IShell shell, IDialogService dialogs, MetadataService metadata)
+        IExecutablePicker exePicker, IShell shell, IDialogService dialogs, MetadataService metadata, ViewOptions options)
     {
+        Options = options;
+        options.PropertyChanged += (_, _) => UpdateListColumns();
         _metadata = metadata;
         _exePicker = exePicker;
         _shell = shell;
@@ -173,7 +175,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public ScreenshotViewerViewModel Viewer { get; } = new();
 
     private GameDetailsViewModel CreateDetails(Game game) =>
-        new(game, action => RunGameActionAsync(game.Id, action), Viewer.Open);
+        new(game, action => RunGameActionAsync(game.Id, action), Viewer.Open, Options);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNotice))]
@@ -220,33 +222,35 @@ public sealed partial class LibraryViewModel : ViewModelBase
         Relayout();
     }
 
-    /// <summary>Optional list columns, shown as the window gets wide enough: release date, then launches, then genres.</summary>
-    [ObservableProperty]
-    private bool _showRelease;
+    /// <summary>The list columns that are showing: the ones chosen in Settings, as many as fit the window.</summary>
+    public ListColumns Columns { get; } = new();
 
-    [ObservableProperty]
-    private bool _showGenres;
-
-    [ObservableProperty]
-    private bool _showLaunches;
+    public ViewOptions Options { get; }
 
     private void UpdateListColumns()
     {
-        var release = _availableWidth >= 820;
-        var launches = _availableWidth >= 915;
-        var genres = _availableWidth >= 1100;
-        if (release == ShowRelease && launches == ShowLaunches && genres == ShowGenres)
+        // Room left for the optional columns: the window minus the cover, the name, the heart and the margins.
+        var room = _availableWidth - 380;
+        bool Fit(bool wanted, double width)
         {
-            return;
+            if (!wanted || room < width)
+            {
+                return false;
+            }
+
+            room -= width;
+            return true;
         }
 
-        ShowRelease = release;
-        ShowLaunches = launches;
-        ShowGenres = genres;
-        foreach (var card in Games)
-        {
-            card.SetColumns(release, genres, launches);
-        }
+        // Most useful first, so a narrow window keeps those and drops the rest.
+        Columns.ShowPlayed = Fit(Options.ListPlayed, 102);
+        Columns.ShowStatus = Fit(Options.ListStatus, 122);
+        Columns.ShowLastPlayed = Fit(Options.ListLastPlayed, 142);
+        Columns.ShowReleased = Fit(Options.ListReleased, 112);
+        Columns.ShowLaunches = Fit(Options.ListLaunches, 92);
+        Columns.ShowGenres = Fit(Options.ListGenres, 182);
+        Columns.ShowPublisher = Fit(Options.ListPublisher, 172);
+        Columns.ShowDeveloper = Options.ListDeveloper;
     }
 
     private void Relayout()
@@ -717,13 +721,12 @@ public sealed partial class LibraryViewModel : ViewModelBase
             Games.Clear();
             foreach (var g in games)
             {
-                var card = new GameCardViewModel(g, SelectCard, c => _ = RunGameActionAsync(c.Id, GameAction.ToggleFavorite))
+                var card = new GameCardViewModel(g, Options, Columns, SelectCard, c => _ = RunGameActionAsync(c.Id, GameAction.ToggleFavorite))
                 {
                     IsSelected = g.Id == _selectedId,
                     IsRunning = _running.Contains(g.Id),
                 };
                 card.SetSize(_effectiveWidth > 0 ? _effectiveWidth : CardWidth);
-                card.SetColumns(ShowRelease, ShowGenres, ShowLaunches);
                 Games.Add(card);
             }
 

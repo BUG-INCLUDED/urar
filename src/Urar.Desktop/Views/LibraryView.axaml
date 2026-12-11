@@ -64,14 +64,15 @@
                      VerticalAlignment="Center" Margin="12,0,0,0" IsVisible="{Binding !IsList}" />
         </StackPanel>
 
-        <Grid Grid.Row="1" ColumnDefinitions="44,*,Auto,Auto,Auto,Auto,Auto,Auto,36" Margin="12,0,26,8" IsVisible="{Binding IsList}">
+        <Grid Grid.Row="1" ColumnDefinitions="44,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,36" Margin="12,0,26,8" IsVisible="{Binding IsList}">
           <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="Name" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-          <TextBlock Grid.Column="2" Margin="12,0,0,0" Width="100" Text="Released" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding ShowRelease}" />
-          <TextBlock Grid.Column="3" Margin="12,0,0,0" Width="170" Text="Genres" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding ShowGenres}" />
-          <TextBlock Grid.Column="4" Margin="12,0,0,0" Width="90" Text="Played" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-          <TextBlock Grid.Column="5" Margin="12,0,0,0" Width="130" Text="Last played" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-          <TextBlock Grid.Column="6" Margin="12,0,0,0" Width="80" Text="Launches" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding ShowLaunches}" />
-          <TextBlock Grid.Column="7" Margin="12,0,0,0" Width="110" Text="Status" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+          <TextBlock Grid.Column="2" Margin="12,0,0,0" Width="170" Text="Publisher" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowPublisher}" />
+          <TextBlock Grid.Column="3" Margin="12,0,0,0" Width="100" Text="Released" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowReleased}" />
+          <TextBlock Grid.Column="4" Margin="12,0,0,0" Width="170" Text="Genres" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowGenres}" />
+          <TextBlock Grid.Column="5" Margin="12,0,0,0" Width="90" Text="Played" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowPlayed}" />
+          <TextBlock Grid.Column="6" Margin="12,0,0,0" Width="130" Text="Last played" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowLastPlayed}" />
+          <TextBlock Grid.Column="7" Margin="12,0,0,0" Width="80" Text="Launches" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowLaunches}" />
+          <TextBlock Grid.Column="8" Margin="12,0,0,0" Width="110" Text="Status" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowStatus}" />
         </Grid>
 
         <ScrollViewer x:Name="GamesScroll" Grid.Row="2">
@@ -115,9 +116,11 @@
                         </Grid>
                       </Border>
                       <StackPanel Spacing="4">
-                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" IsVisible="{Binding Options.GridShowTitle}"
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding DeveloperText}" FontSize="12" Foreground="{DynamicResource Text3Brush}"
+                                   IsVisible="{Binding Options.GridShowDeveloper}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Options.GridShowPlaytime}">
                           <Path IsVisible="{Binding HasPlaytime}"
                                 Data="M12,3 a9,9 0 1 0 0.01,0 z M12,7 V12 L15,14"
                                 Stroke="{DynamicResource Text3Brush}" StrokeThickness="1.6"
@@ -136,7 +139,7 @@
                 <DataTemplate x:DataType="vm:GameCardViewModel">
                   <Button Classes="card" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip.Tip="{Binding Name}">
                     <Border Classes="rowbg" Classes.selected="{Binding IsSelected}" Padding="12,8">
-                      <Grid ColumnDefinitions="44,*,Auto,Auto,Auto,Auto,Auto,Auto,36">
+                      <Grid ColumnDefinitions="44,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,36">
                         <Border Grid.Column="0" Width="44" Height="62" CornerRadius="6" ClipToBounds="True"
                                 Background="{Binding FrameBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
                           <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
@@ -152,22 +155,19 @@
                               <TextBlock Text="Playing" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BgBrush}" />
                             </Border>
                           </StackPanel>
-                          <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding DeveloperText}" FontSize="12"
+                          <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding DeveloperText}" FontSize="12" IsVisible="{Binding Columns.ShowDeveloper}"
                                      Foreground="{DynamicResource Text3Brush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
                         </Grid>
 
-                        <TextBlock Grid.Column="2" Margin="12,0,0,0" Width="100" Text="{Binding ReleaseText}" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding ShowRelease}" />
-                        <TextBlock Grid.Column="3" Margin="12,0,0,0" Width="170" Text="{Binding GenresText}" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding ShowGenres}" />
-                        <TextBlock Grid.Column="4" Margin="12,0,0,0" Width="90" Text="{Binding PlayedText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
-                        <TextBlock Grid.Column="5" Margin="12,0,0,0" Width="130" Text="{Binding LastPlayedText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="6" Margin="12,0,0,0" Width="80" Text="{Binding LaunchesText}" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource Text2Brush}" IsVisible="{Binding ShowLaunches}" />
-                        <TextBlock Grid.Column="7" Margin="12,0,0,0" Width="110" Text="{Binding StatusText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+                        <TextBlock Grid.Column="2" Margin="12,0,0,0" Width="170" Text="{Binding PublisherText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowPublisher}" />
+                        <TextBlock Grid.Column="3" Margin="12,0,0,0" Width="100" Text="{Binding ReleaseText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowReleased}" />
+                        <TextBlock Grid.Column="4" Margin="12,0,0,0" Width="170" Text="{Binding GenresText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowGenres}" />
+                        <TextBlock Grid.Column="5" Margin="12,0,0,0" Width="90" Text="{Binding PlayedText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowPlayed}" />
+                        <TextBlock Grid.Column="6" Margin="12,0,0,0" Width="130" Text="{Binding LastPlayedText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowLastPlayed}" />
+                        <TextBlock Grid.Column="7" Margin="12,0,0,0" Width="80" Text="{Binding LaunchesText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowLaunches}" />
+                        <TextBlock Grid.Column="8" Margin="12,0,0,0" Width="110" Text="{Binding StatusText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowStatus}" />
 
-                        <Button Grid.Column="8" Margin="12,0,0,0" Classes="heart" Classes.on="{Binding IsFavorite}" Command="{Binding ToggleFavoriteCommand}"
+                        <Button Grid.Column="9" Margin="12,0,0,0" Classes="heart" Classes.on="{Binding IsFavorite}" Command="{Binding ToggleFavoriteCommand}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Favourite">
                           <Panel>
                             <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"

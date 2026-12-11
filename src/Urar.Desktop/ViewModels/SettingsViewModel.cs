@@ -23,8 +23,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly IStoreImporter _stores;
 
     public SettingsViewModel(IScanLocationRepository locations, ILibraryScanner scanner, IFolderPicker picker, LibraryViewModel library, IDialogService dialogs,
-        IMetadataCredentialStore credentials, MetadataProviderCatalog catalog, IMetadataSettings metadataSettings, MetadataService metadata, IShell shell, IStoreImporter stores)
+        IMetadataCredentialStore credentials, MetadataProviderCatalog catalog, IMetadataSettings metadataSettings, MetadataService metadata, IShell shell, IStoreImporter stores, ViewOptions options)
     {
+        Options = options;
         _stores = stores;
         _credentials = credentials;
         _catalog = catalog;
@@ -46,6 +47,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _picker = picker;
         _library = library;
     }
+
+    public ViewOptions Options { get; }
+
+    public LibraryViewModel Library => _library;
 
     public ObservableCollection<ScanLocationItemViewModel> Locations { get; } = [];
 
