@@ -64,6 +64,20 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _statusIsError;
 
+    [RelayCommand]
+    private void DismissStatus()
+    {
+        StatusText = string.Empty;
+        StatusIsError = false;
+    }
+
+    [RelayCommand]
+    private void DismissMetadataStatus()
+    {
+        MetadataStatus = string.Empty;
+        MetadataIsError = false;
+    }
+
     [ObservableProperty]
     private bool _scanOnStartup = UiStateStore.Load().ScanOnStartup;
 

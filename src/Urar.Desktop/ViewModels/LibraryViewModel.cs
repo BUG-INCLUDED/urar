@@ -45,13 +45,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
         Collections =
         [
             new("All games", LibraryFilter.All, null, SelectItem) { IsSelected = true },
-            new("Installed", LibraryFilter.Installed, null, SelectItem),
             new("Favorites", LibraryFilter.Favorites, null, SelectItem),
             new("Playing", LibraryFilter.Playing, null, SelectItem),
             new("Abandoned", LibraryFilter.Abandoned, null, SelectItem),
             new("Finished", LibraryFilter.Completed, null, SelectItem),
             new("Backlog", LibraryFilter.Backlog, null, SelectItem),
-            new("Missing", LibraryFilter.Missing, null, SelectItem),
             new("Hidden", LibraryFilter.Hidden, null, SelectItem),
         ];
         var remembered = UiStateStore.Load();
