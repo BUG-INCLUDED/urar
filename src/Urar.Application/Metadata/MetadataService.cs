@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Urar.Application.Artwork;
 using Urar.Application.Games;
@@ -12,7 +13,8 @@ public sealed record MetadataRunResult(
     int Unmatched,
     string? Error,
     IReadOnlyList<string>? UnmatchedNames = null,
-    IReadOnlyList<UnmatchedGame>? UnmatchedGames = null);
+    IReadOnlyList<UnmatchedGame>? UnmatchedGames = null,
+    bool Cancelled = false);
 
 public sealed record SourceValue(string SourceId, string SourceName, string Text);
 
@@ -225,8 +227,64 @@ public sealed partial class MetadataService(
         await ApplyAsync(game, externalId, replaceEdits: false, ct: ct);
     }
 
-    /// <summary>Matches every game that has no information yet, or every game when onlyUnmatched is false.</summary>
+    private Dictionary<Guid, string>? _lastRun;
+
+    /// <summary>True when the last bulk fetch changed games and can be undone.</summary>
+    public bool CanUndo => _lastRun is { Count: > 0 };
+
+    /// <summary>
+    /// Puts the games the last bulk fetch changed back as they were before it. Details of those games only:
+    /// what the sources answered stays saved, so a later merge can use it again.
+    /// </summary>
+    public async Task<int> UndoLastRunAsync(CancellationToken ct = default)
+    {
+        var run = _lastRun;
+        _lastRun = null;
+        if (run is null)
+        {
+            return 0;
+        }
+
+        var restored = 0;
+        foreach (var (id, json) in run)
+        {
+            var current = await games.GetAsync(id, ct);
+            var before = JsonSerializer.Deserialize<Game>(json);
+            if (current is null || before is null)
+            {
+                continue;
+            }
+
+            foreach (var property in typeof(Game).GetProperties().Where(p => p.CanWrite && p.Name != nameof(Game.Id)))
+            {
+                property.SetValue(current, property.GetValue(before));
+            }
+
+            await games.UpdateAsync(current, ct);
+            restored++;
+        }
+
+        return restored;
+    }
+
+    /// <summary>
+    /// Matches every game that has no information yet, or every game when onlyUnmatched is false.
+    /// Cancelling keeps what was done so far. The games a run changed can be put back with UndoLastRunAsync.
+    /// </summary>
     public async Task<MetadataRunResult> RefreshLibraryAsync(bool onlyUnmatched, IProgress<string>? progress = null, CancellationToken ct = default)
+    {
+        var backup = new Dictionary<Guid, string>();
+        try
+        {
+            return await RunRefreshAsync(onlyUnmatched, progress, backup, ct);
+        }
+        finally
+        {
+            _lastRun = backup.Count > 0 ? backup : _lastRun;
+        }
+    }
+
+    private async Task<MetadataRunResult> RunRefreshAsync(bool onlyUnmatched, IProgress<string>? progress, Dictionary<Guid, string> backup, CancellationToken ct)
     {
         var all = await games.ListAsync(new GameQuery(IncludeAll: true), ct);
         var todo = all
@@ -239,20 +297,30 @@ public sealed partial class MetadataService(
         var index = 0;
         foreach (var listed in todo)
         {
-            ct.ThrowIfCancellationRequested();
+            if (ct.IsCancellationRequested)
+            {
+                return new MetadataRunResult(matched, unmatched.Count, null, unmatched.Select(u => u.Name).ToList(), unmatched, Cancelled: true);
+            }
+
             index++;
             progress?.Report($"Looking up {listed.Name} ({index} of {todo.Count})…");
             try
             {
                 var game = await games.GetAsync(listed.Id, ct);
+                var before = game is null ? null : JsonSerializer.Serialize(game);
                 if (game is not null && await AutoMatchAsync(game, ct))
                 {
+                    backup[game.Id] = before!;
                     matched++;
                 }
                 else
                 {
                     unmatched.Add(new UnmatchedGame(listed.Id, listed.Name, listed.InstallPath));
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                return new MetadataRunResult(matched, unmatched.Count, null, unmatched.Select(u => u.Name).ToList(), unmatched, Cancelled: true);
             }
             catch (MetadataException ex)
             {

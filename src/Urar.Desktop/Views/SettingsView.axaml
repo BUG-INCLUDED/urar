@@ -73,8 +73,16 @@
             <Button Content="Save and connect" Command="{Binding SaveKeyCommand}" />
             <Button Content="Get a free key" Command="{Binding OpenTwitchConsoleCommand}" />
             <Button Content="Sources and priorities…" Command="{Binding ShowSourcesCommand}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Fetch for games without information" Command="{Binding FetchAllCommand}" />
+            <Button Content="Refresh every game" Command="{Binding RefreshAllCommand}" />
             <Button Content="Review unrecognised games" Command="{Binding ReviewUnmatchedCommand}" />
+            <Button Content="Undo last fetch" Command="{Binding UndoFetchCommand}" IsVisible="{Binding CanUndoFetch}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsFetching}">
+            <ProgressBar IsIndeterminate="True" Width="220" VerticalAlignment="Center" />
+            <Button Content="Cancel" Command="{Binding CancelFetchCommand}" />
           </StackPanel>
           <TextBlock Text="{Binding MetadataStatus}" Classes.error="{Binding MetadataIsError}" TextWrapping="Wrap" Foreground="{DynamicResource Text2Brush}" />
         </StackPanel>

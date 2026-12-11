@@ -376,6 +376,44 @@ public sealed class MultiSourceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task The_last_bulk_fetch_can_be_undone()
+    {
+        var steam = new Source("steam", "Hades", "Steam text", "steam-cover");
+        var (service, _, _) = Build(steam);
+        var game = await AddAsync("Hades");
+        game.Description = "my old text";
+        await _repo.UpdateAsync(game);
+
+        var result = await service.RefreshLibraryAsync(onlyUnmatched: false);
+
+        Assert.Equal(1, result.Matched);
+        Assert.True(service.CanUndo);
+        Assert.Equal("Steam text", (await _repo.GetAsync(game.Id))!.Description);
+
+        Assert.Equal(1, await service.UndoLastRunAsync());
+
+        var back = (await _repo.GetAsync(game.Id))!;
+        Assert.Equal("my old text", back.Description);
+        Assert.Equal(MetadataSourceKind.None, back.MetadataSource);
+        Assert.False(service.CanUndo);
+    }
+
+    [Fact]
+    public async Task Cancelling_a_bulk_fetch_keeps_what_was_done_and_reports_it()
+    {
+        var steam = new Source("steam", "Hades", "Steam text", "steam-cover");
+        var (service, _, _) = Build(steam);
+        await AddAsync("Hades");
+        using var cancel = new CancellationTokenSource();
+        await cancel.CancelAsync();
+
+        var result = await service.RefreshLibraryAsync(onlyUnmatched: false, ct: cancel.Token);
+
+        Assert.True(result.Cancelled);
+        Assert.Equal(0, result.Matched);
+    }
+
+    [Fact]
     public async Task A_manual_match_asks_the_other_sources_about_the_chosen_game()
     {
         var steam = new Source("steam", "Hades II", "Steam text", "steam-cover");

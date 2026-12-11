@@ -206,6 +206,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(FetchAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UndoFetchCommand))]
     [NotifyCanExecuteChangedFor(nameof(ReviewUnmatchedCommand))]
     [NotifyCanExecuteChangedFor(nameof(SaveKeyCommand))]
     private bool _isFetching;
@@ -250,6 +252,56 @@ public sealed partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    private CancellationTokenSource? _fetchCancel;
+
+    [ObservableProperty]
+    private bool _canUndoFetch;
+
+    [RelayCommand]
+    private void CancelFetch() => _fetchCancel?.Cancel();
+
+    [RelayCommand(CanExecute = nameof(CanUseMetadata))]
+    private async Task UndoFetchAsync()
+    {
+        IsFetching = true;
+        try
+        {
+            var restored = await _metadata.UndoLastRunAsync();
+            await _library.ReloadAsync();
+            MetadataIsError = false;
+            MetadataStatus = $"Undone: {restored} games are back as they were before the last fetch.";
+        }
+        finally
+        {
+            IsFetching = false;
+            CanUndoFetch = _metadata.CanUndo;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUseMetadata))]
+    private async Task RefreshAllAsync()
+    {
+        if (!_metadata.IsConfigured)
+        {
+            MetadataIsError = true;
+            MetadataStatus = $"{_catalog.Default.Name} needs your key. Add and save it first, or choose a source that needs none.";
+            return;
+        }
+
+        var sources = string.Join(", ", _catalog.Enabled.Select(p => p.Name));
+        var go = await _dialogs.ConfirmAsync(
+            "Refresh every game?",
+            $"URAR will ask {sources} about every game in your library again and merge the answers. " +
+            "Details you edited by hand are kept. You can cancel while it runs, and undo it afterwards.",
+            "Refresh all");
+        if (!go)
+        {
+            return;
+        }
+
+        await RunBulkAsync(onlyUnmatched: false, reviewUnmatched: false);
+    }
+
     [RelayCommand(CanExecute = nameof(CanUseMetadata))]
     private async Task FetchAllAsync()
     {
@@ -260,28 +312,39 @@ public sealed partial class SettingsViewModel : ViewModelBase
             return;
         }
 
+        await RunBulkAsync(onlyUnmatched: true, reviewUnmatched: true);
+    }
+
+    private async Task RunBulkAsync(bool onlyUnmatched, bool reviewUnmatched)
+    {
         IReadOnlyList<UnmatchedGame> pending = [];
         IsFetching = true;
+        _fetchCancel = new CancellationTokenSource();
         try
         {
             MetadataIsError = false;
             var progress = new Progress<string>(text => MetadataStatus = text);
-            var result = await _metadata.RefreshLibraryAsync(onlyUnmatched: true, progress);
+            var result = await _metadata.RefreshLibraryAsync(onlyUnmatched, progress, _fetchCancel.Token);
             MetadataIsError = result.Error is not null;
             MetadataStatus = result.Error is not null
                 ? $"Stopped: {result.Error} ({result.Matched} matched so far.)"
-                : result.Unmatched == 0
-                    ? $"Done: all {result.Matched} games matched."
-                    : $"Done: {result.Matched} matched. {result.Unmatched} were not recognised: {NamesText(result.UnmatchedNames)}";
+                : result.Cancelled
+                    ? $"Cancelled. {result.Matched} games were updated before it stopped."
+                    : result.Unmatched == 0
+                        ? $"Done: all {result.Matched} games matched."
+                        : $"Done: {result.Matched} matched. {result.Unmatched} were not recognised: {NamesText(result.UnmatchedNames)}";
             await _library.ReloadAsync();
-            if (result.Error is null)
+            if (result.Error is null && !result.Cancelled && reviewUnmatched)
             {
                 pending = result.UnmatchedGames ?? [];
             }
         }
         finally
         {
+            _fetchCancel.Dispose();
+            _fetchCancel = null;
             IsFetching = false;
+            CanUndoFetch = _metadata.CanUndo;
         }
 
         // Games that were not recognised get a page each, so they can be matched by hand right away.
