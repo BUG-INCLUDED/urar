@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Urar.Desktop.ViewModels"
+             x:Class="Urar.Desktop.Views.SteamAccountView"
+             x:DataType="vm:SteamAccountViewModel">
+  <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+          BorderThickness="1" CornerRadius="12" Padding="18">
+    <StackPanel Spacing="12">
+      <StackPanel>
+        <TextBlock Text="Steam account" FontSize="16" FontWeight="SemiBold" />
+        <TextBlock Text="Optional. Brings in the playtime and last-played dates Steam holds for the games you already have in URAR. Your key and ID stay on this computer."
+                   TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+      </StackPanel>
+
+      <TextBlock Text="{Binding SignedInText}" Foreground="{DynamicResource Text2Brush}" />
+
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox Text="{Binding ApiKey}" PasswordChar="•" Watermark="Steam Web API key" />
+        <Button Grid.Column="1" Content="Get a key" Command="{Binding OpenKeyPageCommand}" />
+      </Grid>
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Sign in with Steam" Command="{Binding SignInCommand}" />
+        <Button Content="Save key" Command="{Binding SaveKeyCommand}" />
+        <Button Content="Bring in Steam playtime" Command="{Binding SyncCommand}" />
+        <Button Content="Disconnect" Command="{Binding DisconnectCommand}" />
+      </StackPanel>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="220" HorizontalAlignment="Left" />
+
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Status}" Classes.error="{Binding IsError}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+        <Button Grid.Column="1" Content="✕" Command="{Binding DismissCommand}" Width="28" Height="28" Padding="0"
+                FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
+      </Grid>
+    </StackPanel>
+  </Border>
+</UserControl>

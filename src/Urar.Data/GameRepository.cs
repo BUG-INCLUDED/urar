@@ -36,6 +36,7 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         {
             LibraryFilter.Installed => q.Where(g => g.IsInstalled && !g.IsMissing),
             LibraryFilter.Favorites => q.Where(g => g.IsFavorite),
+            LibraryFilter.NotInstalled => q.Where(g => !g.IsInstalled || g.IsMissing),
             LibraryFilter.Playing => q.Where(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc >= playingSince),
             LibraryFilter.Abandoned => q.Where(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc < abandonedBefore),
             LibraryFilter.Completed => q.Where(g => g.Status == PlayStatus.Completed),
@@ -93,7 +94,8 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             Backlog: await games.CountAsync(g => g.Status != PlayStatus.Completed && g.LaunchCount == 0 && g.LastPlayedAtUtc == null, ct),
             Missing: await games.CountAsync(g => g.IsMissing, ct),
             Hidden: await all.CountAsync(g => g.IsHidden, ct),
-            Abandoned: await games.CountAsync(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc < abandonedBefore, ct));
+            Abandoned: await games.CountAsync(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc < abandonedBefore, ct),
+            NotInstalled: await games.CountAsync(g => !g.IsInstalled || g.IsMissing, ct));
     }
 
     public async Task<IReadOnlyList<TagCount>> GetTagCountsAsync(CancellationToken ct = default)

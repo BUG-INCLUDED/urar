@@ -155,7 +155,7 @@ public sealed class GameRepositoryTests : IDisposable
 
         var counts = await _repo.GetCountsAsync();
 
-        Assert.Equal(new LibraryCounts(3, 1, 1, 1, 1, 1, 1, 0), counts);
+        Assert.Equal(new LibraryCounts(3, 1, 1, 1, 1, 1, 1, 0, 0, 2), counts);
     }
 
     [Fact]

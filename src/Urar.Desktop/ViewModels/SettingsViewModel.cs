@@ -23,9 +23,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly IStoreImporter _stores;
 
     public SettingsViewModel(IScanLocationRepository locations, ILibraryScanner scanner, IFolderPicker picker, LibraryViewModel library, IDialogService dialogs,
-        IMetadataCredentialStore credentials, MetadataProviderCatalog catalog, IMetadataSettings metadataSettings, MetadataService metadata, IShell shell, IStoreImporter stores, ViewOptions options)
+        IMetadataCredentialStore credentials, MetadataProviderCatalog catalog, IMetadataSettings metadataSettings, MetadataService metadata, IShell shell, IStoreImporter stores, ViewOptions options, SteamAccountViewModel steam)
     {
         Options = options;
+        Steam = steam;
         _stores = stores;
         _credentials = credentials;
         _catalog = catalog;
@@ -190,6 +191,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         await _library.RemoveSampleGamesAsync();
         StatusText = "Sample games removed.";
     }
+
+    public SteamAccountViewModel Steam { get; }
 
     public IReadOnlyList<SourceOption> SourceOptions { get; }
 

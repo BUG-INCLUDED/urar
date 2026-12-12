@@ -50,6 +50,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             new("Abandoned", LibraryFilter.Abandoned, null, SelectItem),
             new("Finished", LibraryFilter.Completed, null, SelectItem),
             new("Backlog", LibraryFilter.Backlog, null, SelectItem),
+            new("Not installed", LibraryFilter.NotInstalled, null, SelectItem),
             new("Hidden", LibraryFilter.Hidden, null, SelectItem),
         ];
         var remembered = UiStateStore.Load();
@@ -752,6 +753,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 LibraryFilter.Playing => counts.Playing,
                 LibraryFilter.Completed => counts.Completed,
                 LibraryFilter.Abandoned => counts.Abandoned,
+                LibraryFilter.NotInstalled => counts.NotInstalled,
                 LibraryFilter.Backlog => counts.Backlog,
                 LibraryFilter.Missing => counts.Missing,
                 LibraryFilter.Hidden => counts.Hidden,

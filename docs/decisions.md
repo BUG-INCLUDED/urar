@@ -113,3 +113,11 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Built only from what URAR recorded: the library and its play sessions. Nothing is fetched, no account needed. Time played outside URAR is not counted.
 - Headline numbers (total, last 7 and 30 days, games played, launches), most played games, genres and studios by hours, library by genre and by status.
 - Sidebar no longer lists Installed and Missing.
+
+## Steam account (optional)
+
+- Off by default. Sign in with Steam's own OpenID page in the browser (a temporary loopback address receives the reply, URAR asks Steam to confirm it); the password never reaches URAR. No server.
+- Reading data uses the user's own free Steam Web API key, saved only in `steam-account.json` in the data folder. Never in the repo, never in chat. The Steam profile's game details must be public.
+- "Bring in Steam playtime" updates only games already in the library: Steam's lifetime playtime counts when larger than URAR's (no double counting), and its last-played date counts when newer. It adds no games.
+- The sidebar has a "Not installed" collection (not installed, or install folder gone).
+- Not built yet: showing achievements, manual ticking for games Steam does not track, GOG sign-in. Epic is skipped (no public API).

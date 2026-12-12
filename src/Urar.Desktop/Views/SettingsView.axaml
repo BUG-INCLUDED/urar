@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Urar.Desktop.ViewModels"
+             xmlns:views="using:Urar.Desktop.Views"
              x:Class="Urar.Desktop.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
   <ScrollViewer>
@@ -97,6 +98,8 @@
           </Grid>
         </StackPanel>
       </Border>
+
+      <views:SteamAccountView DataContext="{Binding Steam}" />
 
       <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
               BorderThickness="1" CornerRadius="12" Padding="18">
