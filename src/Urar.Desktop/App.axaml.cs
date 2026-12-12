@@ -66,6 +66,7 @@ public partial class App : Avalonia.Application
         services.AddSingleton<ISteamWebApi>(new SteamWebApi(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
         services.AddSingleton<ISteamLogin>(new SteamOpenIdLogin(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
         services.AddSingleton<SteamSyncService>();
+        services.AddSingleton<SteamAchievementService>();
         services.AddSingleton<SteamAccountViewModel>();
         services.AddSingleton<ISessionStore, SessionStore>();
         services.AddSingleton<StatisticsViewModel>();

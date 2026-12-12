@@ -79,6 +79,60 @@ public class SteamAccountTests
         Assert.Equal(TimeSpan.FromHours(5), known.TotalPlaytime);
     }
 
+    [Fact]
+    public void Achievements_are_read_with_their_rarity()
+    {
+        var percents = SteamWebApi.ParsePercentages("""{"achievementpercentages":{"achievements":[{"name":"WIN","percent":"12.5"},{"name":"LOSE","percent":3.0}]}}""");
+        var list = SteamWebApi.ParseAchievements("""
+            {"playerstats":{"achievements":[
+              {"apiname":"WIN","achieved":1,"unlocktime":1700000000,"name":"Winner","description":"Win once"},
+              {"apiname":"LOSE","achieved":0,"unlocktime":0,"name":"Loser","description":""}],"success":true}}
+            """, percents);
+
+        Assert.Equal(2, list.Count);
+        Assert.True(list[0].Unlocked);
+        Assert.NotNull(list[0].UnlockedAtUtc);
+        Assert.Equal(12.5, list[0].GlobalPercent);
+        Assert.False(list[1].Unlocked);
+        Assert.Null(list[1].UnlockedAtUtc);
+        Assert.Equal(3.0, list[1].GlobalPercent);
+    }
+
+    [Fact]
+    public void A_game_without_stats_has_no_achievements_and_a_private_profile_says_so()
+    {
+        Assert.Empty(SteamWebApi.ParseAchievements("""{"playerstats":{"error":"Requested app has no stats","success":false}}"""));
+        Assert.Throws<SteamApiException>(() => SteamWebApi.ParseAchievements("""{"playerstats":{"error":"Profile is not public","success":false}}"""));
+    }
+
+    [Fact]
+    public async Task Achievements_are_asked_once_per_game_and_skipped_without_a_steam_link()
+    {
+        var api = new FakeApi([]);
+        var service = new SteamAchievementService(api, new MemoryStore(new SteamAccountData("76561198000000000", "key")));
+        var steamGame = new Game { Name = "S", SourceStore = SourceStore.Steam, SourceId = "440" };
+
+        Assert.Single((await service.GetAsync(steamGame))!);
+        Assert.Single((await service.GetAsync(steamGame))!);
+        Assert.Equal(1, api.AchievementCalls);
+        Assert.Null(await service.GetAsync(new Game { Name = "G", SourceStore = SourceStore.Gog, SourceId = "7" }));
+        Assert.Null(await new SteamAchievementService(api, new MemoryStore(new SteamAccountData())).GetAsync(steamGame));
+    }
+
+    [Fact]
+    public void Unlocked_achievements_come_first_newest_on_top_then_the_commonest_locked()
+    {
+        var ordered = SteamAchievementService.Order(
+        [
+            new SteamAchievement("a", "Rare", "", false, null, 1),
+            new SteamAchievement("b", "Old", "", true, Last.AddDays(-9), 10),
+            new SteamAchievement("c", "Common", "", false, null, 60),
+            new SteamAchievement("d", "New", "", true, Last, 5),
+        ]);
+
+        Assert.Equal(["New", "Old", "Common", "Rare"], ordered.Select(a => a.Name));
+    }
+
     private sealed class MemoryStore(SteamAccountData data) : ISteamAccountStore
     {
         public SteamAccountData Load() => data;
@@ -88,5 +142,13 @@ public class SteamAccountTests
     private sealed class FakeApi(IReadOnlyList<SteamOwnedGame> games) : ISteamWebApi
     {
         public Task<IReadOnlyList<SteamOwnedGame>> GetOwnedGamesAsync(string apiKey, string steamId, CancellationToken ct = default) => Task.FromResult(games);
+
+        public int AchievementCalls { get; private set; }
+
+        public Task<IReadOnlyList<SteamAchievement>> GetAchievementsAsync(string apiKey, string steamId, string appId, CancellationToken ct = default)
+        {
+            AchievementCalls++;
+            return Task.FromResult<IReadOnlyList<SteamAchievement>>([new SteamAchievement("A", "First", "Do it", true, Last, 50)]);
+        }
     }
 }

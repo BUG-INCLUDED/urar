@@ -121,3 +121,10 @@ A running record of what was decided and why. Newer decisions replace older ones
 - "Bring in Steam playtime" updates only games already in the library: Steam's lifetime playtime counts when larger than URAR's (no double counting), and its last-played date counts when newer. It adds no games.
 - The sidebar has a "Not installed" collection (not installed, or install folder gone).
 - Not built yet: showing achievements, manual ticking for games Steam does not track, GOG sign-in. Epic is skipped (no public API).
+
+## Steam achievements
+
+- Shown in a game's details for games with a Steam id, when the Steam account is connected: unlocked count, each achievement with description, unlock date and the share of players who have it. Unlocked first (newest on top), then the commonest locked. The first 40 are listed.
+- Read on demand from the Steam Web API with the user's own key and remembered for the run; "Bring in Steam playtime" and disconnecting clear it. Nothing is stored in the database.
+- Needs the Steam profile's game details to be public. Games with no achievements show no section.
+- Not built: icons, a hidden-achievement reveal, manual ticking for games Steam does not track, GOG.

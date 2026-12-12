@@ -1,19 +1,23 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Urar.Application.Steam;
 using Urar.Domain.Games;
 
 namespace Urar.Desktop.ViewModels;
 
 /// <summary>What the details panel and the quick view show for one game. Every button goes through <see cref="RunAsync"/>.</summary>
-public sealed partial class GameDetailsViewModel
+public sealed partial class GameDetailsViewModel : ObservableObject
 {
     private readonly Game _game;
     private readonly Func<GameAction, Task> _run;
 
-    public GameDetailsViewModel(Game game, Func<GameAction, Task> run, Action<IReadOnlyList<string>, int>? openViewer = null, ViewOptions? options = null)
+    public GameDetailsViewModel(Game game, Func<GameAction, Task> run, Action<IReadOnlyList<string>, int>? openViewer = null, ViewOptions? options = null,
+        Func<Game, Task<IReadOnlyList<SteamAchievement>?>>? loadAchievements = null)
     {
         Options = options ?? new ViewOptions();
         _game = game;
@@ -56,6 +60,57 @@ public sealed partial class GameDetailsViewModel
         }
 
         ShotItems = shots;
+
+        if (loadAchievements is not null)
+        {
+            _ = LoadAchievementsAsync(loadAchievements);
+        }
+    }
+
+    private const int AchievementLimit = 40;
+
+    public ObservableCollection<AchievementItem> AchievementItems { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAchievements))]
+    private string _achievementsSummary = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAchievements))]
+    private string _achievementsProblem = string.Empty;
+
+    [ObservableProperty]
+    private string _achievementsMore = string.Empty;
+
+    /// <summary>The section appears only when Steam has something to say about this game.</summary>
+    public bool ShowAchievements => AchievementsSummary.Length > 0 || AchievementsProblem.Length > 0;
+
+    private async Task LoadAchievementsAsync(Func<Game, Task<IReadOnlyList<SteamAchievement>?>> load)
+    {
+        try
+        {
+            if (await load(_game) is not { Count: > 0 } list)
+            {
+                return;
+            }
+
+            var unlocked = list.Count(a => a.Unlocked);
+            AchievementsSummary = $"{unlocked} of {list.Count} unlocked";
+            foreach (var a in list.Take(AchievementLimit))
+            {
+                AchievementItems.Add(AchievementItem.From(a));
+            }
+
+            AchievementsMore = list.Count > AchievementLimit ? $"and {list.Count - AchievementLimit} more" : string.Empty;
+        }
+        catch (SteamApiException ex)
+        {
+            AchievementsProblem = ex.Message;
+        }
+        catch (Exception)
+        {
+            AchievementsProblem = "Could not read achievements from Steam.";
+        }
     }
 
     public ViewOptions Options { get; }
@@ -88,6 +143,25 @@ public sealed partial class GameDetailsViewModel
     [RelayCommand] private Task Edit() => _run(GameAction.Edit);
     [RelayCommand] private Task ToggleFavorite() => _run(GameAction.ToggleFavorite);
     [RelayCommand] private Task ChooseExecutable() => _run(GameAction.ChooseExecutable);
+}
+
+public sealed record AchievementItem(string Name, string Description, string Mark, string Detail, double Opacity)
+{
+    public static AchievementItem From(SteamAchievement a)
+    {
+        var parts = new List<string>();
+        if (a.Unlocked && a.UnlockedAtUtc is { } at)
+        {
+            parts.Add($"Unlocked {at.ToLocalTime():MMM d, yyyy}");
+        }
+
+        if (a.GlobalPercent is { } p)
+        {
+            parts.Add($"{p.ToString("0.#", CultureInfo.InvariantCulture)}% of players");
+        }
+
+        return new AchievementItem(a.Name, a.Description, a.Unlocked ? "✓" : "○", string.Join(" · ", parts), a.Unlocked ? 1.0 : 0.6);
+    }
 }
 
 public sealed record ShotItem(Bitmap Image, Stretch Fit, ICommand OpenCommand);

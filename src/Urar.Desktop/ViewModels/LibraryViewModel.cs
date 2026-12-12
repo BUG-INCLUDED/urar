@@ -1,4 +1,5 @@
 using Urar.Application.Metadata;
+using Urar.Application.Steam;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -28,11 +29,13 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private Guid? _selectedId;
 
     private readonly MetadataService _metadata;
+    private readonly SteamAchievementService _achievements;
 
     public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker, IGameLauncher launcher,
-        IExecutablePicker exePicker, IShell shell, IDialogService dialogs, MetadataService metadata, ViewOptions options)
+        IExecutablePicker exePicker, IShell shell, IDialogService dialogs, MetadataService metadata, ViewOptions options, SteamAchievementService achievements)
     {
         Options = options;
+        _achievements = achievements;
         options.PropertyChanged += (_, _) => UpdateListColumns();
         _metadata = metadata;
         _exePicker = exePicker;
@@ -175,7 +178,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public ScreenshotViewerViewModel Viewer { get; } = new();
 
     private GameDetailsViewModel CreateDetails(Game game) =>
-        new(game, action => RunGameActionAsync(game.Id, action), Viewer.Open, Options);
+        new(game, action => RunGameActionAsync(game.Id, action), Viewer.Open, Options, g => _achievements.GetAsync(g));
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNotice))]

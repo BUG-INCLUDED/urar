@@ -13,10 +13,12 @@ public sealed partial class SteamAccountViewModel : ViewModelBase
     private readonly SteamSyncService _sync;
     private readonly IShell _shell;
     private readonly LibraryViewModel _library;
+    private readonly SteamAchievementService _achievements;
     private CancellationTokenSource? _cancel;
 
-    public SteamAccountViewModel(ISteamAccountStore store, ISteamLogin login, SteamSyncService sync, IShell shell, LibraryViewModel library)
+    public SteamAccountViewModel(ISteamAccountStore store, ISteamLogin login, SteamSyncService sync, IShell shell, LibraryViewModel library, SteamAchievementService achievements)
     {
+        _achievements = achievements;
         _store = store;
         _login = login;
         _sync = sync;
@@ -78,6 +80,7 @@ public sealed partial class SteamAccountViewModel : ViewModelBase
         {
             var id = await _login.SignInAsync(_shell.OpenUrl, _cancel.Token);
             SteamId = id;
+            _achievements.Forget();
             _store.Save(new SteamAccountData(id, string.IsNullOrWhiteSpace(ApiKey) ? null : ApiKey.Trim()));
             Status = Describe(_store.Load());
         }
@@ -112,6 +115,7 @@ public sealed partial class SteamAccountViewModel : ViewModelBase
         Status = "Asking Steam…";
         try
         {
+            _achievements.Forget();
             var result = await _sync.SyncAsync();
             await _library.ReloadAsync();
             Status = $"You own {result.Owned} games on Steam. {result.Matched} are in your library, {result.Updated} updated with Steam's playtime.";
@@ -131,6 +135,7 @@ public sealed partial class SteamAccountViewModel : ViewModelBase
     private void Disconnect()
     {
         _store.Save(new SteamAccountData());
+        _achievements.Forget();
         SteamId = string.Empty;
         ApiKey = string.Empty;
         IsError = false;

@@ -20,8 +20,14 @@ public sealed record SteamOwnedGame(string AppId, string Name, TimeSpan Playtime
 /// <summary>A problem to show the user as it is: a rejected key, a private profile, no connection.</summary>
 public sealed class SteamApiException(string message) : Exception(message);
 
+/// <summary>One achievement of a game for this player. GlobalPercent is how many players unlocked it, when Steam says.</summary>
+public sealed record SteamAchievement(string ApiName, string Name, string Description, bool Unlocked, DateTime? UnlockedAtUtc, double? GlobalPercent);
+
 public interface ISteamWebApi
 {
+    /// <summary>The player's achievements for one game. Empty when the game has none.</summary>
+    Task<IReadOnlyList<SteamAchievement>> GetAchievementsAsync(string apiKey, string steamId, string appId, CancellationToken ct = default);
+
     Task<IReadOnlyList<SteamOwnedGame>> GetOwnedGamesAsync(string apiKey, string steamId, CancellationToken ct = default);
 }
 

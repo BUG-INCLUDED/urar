@@ -86,6 +86,32 @@
             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" LineHeight="22" />
           </StackPanel>
 
+          <StackPanel Spacing="10" IsVisible="{Binding ShowAchievements}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <TextBlock Text="Achievements" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="1" Text="{Binding AchievementsSummary}" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom" />
+            </Grid>
+            <TextBlock Text="{Binding AchievementsProblem}" IsVisible="{Binding AchievementsProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding AchievementItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AchievementItem">
+                  <Grid ColumnDefinitions="28,*" Margin="0,0,0,10" Opacity="{Binding Opacity}">
+                    <TextBlock Text="{Binding Mark}" FontSize="16" VerticalAlignment="Top" />
+                    <StackPanel Grid.Column="1" Spacing="1">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap"
+                                 IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Text3Brush}" FontSize="12" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding AchievementsMore}" Foreground="{DynamicResource Text3Brush}"
+                       IsVisible="{Binding AchievementsMore, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+
           <StackPanel Spacing="10" IsVisible="{Binding Options.DetailsScreenshots}">
             <TextBlock Text="Screenshots" FontSize="18" FontWeight="SemiBold" />
             <TextBlock Text="No screenshots yet. Use ••• → Fetch information to get some." IsVisible="{Binding !HasShots}"
