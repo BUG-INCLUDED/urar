@@ -10,45 +10,85 @@ public interface ISessionStore
     Task<IReadOnlyList<SessionSlice>> ListAsync(CancellationToken ct = default);
 }
 
-/// <summary>A labelled amount. Fraction is the amount relative to the largest in its list, for drawing a bar.</summary>
-public sealed record StatRow(string Label, double Amount, double Fraction);
+public enum StatsRange { Week, Month, Year, All }
+
+/// <summary>A labelled amount. Fraction is relative to the largest in its list (for a bar), Share is its part of the whole.</summary>
+public sealed record StatRow(string Label, double Amount, double Fraction, double Share = 0);
+
+/// <summary>A number now and the same number for the period just before it.</summary>
+public sealed record PeriodChange(double Current, double Previous)
+{
+    public double Difference => Current - Previous;
+}
+
+/// <summary>One column of the hours-over-time chart. ByGenre lines up with the chart's genre list.</summary>
+public sealed record TimeBucket(string Label, string Title, double Hours, IReadOnlyList<double> ByGenre);
 
 public sealed record LibraryStatistics(
+    StatsRange Range,
     int GameCount,
     int GamesPlayed,
     int Launches,
-    TimeSpan TotalPlaytime,
-    TimeSpan ThisWeek,
-    TimeSpan ThisMonth,
+    TimeSpan Playtime,
+    PeriodChange? PlaytimeChange,
+    PeriodChange? GamesPlayedChange,
+    PeriodChange? LaunchesChange,
     IReadOnlyList<StatRow> TopGames,
     IReadOnlyList<StatRow> GenresByHours,
     IReadOnlyList<StatRow> StudiosByHours,
     IReadOnlyList<StatRow> GenreMakeup,
-    IReadOnlyList<StatRow> StatusMakeup);
+    IReadOnlyList<StatRow> StatusMakeup,
+    IReadOnlyList<string> ChartGenres,
+    IReadOnlyList<TimeBucket> Chart);
 
-/// <summary>All statistics come from what URAR itself saw: the library and the sessions it recorded. Nothing is fetched.</summary>
+/// <summary>
+/// All statistics come from what URAR itself saw: the library and the sessions it recorded, plus the lifetime
+/// playtime brought in from Steam. "All time" uses each game's total; a shorter range uses recorded sessions only,
+/// because Steam's lifetime hours have no dates.
+/// </summary>
 public static class StatisticsCalculator
 {
-    public static LibraryStatistics Compute(IReadOnlyList<Game> games, IReadOnlyList<SessionSlice> sessions, DateTime nowUtc, int top = 6)
+    public const string NoGenre = "No genre";
+    public const string Other = "Other";
+
+    public static TimeSpan Length(StatsRange range) => range switch
     {
-        var played = games.Where(g => g.TotalPlaytime > TimeSpan.Zero || g.LaunchCount > 0).ToList();
-        var weekAgo = nowUtc.AddDays(-7);
-        var monthAgo = nowUtc.AddDays(-30);
+        StatsRange.Week => TimeSpan.FromDays(7),
+        StatsRange.Month => TimeSpan.FromDays(30),
+        StatsRange.Year => TimeSpan.FromDays(365),
+        _ => TimeSpan.Zero,
+    };
 
-        var week = Sum(sessions.Where(s => s.StartedAtUtc >= weekAgo));
-        var month = Sum(sessions.Where(s => s.StartedAtUtc >= monthAgo));
+    public static LibraryStatistics Compute(IReadOnlyList<Game> games, IReadOnlyList<SessionSlice> sessions, DateTime nowUtc, StatsRange range = StatsRange.All, int top = 6)
+    {
+        var byId = games.ToDictionary(g => g.Id);
+        var length = Length(range);
+        var windowed = range != StatsRange.All;
 
-        var topGames = Rows(games.Where(g => g.TotalPlaytime > TimeSpan.Zero).Select(g => (g.Name, g.TotalPlaytime.TotalHours)), top);
+        var inRange = windowed ? sessions.Where(s => s.StartedAtUtc > nowUtc - length && s.StartedAtUtc <= nowUtc).ToList() : sessions.ToList();
+        var before = windowed ? sessions.Where(s => s.StartedAtUtc > nowUtc - length - length && s.StartedAtUtc <= nowUtc - length).ToList() : [];
 
-        var genreHours = games
-            .Where(g => g.TotalPlaytime > TimeSpan.Zero)
-            .SelectMany(g => g.Genres.Distinct().Select(x => (x, g.TotalPlaytime.TotalHours)));
-        var studioHours = games
-            .Where(g => g.TotalPlaytime > TimeSpan.Zero && !string.IsNullOrWhiteSpace(g.Developer))
-            .Select(g => (g.Developer!, g.TotalPlaytime.TotalHours));
-        var genreCount = games.SelectMany(g => g.Genres.Distinct()).Select(x => (x, 1.0));
+        // Hours per game for this range.
+        var hours = windowed
+            ? inRange.GroupBy(s => s.GameId).Where(g => byId.ContainsKey(g.Key)).ToDictionary(g => byId[g.Key], g => g.Sum(s => s.Duration.TotalHours))
+            : games.Where(g => g.TotalPlaytime > TimeSpan.Zero).ToDictionary(g => g, g => g.TotalPlaytime.TotalHours);
+        var total = hours.Values.Sum();
 
-        var status = games
+        var gamesPlayed = windowed ? hours.Count : games.Count(g => g.TotalPlaytime > TimeSpan.Zero || g.LaunchCount > 0);
+        var launches = windowed ? inRange.Count : games.Sum(g => g.LaunchCount);
+
+        PeriodChange? playtimeChange = null, gamesChange = null, launchChange = null;
+        if (windowed)
+        {
+            playtimeChange = new PeriodChange(total, before.Sum(s => s.Duration.TotalHours));
+            gamesChange = new PeriodChange(gamesPlayed, before.Select(s => s.GameId).Distinct().Count());
+            launchChange = new PeriodChange(launches, before.Count);
+        }
+
+        var genreHours = hours.SelectMany(h => GenresOf(h.Key).Select(g => (g, h.Value / GenresOf(h.Key).Count)));
+        var studioHours = hours.Select(h => (string.IsNullOrWhiteSpace(h.Key.Developer) ? "Unknown developer" : h.Key.Developer!, h.Value));
+
+        var statusRows = games
             .GroupBy(g => StatusRules.Of(g, nowUtc))
             .Select(x => (Label: x.Key switch
             {
@@ -56,26 +96,124 @@ public static class StatisticsCalculator
                 EffectiveStatus.Playing => "Playing",
                 EffectiveStatus.Abandoned => "Abandoned",
                 _ => "Not played lately",
-            }, Count: (double)x.Count()));
+            }, Count: (double)x.Count()))
+            .ToList();
+        var genreCounts = games.SelectMany(g => g.Genres.Distinct()).Select(x => (x, 1.0));
+
+        var (chartGenres, chart) = BuildChart(sessions, byId, nowUtc, range);
 
         return new LibraryStatistics(
+            range,
             games.Count,
-            played.Count,
-            games.Sum(g => g.LaunchCount),
-            TimeSpan.FromTicks(games.Sum(g => g.TotalPlaytime.Ticks)),
-            week,
-            month,
-            topGames,
-            Rows(genreHours, top),
-            Rows(studioHours, top),
-            Rows(genreCount, top + 2),
-            Rows(status, 5));
+            gamesPlayed,
+            launches,
+            TimeSpan.FromHours(total),
+            playtimeChange,
+            gamesChange,
+            launchChange,
+            Rows(hours.Select(h => (h.Key.Name, h.Value)), top, total),
+            Rows(genreHours, top, total),
+            Rows(studioHours, top, total),
+            Rows(genreCounts, top + 2, games.Count),
+            Rows(statusRows, 5, statusRows.Sum(r => r.Count)),
+            chartGenres,
+            chart);
     }
 
-    private static TimeSpan Sum(IEnumerable<SessionSlice> sessions) => TimeSpan.FromTicks(sessions.Sum(s => s.Duration.Ticks));
+    private static List<string> GenresOf(Game game)
+    {
+        var genres = game.Genres.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return genres.Count == 0 ? [NoGenre] : genres;
+    }
 
-    /// <summary>Adds up amounts per label, keeps the biggest, and scales each against the largest.</summary>
-    private static IReadOnlyList<StatRow> Rows(IEnumerable<(string Label, double Amount)> items, int take)
+    /// <summary>Columns over time: days for a week or month, months for a year or everything. Each column is split by the biggest genres.</summary>
+    private static (IReadOnlyList<string> Genres, IReadOnlyList<TimeBucket> Buckets) BuildChart(
+        IReadOnlyList<SessionSlice> sessions, IReadOnlyDictionary<Guid, Game> byId, DateTime now, StatsRange range)
+    {
+        var spans = Spans(sessions, now, range);
+        if (spans.Count == 0)
+        {
+            return (Array.Empty<string>(), Array.Empty<TimeBucket>());
+        }
+
+        var from = spans[0].Start;
+        var used = sessions.Where(s => s.StartedAtUtc >= from && s.StartedAtUtc < spans[^1].End && byId.ContainsKey(s.GameId)).ToList();
+
+        var perGenre = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in used)
+        {
+            var genres = GenresOf(byId[s.GameId]);
+            foreach (var g in genres)
+            {
+                perGenre[g] = perGenre.GetValueOrDefault(g) + s.Duration.TotalHours / genres.Count;
+            }
+        }
+
+        var top = perGenre.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Take(4).Select(p => p.Key).ToList();
+        var hasOther = perGenre.Count > top.Count;
+        var legend = hasOther ? top.Append(Other).ToList() : top;
+
+        var buckets = new List<TimeBucket>();
+        foreach (var (start, end, label, title) in spans)
+        {
+            var cells = new double[legend.Count];
+            foreach (var s in used.Where(s => s.StartedAtUtc >= start && s.StartedAtUtc < end))
+            {
+                var genres = GenresOf(byId[s.GameId]);
+                foreach (var g in genres)
+                {
+                    var i = top.FindIndex(t => string.Equals(t, g, StringComparison.OrdinalIgnoreCase));
+                    cells[i >= 0 ? i : legend.Count - 1] += s.Duration.TotalHours / genres.Count;
+                }
+            }
+
+            buckets.Add(new TimeBucket(label, title, cells.Sum(), cells));
+        }
+
+        return (legend, buckets);
+    }
+
+    private static List<(DateTime Start, DateTime End, string Label, string Title)> Spans(IReadOnlyList<SessionSlice> sessions, DateTime now, StatsRange range)
+    {
+        var spans = new List<(DateTime, DateTime, string, string)>();
+        var today = now.Date;
+        switch (range)
+        {
+            case StatsRange.Week:
+            case StatsRange.Month:
+                var days = range == StatsRange.Week ? 7 : 30;
+                for (var i = days - 1; i >= 0; i--)
+                {
+                    var d = today.AddDays(-i);
+                    var label = range == StatsRange.Week ? d.ToString("ddd") : (i % 5 == 0 || i == days - 1 ? d.Day.ToString() : string.Empty);
+                    spans.Add((d, d.AddDays(1), label, d.ToString("ddd d MMM")));
+                }
+
+                break;
+            default:
+                if (range == StatsRange.All && sessions.Count == 0)
+                {
+                    break;
+                }
+
+                var thisMonth = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                var earliest = range == StatsRange.All ? sessions.Min(s => s.StartedAtUtc) : thisMonth;
+                var earliestMonth = new DateTime(earliest.Year, earliest.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                var windowStart = thisMonth.AddMonths(range == StatsRange.Year ? -11 : -23);
+                var first = range == StatsRange.Year || earliestMonth < windowStart ? windowStart : earliestMonth;
+                for (var m = first; m <= thisMonth; m = m.AddMonths(1))
+                {
+                    spans.Add((m, m.AddMonths(1), m.ToString("MMM"), m.ToString("MMMM yyyy")));
+                }
+
+                break;
+        }
+
+        return spans;
+    }
+
+    /// <summary>Adds up amounts per label, keeps the biggest, and scales each against the largest. Share is each one's part of the whole.</summary>
+    private static IReadOnlyList<StatRow> Rows(IEnumerable<(string Label, double Amount)> items, int take, double whole)
     {
         var grouped = items
             .GroupBy(i => i.Label, StringComparer.OrdinalIgnoreCase)
@@ -85,6 +223,6 @@ public static class StatisticsCalculator
             .Take(take)
             .ToList();
         var max = grouped.Count == 0 ? 1 : grouped[0].Amount;
-        return grouped.Select(i => new StatRow(i.Label, i.Amount, max <= 0 ? 0 : i.Amount / max)).ToList();
+        return grouped.Select(i => new StatRow(i.Label, i.Amount, max <= 0 ? 0 : i.Amount / max, whole <= 0 ? 0 : i.Amount / whole)).ToList();
     }
 }

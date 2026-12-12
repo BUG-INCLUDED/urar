@@ -16,30 +16,76 @@
     <StackPanel Margin="24" Spacing="16">
       <StackPanel>
         <TextBlock Text="Statistics" FontSize="28" FontWeight="SemiBold" />
-        <TextBlock Text="Built from the games you start in URAR. Time played outside URAR is not counted."
+        <TextBlock Text="What you play, how much, and how it changes."
                    Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" TextWrapping="Wrap" />
       </StackPanel>
 
-      <UniformGrid Columns="5">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <ComboBox ItemsSource="{Binding Ranges}" SelectedItem="{Binding SelectedRange}" MinWidth="170">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:RangeOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Grid.Column="1" Text="{Binding ChartNote}" Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </Grid>
+
+      <UniformGrid Columns="3">
         <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
-          <TextBlock Text="Total played" Foreground="{DynamicResource Text3Brush}" />
-          <TextBlock Text="{Binding TotalHours}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
-        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
-          <TextBlock Text="Last 7 days" Foreground="{DynamicResource Text3Brush}" />
-          <TextBlock Text="{Binding WeekHours}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
-        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
-          <TextBlock Text="Last 30 days" Foreground="{DynamicResource Text3Brush}" />
-          <TextBlock Text="{Binding MonthHours}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+          <TextBlock Text="{Binding TotalLabel}" Foreground="{DynamicResource Text3Brush}" />
+          <TextBlock Text="{Binding TotalHours}" FontSize="24" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding TotalChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" /></StackPanel></Border>
         <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
           <TextBlock Text="Games played" Foreground="{DynamicResource Text3Brush}" />
-          <TextBlock Text="{Binding GamesPlayed}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+          <TextBlock Text="{Binding GamesPlayed}" FontSize="24" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding GamesChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" /></StackPanel></Border>
         <Border Classes="card"><StackPanel Spacing="4">
           <TextBlock Text="Launches" Foreground="{DynamicResource Text3Brush}" />
-          <TextBlock Text="{Binding Launches}" FontSize="22" FontWeight="SemiBold" /></StackPanel></Border>
+          <TextBlock Text="{Binding Launches}" FontSize="24" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding LaunchesChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" /></StackPanel></Border>
       </UniformGrid>
 
-      <TextBlock Text="Nothing played yet. Start a game from URAR and this page fills in."
-                 IsVisible="{Binding !HasPlaytime}" Foreground="{DynamicResource Text2Brush}" />
+      <Border Classes="card" IsVisible="{Binding ShowChart}">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Hours over time" FontSize="16" FontWeight="SemiBold" />
+          <ItemsControl ItemsSource="{Binding Columns}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChartColumn">
+                <StackPanel Margin="2,0" ToolTip.Tip="{Binding Tip}">
+                  <Border Height="150" Background="Transparent">
+                    <ItemsControl ItemsSource="{Binding Segments}" VerticalAlignment="Bottom">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ChartSegment">
+                          <Border Height="{Binding Height}" Background="{Binding Brush}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Border>
+                  <TextBlock Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource Text3Brush}" Margin="0,6,0,0" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{Binding Legend}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LegendItem">
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,0">
+                  <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Brush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource Text2Brush}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Text="Nothing played in this range. Start a game from URAR, or bring in Steam playtime in Settings, and this page fills in."
+                 IsVisible="{Binding ShowEmpty}" Foreground="{DynamicResource Text2Brush}" />
 
       <UniformGrid Columns="2" IsVisible="{Binding HasPlaytime}">
         <Border Classes="card" Margin="0,0,8,16"><StackPanel Spacing="10">

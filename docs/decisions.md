@@ -137,3 +137,11 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Games already in the library or owned on Steam are dropped by Steam id and by name. Installed or not does not matter. "Not interested" hides a game for good.
 - Links: Steam by id; GOG by its store name when Wikidata knows it, otherwise a GOG search; Epic always a search (Epic has no public lookup).
 - Known limits: games with no Wikidata entry are never found; library games with no Steam id seed by exact name only; the GOG link depends on Wikidata having the GOG id; no "people who own this also own" suggestions (needs a server).
+
+## Statistics, second round
+
+- A range switch (7 days, 30 days, year, all time) drives the whole page. Shorter ranges count recorded sessions only; all time uses each game's total, which includes playtime brought in from Steam (Steam's hours have no dates).
+- Headline numbers (played, games played, launches) show the change against the period just before, except all time.
+- Hours-over-time chart: a column per day (week, month) or per month (year, all time, at most 24), stacked by the four biggest genres plus Other, in greys to keep the app monochrome.
+- Genre hours are split evenly across a game's genres, so shares add up to 100%. Games with no genre count as "No genre".
+- Not built: a habits grid (weekday and time of day), click-through from a bar to its games.
