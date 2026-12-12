@@ -128,3 +128,12 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Read on demand from the Steam Web API with the user's own key and remembered for the run; "Bring in Steam playtime" and disconnecting clear it. Nothing is stored in the database.
 - Needs the Steam profile's game details to be public. Games with no achievements show no section.
 - Not built: icons, a hidden-achievement reveal, manual ticking for games Steam does not track, GOG.
+
+## Discover
+
+- Recommends games the user does not have. No account, no key. Runs in the background when the page is opened and the last run is over a week old (or none), and is remembered in the data folder (`discover`). Refresh runs it again.
+- Sources: Wikidata's public query service (series, developer, publisher, genre, how well known, Steam and GOG ids) and Steam's public store pages (description, picture, price for the top 40). With the Steam account connected, Steam also gives what you own (left out of the results) and your playtime (taste).
+- Ranking: genre first (your genres weighted by hours played, on the 34-genre list; labels outside it are ignored), then bonuses for sharing a series (3), developer (2) or publisher (1) with a game you play, then how well known the game is. Each recommendation says why.
+- Games already in the library or owned on Steam are dropped by Steam id and by name. Installed or not does not matter. "Not interested" hides a game for good.
+- Links: Steam by id; GOG by its store name when Wikidata knows it, otherwise a GOG search; Epic always a search (Epic has no public lookup).
+- Known limits: games with no Wikidata entry are never found; library games with no Steam id seed by exact name only; the GOG link depends on Wikidata having the GOG id; no "people who own this also own" suggestions (needs a server).

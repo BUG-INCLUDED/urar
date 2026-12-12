@@ -15,7 +15,7 @@
       <TextBlock Text="{Binding SignedInText}" Foreground="{DynamicResource Text2Brush}" />
 
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-        <TextBox Text="{Binding ApiKey}" PasswordChar="•" Watermark="Steam Web API key" />
+        <TextBox Text="{Binding ApiKey}" PasswordChar="•" PlaceholderText="Steam Web API key" />
         <Button Grid.Column="1" Content="Get a key" Command="{Binding OpenKeyPageCommand}" />
       </Grid>
 

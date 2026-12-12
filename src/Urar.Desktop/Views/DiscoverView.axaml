@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Urar.Desktop.ViewModels"
+             x:Class="Urar.Desktop.Views.DiscoverView"
+             x:DataType="vm:DiscoverViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="24" Spacing="16">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel>
+          <TextBlock Text="Discover" FontSize="28" FontWeight="SemiBold" />
+          <TextBlock Text="Games you don't have, picked from what you play. Nothing here needs an account or a key."
+                     Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
+          <Button Content="Refresh" Command="{Binding RefreshCommand}" />
+        </StackPanel>
+      </Grid>
+
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" HorizontalAlignment="Left" Width="260" />
+      <TextBlock Text="{Binding Status}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding Note}" Classes="error" TextWrapping="Wrap"
+                 IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="Nothing to suggest yet. Play a few games from URAR, or connect Steam in Settings, then Refresh."
+                 IsVisible="{Binding ShowEmpty}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
+
+      <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DiscoverCardViewModel">
+            <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
+                    BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+              <Grid ColumnDefinitions="230,*" ColumnSpacing="16">
+                <Border Width="230" Height="108" CornerRadius="8" ClipToBounds="True" VerticalAlignment="Top" Background="{Binding ArtBrush}">
+                  <Image Source="{Binding Image}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding Price}" Foreground="{DynamicResource Text2Brush}" />
+                  </Grid>
+                  <TextBlock Text="{Binding Facts}" Foreground="{DynamicResource Text3Brush}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Why}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                             IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                    <Button Content="Steam" Command="{Binding OpenSteamCommand}" IsVisible="{Binding HasSteam}" />
+                    <Button Content="GOG" Command="{Binding OpenGogCommand}" />
+                    <Button Content="Epic" Command="{Binding OpenEpicCommand}" />
+                    <Button Content="Not interested" Command="{Binding NotInterestedCommand}" Background="Transparent" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

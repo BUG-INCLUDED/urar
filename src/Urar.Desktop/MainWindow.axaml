@@ -109,14 +109,16 @@
         <Panel IsVisible="{Binding IsLibrary}">
           <views:LibraryView DataContext="{Binding Library}" />
         </Panel>
+        <Panel IsVisible="{Binding IsDiscover}">
+          <views:DiscoverView DataContext="{Binding Discover}" />
+        </Panel>
         <Panel IsVisible="{Binding IsStatistics}">
           <views:StatisticsView DataContext="{Binding Statistics}" />
         </Panel>
         <Panel IsVisible="{Binding IsSettings}">
           <views:SettingsView DataContext="{Binding Settings}" />
         </Panel>
-        <TextBlock Text="{Binding PlaceholderText}" IsVisible="{Binding IsPlaceholder}"
-                   Foreground="{DynamicResource Text3Brush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+
       </Panel>
     </Grid>
   </Grid>
