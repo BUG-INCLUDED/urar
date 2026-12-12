@@ -66,6 +66,7 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IStoreImporter, StoreImporter>();
         services.AddSingleton<IWikidataClient>(new WikidataClient(new HttpClient { Timeout = TimeSpan.FromSeconds(70) }));
         services.AddSingleton<ISteamStoreCards>(new SteamStoreCards(new HttpClient { Timeout = TimeSpan.FromSeconds(20) }));
+        services.AddSingleton<IStoreLinks>(new StoreLinks(new HttpClient { Timeout = TimeSpan.FromSeconds(20) }));
         services.AddSingleton<IDiscoverStore>(new DiscoverStore(DiscoverStore.DefaultDirectory));
         services.AddSingleton<IDiscoverImages>(new DiscoverImages(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, DiscoverImages.DefaultDirectory));
         services.AddSingleton<DiscoverService>();

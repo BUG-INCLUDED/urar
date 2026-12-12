@@ -3,7 +3,7 @@
              xmlns:vm="using:Urar.Desktop.ViewModels"
              x:Class="Urar.Desktop.Views.DiscoverView"
              x:DataType="vm:DiscoverViewModel">
-  <ScrollViewer>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24" Spacing="16">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel>
@@ -30,9 +30,13 @@
           <DataTemplate x:DataType="vm:DiscoverCardViewModel">
             <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
                     BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
-              <Grid ColumnDefinitions="230,*" ColumnSpacing="16">
+              <Grid ColumnDefinitions="230,*" ColumnSpacing="18">
                 <Border Width="230" Height="108" CornerRadius="8" ClipToBounds="True" VerticalAlignment="Top" Background="{Binding ArtBrush}">
-                  <Image Source="{Binding Image}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+                  <Panel>
+                    <Image Source="{Binding Image}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+                    <TextBlock Text="{Binding Name}" IsVisible="{Binding HasNoImage}" TextWrapping="Wrap" TextAlignment="Center" MaxLines="3"
+                               Foreground="{DynamicResource Text3Brush}" FontWeight="SemiBold" Margin="14" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                  </Panel>
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="6">
                   <Grid ColumnDefinitions="*,Auto">
@@ -40,14 +44,14 @@
                     <TextBlock Grid.Column="1" Text="{Binding Price}" Foreground="{DynamicResource Text2Brush}" />
                   </Grid>
                   <TextBlock Text="{Binding Facts}" Foreground="{DynamicResource Text3Brush}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{Binding Why}" TextWrapping="Wrap" />
-                  <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                  <TextBlock Text="{Binding Why}" TextWrapping="Wrap" FontSize="13" />
+                  <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" FontSize="13" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                              IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
                     <Button Content="Steam" Command="{Binding OpenSteamCommand}" IsVisible="{Binding HasSteam}" />
-                    <Button Content="GOG" Command="{Binding OpenGogCommand}" />
-                    <Button Content="Epic" Command="{Binding OpenEpicCommand}" />
-                    <Button Content="Not interested" Command="{Binding NotInterestedCommand}" Background="Transparent" />
+                    <Button Content="GOG" Command="{Binding OpenGogCommand}" IsVisible="{Binding HasGog}" />
+                    <Button Content="Epic" Command="{Binding OpenEpicCommand}" IsVisible="{Binding HasEpic}" />
+                    <Button Content="Not interested" Command="{Binding NotInterestedCommand}" Background="Transparent" Foreground="{DynamicResource Text3Brush}" />
                   </StackPanel>
                 </StackPanel>
               </Grid>

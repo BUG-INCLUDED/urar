@@ -63,6 +63,7 @@ public static class DiscoverRanker
                 Name = first.Name,
                 SteamAppId = group.Select(h => h.SteamAppId).FirstOrDefault(s => s is not null),
                 GogSlug = group.Select(h => h.GogSlug).FirstOrDefault(s => s is not null),
+                EpicSlug = group.Select(h => h.EpicSlug).FirstOrDefault(s => s is not null),
                 Developer = f?.Developer,
                 Publisher = f?.Publisher,
                 Series = f?.Series,

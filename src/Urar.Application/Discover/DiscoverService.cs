@@ -15,6 +15,7 @@ public sealed class DiscoverService(
     ISteamAccountStore account,
     IWikidataClient wikidata,
     ISteamStoreCards cards,
+    IStoreLinks links,
     IDiscoverStore store,
     IDiscoverImages images)
 {
@@ -23,7 +24,7 @@ public sealed class DiscoverService(
     private const int SeedsByName = 20;
     private const int RelativesKept = 400;
     private const int Recommendations = 80;
-    private const int Enriched = 40;
+    private const int Enriched = Recommendations;
 
     private readonly HashSet<string> _dismissed = store.LoadDismissed();
 
@@ -158,14 +159,14 @@ public sealed class DiscoverService(
 
     private async Task<DiscoverItem> EnrichAsync(DiscoverItem item, CancellationToken ct)
     {
-        if (item.SteamAppId is not { } appId)
-        {
-            return item;
-        }
-
         try
         {
-            if (await cards.GetAsync(appId, ct) is not { } card)
+            // A link exists only for a store that really has the game, found by its exact name.
+            var steamId = item.SteamAppId ?? await links.FindSteamAppIdAsync(item.Name, ct);
+            var gogSlug = item.GogSlug ?? await links.FindGogSlugAsync(item.Name, ct);
+            item = item with { SteamAppId = steamId, GogSlug = gogSlug };
+
+            if (steamId is null || await cards.GetAsync(steamId, ct) is not { } card)
             {
                 return item;
             }

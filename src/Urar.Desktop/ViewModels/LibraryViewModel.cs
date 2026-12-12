@@ -1,4 +1,5 @@
 using Urar.Application.Metadata;
+using Urar.Application.Statistics;
 using Urar.Application.Steam;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -30,11 +31,13 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
     private readonly MetadataService _metadata;
     private readonly SteamAchievementService _achievements;
+    private readonly ISessionStore _sessionStore;
 
     public LibraryViewModel(IGameRepository repository, IArtworkStore artwork, IImagePicker picker, IGameLauncher launcher,
-        IExecutablePicker exePicker, IShell shell, IDialogService dialogs, MetadataService metadata, ViewOptions options, SteamAchievementService achievements)
+        IExecutablePicker exePicker, IShell shell, IDialogService dialogs, MetadataService metadata, ViewOptions options, SteamAchievementService achievements, ISessionStore sessionStore)
     {
         Options = options;
+        _sessionStore = sessionStore;
         _achievements = achievements;
         options.PropertyChanged += (_, _) => UpdateListColumns();
         _metadata = metadata;
@@ -793,12 +796,13 @@ public sealed partial class LibraryViewModel : ViewModelBase
         ];
         var rng = new Random(7);
         var now = DateTime.UtcNow;
+        var sessions = new List<Urar.Domain.Sessions.PlaySession>();
 
         for (var i = 0; i < names.Length; i++)
         {
             var played = i != 10;
             List<string> genres = i % 2 == 0 ? ["RPG", "Action"] : ["Adventure", "Strategy"];
-            await _repository.AddAsync(new Game
+            var sample = new Game
             {
                 Name = names[i],
                 SourceId = $"sample:{Guid.NewGuid():N}",
@@ -814,8 +818,19 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 TotalPlaytime = played ? TimeSpan.FromHours(rng.Next(5, 220)) : TimeSpan.Zero,
                 LaunchCount = played ? rng.Next(1, 90) : 0,
                 LastPlayedAtUtc = played ? now.AddDays(-rng.Next(0, 60)) : null,
-            });
+            };
+            await _repository.AddAsync(sample);
+
+            // A few recorded sessions, so Statistics has something to show for the shorter ranges.
+            for (var n = played ? rng.Next(3, 10) : 0; n > 0; n--)
+            {
+                var started = now.AddDays(-rng.Next(0, 45)).AddHours(-rng.Next(0, 10));
+                var end = started.AddMinutes(rng.Next(30, 210));
+                sessions.Add(new Urar.Domain.Sessions.PlaySession { GameId = sample.Id, StartedAtUtc = started, LastHeartbeatUtc = end, EndedAtUtc = end });
+            }
         }
+
+        await _sessionStore.AddAsync(sessions);
 
         await ReloadAsync();
     }

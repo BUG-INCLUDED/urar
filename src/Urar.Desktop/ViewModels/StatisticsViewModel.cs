@@ -71,6 +71,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
     [ObservableProperty] private string _launchesChange = string.Empty;
     [ObservableProperty] private string _chartNote = string.Empty;
     [ObservableProperty] private string _totalLabel = "Played";
+    [ObservableProperty] private string _emptyText = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowEmpty))]
@@ -118,6 +119,9 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         Launches = s.Launches.ToString(CultureInfo.InvariantCulture);
         LaunchesChange = Change(s.LaunchesChange, period, hours: false);
         HasPlaytime = s.Playtime > TimeSpan.Zero;
+        EmptyText = s.GamesPlayed > 0
+            ? $"You played {s.GamesPlayed} game(s) in this range, but URAR has no hours for it. Hours are recorded when you start a game from URAR."
+            : "Nothing played in this range. Start a game from URAR and this page fills in.";
 
         Fill(TopGames, s.TopGames, hours: true);
         Fill(GenresByHours, s.GenresByHours, hours: true);

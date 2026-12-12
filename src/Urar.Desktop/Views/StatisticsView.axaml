@@ -12,7 +12,7 @@
       <Setter Property="Padding" Value="18" />
     </Style>
   </UserControl.Styles>
-  <ScrollViewer>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24" Spacing="16">
       <StackPanel>
         <TextBlock Text="Statistics" FontSize="28" FontWeight="SemiBold" />
@@ -84,7 +84,7 @@
         </StackPanel>
       </Border>
 
-      <TextBlock Text="Nothing played in this range. Start a game from URAR, or bring in Steam playtime in Settings, and this page fills in."
+      <TextBlock Text="{Binding EmptyText}"
                  IsVisible="{Binding ShowEmpty}" Foreground="{DynamicResource Text2Brush}" />
 
       <UniformGrid Columns="2" IsVisible="{Binding HasPlaytime}">

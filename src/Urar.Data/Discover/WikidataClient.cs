@@ -77,7 +77,7 @@ public sealed class WikidataClient(HttpClient http) : IWikidataClient
             : $"VALUES ?sid {{ {string.Join(" ", seeds.Select(Literal))} }} ?seed wdt:P1733 ?sid .";
 
         return $$"""
-            SELECT ?game ?gameLabel ?steam ?gog ?links ?rel ?seed ?seedLabel WHERE {
+            SELECT ?game ?gameLabel ?steam ?gog ?epic ?links ?rel ?seed ?seedLabel WHERE {
               {{find}}
               { ?seed wdt:P179 ?x . ?game wdt:P179 ?x . BIND("series" AS ?rel) }
               UNION { ?seed wdt:P178 ?x . ?game wdt:P178 ?x . BIND("developer" AS ?rel) }
@@ -87,20 +87,22 @@ public sealed class WikidataClient(HttpClient http) : IWikidataClient
               FILTER(?links >= 8)
               OPTIONAL { ?game wdt:P1733 ?steam }
               OPTIONAL { ?game wdt:P2725 ?gog }
-              FILTER(BOUND(?steam) || BOUND(?gog))
+              OPTIONAL { ?game wdt:P6278 ?epic }
+              FILTER(BOUND(?steam) || BOUND(?gog) || BOUND(?epic))
               SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
             } LIMIT 2000
             """;
     }
 
     public static string BuildGenreQuery(IEnumerable<string> labels) => $$"""
-        SELECT ?game ?gameLabel ?steam ?gog ?links WHERE {
+        SELECT ?game ?gameLabel ?steam ?gog ?epic ?links WHERE {
           VALUES ?gl { {{string.Join(" ", labels.Select(l => Literal(l) + "@en"))}} }
           ?g rdfs:label ?gl .
           ?game wdt:P136 ?g ; wdt:P31 wd:Q7889 ; wikibase:sitelinks ?links .
           OPTIONAL { ?game wdt:P1733 ?steam }
           OPTIONAL { ?game wdt:P2725 ?gog }
-          FILTER(BOUND(?steam) || BOUND(?gog))
+              OPTIONAL { ?game wdt:P6278 ?epic }
+          FILTER(BOUND(?steam) || BOUND(?gog) || BOUND(?epic))
           SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
         } ORDER BY DESC(?links) LIMIT 60
         """;
@@ -142,7 +144,7 @@ public sealed class WikidataClient(HttpClient http) : IWikidataClient
             var links = int.TryParse(Value(row, "links"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var l) ? l : 0;
             var relation = Value(row, "rel") ?? defaultRelation;
             var because = Value(row, "seedLabel") ?? defaultBecause;
-            hits.Add(new WikidataHit(qid, name, Value(row, "steam"), Value(row, "gog"), links, relation, because, QId(Value(row, "seed"))));
+            hits.Add(new WikidataHit(qid, name, Value(row, "steam"), Value(row, "gog"), links, relation, because, QId(Value(row, "seed")), Value(row, "epic")));
         }
 
         return hits;

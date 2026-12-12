@@ -22,7 +22,7 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
         _shell = shell;
         _dismiss = dismiss;
         Name = item.Name;
-        Why = string.Join(" · ", item.Reasons.Take(3));
+        Why = string.Join(" · ", item.Reasons.Take(3).Select(r => r.StartsWith("You play a lot of ", StringComparison.Ordinal) ? "You play a lot of " + Short(r["You play a lot of ".Length..]) : r));
         Description = item.Description ?? string.Empty;
         Price = item.Price ?? string.Empty;
         Image = ImageLoader.Load(item.ImageFile, 460);
@@ -57,6 +57,9 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     public IBrush ArtBrush { get; }
     public bool HasImage => Image is not null;
     public bool HasSteam => _item.SteamAppId is not null;
+    public bool HasGog => _item.GogSlug is { Length: > 0 };
+    public bool HasEpic => _item.EpicSlug is { Length: > 0 };
+    public bool HasNoImage => Image is null;
 
     /// <summary>"Platformer" stays, "Action RPG (ARPG)" becomes "Action RPG".</summary>
     private static string Short(string genre)
@@ -75,12 +78,22 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void OpenGog() => _shell.OpenUrl(_item.GogSlug is { Length: > 0 } slug
-        ? $"https://www.gog.com/game/{Uri.EscapeDataString(slug)}"
-        : $"https://www.gog.com/en/games?query={Uri.EscapeDataString(_item.Name)}");
+    private void OpenGog()
+    {
+        if (_item.GogSlug is { Length: > 0 } slug)
+        {
+            _shell.OpenUrl($"https://www.gog.com/game/{Uri.EscapeDataString(slug)}");
+        }
+    }
 
     [RelayCommand]
-    private void OpenEpic() => _shell.OpenUrl($"https://store.epicgames.com/en-US/browse?q={Uri.EscapeDataString(_item.Name)}&sortBy=relevancy");
+    private void OpenEpic()
+    {
+        if (_item.EpicSlug is { Length: > 0 } slug)
+        {
+            _shell.OpenUrl($"https://store.epicgames.com/en-US/p/{Uri.EscapeDataString(slug)}");
+        }
+    }
 
     [RelayCommand]
     private void NotInterested() => _dismiss(this);

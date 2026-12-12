@@ -8,6 +8,9 @@ public sealed record SessionSlice(Guid GameId, DateTime StartedAtUtc, TimeSpan D
 public interface ISessionStore
 {
     Task<IReadOnlyList<SessionSlice>> ListAsync(CancellationToken ct = default);
+
+    /// <summary>Saves finished sessions, for sample games.</summary>
+    Task AddAsync(IReadOnlyList<Urar.Domain.Sessions.PlaySession> sessions, CancellationToken ct = default);
 }
 
 public enum StatsRange { Week, Month, Year, All }
@@ -51,22 +54,27 @@ public static class StatisticsCalculator
     public const string NoGenre = "No genre";
     public const string Other = "Other";
 
-    public static TimeSpan Length(StatsRange range) => range switch
+    /// <summary>How many calendar days a range covers, today included. Zero for all time.</summary>
+    public static int Days(StatsRange range) => range switch
     {
-        StatsRange.Week => TimeSpan.FromDays(7),
-        StatsRange.Month => TimeSpan.FromDays(30),
-        StatsRange.Year => TimeSpan.FromDays(365),
-        _ => TimeSpan.Zero,
+        StatsRange.Week => 7,
+        StatsRange.Month => 30,
+        StatsRange.Year => 365,
+        _ => 0,
     };
 
     public static LibraryStatistics Compute(IReadOnlyList<Game> games, IReadOnlyList<SessionSlice> sessions, DateTime nowUtc, StatsRange range = StatsRange.All, int top = 6)
     {
         var byId = games.ToDictionary(g => g.Id);
-        var length = Length(range);
-        var windowed = range != StatsRange.All;
+        var days = Days(range);
+        var windowed = days > 0;
 
-        var inRange = windowed ? sessions.Where(s => s.StartedAtUtc > nowUtc - length && s.StartedAtUtc <= nowUtc).ToList() : sessions.ToList();
-        var before = windowed ? sessions.Where(s => s.StartedAtUtc > nowUtc - length - length && s.StartedAtUtc <= nowUtc - length).ToList() : [];
+        // The last 7 days are today and the six days before it, so the page has something to show from the first day.
+        var start = nowUtc.Date.AddDays(-(days - 1));
+        var previousStart = start.AddDays(-days);
+
+        var inRange = windowed ? sessions.Where(s => s.StartedAtUtc >= start && s.StartedAtUtc <= nowUtc).ToList() : sessions.ToList();
+        var before = windowed ? sessions.Where(s => s.StartedAtUtc >= previousStart && s.StartedAtUtc < start).ToList() : [];
 
         // Hours per game for this range.
         var hours = windowed
@@ -74,14 +82,16 @@ public static class StatisticsCalculator
             : games.Where(g => g.TotalPlaytime > TimeSpan.Zero).ToDictionary(g => g, g => g.TotalPlaytime.TotalHours);
         var total = hours.Values.Sum();
 
-        var gamesPlayed = windowed ? hours.Count : games.Count(g => g.TotalPlaytime > TimeSpan.Zero || g.LaunchCount > 0);
+        // A game Steam says was played in the range counts as played, even when URAR has no hours for it.
+        var withoutHours = windowed ? games.Count(g => g.LastPlayedAtUtc >= start && !hours.ContainsKey(g)) : 0;
+        var gamesPlayed = windowed ? hours.Count + withoutHours : games.Count(g => g.TotalPlaytime > TimeSpan.Zero || g.LaunchCount > 0);
         var launches = windowed ? inRange.Count : games.Sum(g => g.LaunchCount);
 
         PeriodChange? playtimeChange = null, gamesChange = null, launchChange = null;
         if (windowed)
         {
             playtimeChange = new PeriodChange(total, before.Sum(s => s.Duration.TotalHours));
-            gamesChange = new PeriodChange(gamesPlayed, before.Select(s => s.GameId).Distinct().Count());
+            gamesChange = withoutHours == 0 ? new PeriodChange(gamesPlayed, before.Select(s => s.GameId).Distinct().Count()) : null;
             launchChange = new PeriodChange(launches, before.Count);
         }
 

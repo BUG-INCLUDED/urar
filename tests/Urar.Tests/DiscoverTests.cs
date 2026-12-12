@@ -124,3 +124,23 @@ public class DiscoverTests
         Assert.Null(SteamStoreCards.Parse("""{"1":{"success":false}}""", "1"));
     }
 }
+
+public class StoreLinkTests
+{
+    [Fact]
+    public void Only_an_exact_name_counts_as_the_game_on_steam()
+    {
+        const string json = """{"items":[{"id":1,"name":"Metro: Last Light Redux"},{"id":43160,"name":"Metro: Last Light"}]}""";
+        Assert.Equal("43160", StoreLinks.ParseSteamSearch(json, "Metro Last Light"));
+        Assert.Null(StoreLinks.ParseSteamSearch(json, "Metro 2033"));
+    }
+
+    [Fact]
+    public void Only_an_exact_name_counts_as_the_game_on_gog()
+    {
+        const string json = """{"products":[{"title":"Hades II","slug":"hades-ii"},{"title":"Hades","slug":"hades"}]}""";
+        Assert.Equal("hades", StoreLinks.ParseGogCatalog(json, "Hades"));
+        Assert.Null(StoreLinks.ParseGogCatalog(json, "Hades III"));
+        Assert.Equal("old", StoreLinks.ParseGogCatalog("""{"products":[{"title":"Old","storeLink":"https://www.gog.com/en/game/old"}]}""", "Old"));
+    }
+}

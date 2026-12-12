@@ -57,6 +57,25 @@ public class StatisticsTests
     }
 
     [Fact]
+    public void A_week_is_today_and_the_six_days_before_and_counts_games_steam_says_were_played()
+    {
+        var a = G("A", 50);
+        var steamOnly = G("Steam only", 50);
+        steamOnly.LastPlayedAtUtc = Now.AddDays(-2);
+        var sessions = new[]
+        {
+            new SessionSlice(a.Id, Now.Date.AddDays(-6).AddHours(1), TimeSpan.FromHours(1)),
+            new SessionSlice(a.Id, Now.Date.AddDays(-7).AddHours(23), TimeSpan.FromHours(5)),
+        };
+
+        var s = StatisticsCalculator.Compute([a, steamOnly], sessions, Now, StatsRange.Week);
+
+        Assert.Equal(TimeSpan.FromHours(1), s.Playtime);
+        Assert.Equal(2, s.GamesPlayed);
+        Assert.Null(s.GamesPlayedChange);
+    }
+
+    [Fact]
     public void Top_games_genres_and_studios_are_ranked_by_hours_with_shares()
     {
         var games = new[]
