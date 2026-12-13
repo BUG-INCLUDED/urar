@@ -168,3 +168,13 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Discover is a grid of tall covers with the release date as a badge. Clicking a card opens the pop-up (price, date, why, Steam/GOG/Epic only where the game exists). The page shows the saved run at once, pictures decode off the UI thread, and a refresh enriches six games at a time and shows the ranked list before pictures arrive.
 - Four themes: Carbon (the original), Pitch OLED, Graphite, Light (warm paper white). Chosen in Settings → Appearance and applied at once. The small dialog windows (confirm, match, information sources) stay dark in every theme for now.
 - Settings is split into pages on the left: Library, Appearance, Game information, Steam account, Maintenance.
+
+## Backlog (open items)
+
+From the visual round, not done yet:
+- The small dialog windows (confirm, match, information sources) stay dark in the Light theme.
+- Discover's Epic lookup is untested and may find no links.
+- Cached Discover results keep wide banners until Refresh.
+- No automated tests cover the new Library, Discover and theme screens.
+
+Earlier backlog: backup/restore (.urar), "Needs attention" collection, real EF migrations, Statistics habits grid and click-through, achievement icons, Inter font bundling, NU1903 SQLite warning, commit signing, virtualised list and grid, per-game preview before bulk metadata apply.
