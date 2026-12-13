@@ -16,6 +16,7 @@ public static class GameMenu
         menu.Items.Add(Item(isFinished ? "Remove finished mark" : "Mark as finished", GameAction.ToggleFinished, run));
         menu.Items.Add(Item("Choose executable…", GameAction.ChooseExecutable, run));
         menu.Items.Add(Item("Open install folder", GameAction.OpenFolder, run));
+        menu.Items.Add(Item("Reset play time…", GameAction.ResetPlaytime, run));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(isHidden ? "Restore to library" : "Hide", GameAction.ToggleHidden, run));
         menu.Items.Add(Item("Remove from library…", GameAction.Remove, run));

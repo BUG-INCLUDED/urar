@@ -79,6 +79,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public IReadOnlyList<SidebarItemViewModel> Collections { get; }
     public ObservableCollection<SidebarItemViewModel> Tags { get; } = [];
 
+    public bool HasTags => Tags.Count > 0;
+
     public IReadOnlyList<SortOption> SortOptions { get; } =
     [
         new("Name", LibrarySort.Name),
@@ -381,6 +383,18 @@ public sealed partial class LibraryViewModel : ViewModelBase
             case GameAction.Remove:
                 await RemoveGameAsync(game);
                 return;
+            case GameAction.ResetPlaytime:
+                if (!await _dialogs.ConfirmAsync(
+                        "Reset play time",
+                        $"Clear the play time, launch count and last played date of \"{game.Name}\"?",
+                        "Reset"))
+                {
+                    return;
+                }
+
+                game.ResetPlaytime();
+                await _sessionStore.RemoveForGameAsync(game.Id);
+                break;
             case GameAction.ToggleFavorite:
                 game.IsFavorite = !game.IsFavorite;
                 break;
@@ -751,6 +765,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 IsSelected = string.Equals(t.Tag, selectedTag, StringComparison.OrdinalIgnoreCase),
             });
         }
+
+        OnPropertyChanged(nameof(HasTags));
 
         // The selected tag no longer exists: fall back to All games.
         if (selectedTag is not null && !Tags.Any(t => t.IsSelected))

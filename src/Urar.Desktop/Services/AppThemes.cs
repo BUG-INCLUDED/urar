@@ -31,9 +31,9 @@ public static class AppThemes
 
     /// <summary>A warm paper white instead of pure white: less glare, and cards still stand out as true white.</summary>
     public static readonly ThemePalette Light = new("light", "Light", true,
-        "#F5F4F1", "#ECEBE7", "#FFFFFF", "#EFEEEA", "#E3E2DD", "#D5D4CE",
-        "#18181B", "#494951", "#6C6C75",
-        "#3A3A40", "#FBE9E4", "#E4B4A8", "#B13A1E");
+        "#F3F2EE", "#E8E7E1", "#FFFFFF", "#F0EFEA", "#DEDDD6", "#C4C3BB",
+        "#141416", "#383840", "#55555E",
+        "#34343A", "#FBE9E4", "#E4B4A8", "#B13A1E");
 
     public static IReadOnlyList<ThemePalette> All { get; } = [Carbon, PitchOled, Graphite, Light];
 
@@ -65,6 +65,26 @@ public static class AppThemes
         Set(app, "ErrorBgBrush", theme.ErrorBg);
         Set(app, "ErrorLineBrush", theme.ErrorLine);
         Set(app, "ErrorTextBrush", theme.ErrorText);
+
+        // The stock controls (text boxes, drop-downs) read their colours from the theme too, so they follow it.
+        foreach (var key in new[] { "TextControlPlaceholderForeground", "TextControlPlaceholderForegroundPointerOver", "TextControlPlaceholderForegroundFocused" })
+        {
+            Set(app, key, theme.Text3);
+        }
+
+        foreach (var key in new[] { "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused", "ComboBoxBackground", "ComboBoxDropDownBackground" })
+        {
+            Set(app, key, theme.Surface1);
+        }
+
+        Set(app, "ComboBoxBackgroundPointerOver", theme.Surface2);
+        Set(app, "ComboBoxBackgroundPressed", theme.Surface2);
+        foreach (var key in new[] { "TextControlBorderBrush", "TextControlBorderBrushPointerOver", "ComboBoxBorderBrush", "ComboBoxBorderBrushPointerOver", "ComboBoxDropDownBorderBrush" })
+        {
+            Set(app, key, theme.Line);
+        }
+
+        Set(app, "TextControlBorderBrushFocused", theme.Text3);
     }
 
     private static void Set(Avalonia.Application app, string key, string hex)

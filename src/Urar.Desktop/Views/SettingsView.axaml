@@ -67,6 +67,8 @@
         </Border>
       </StackPanel>
       <StackPanel Spacing="16" IsVisible="{Binding IsAppearanceTab}">
+        <TextBlock Text="Tip: hold Ctrl and turn the mouse wheel over the Library to make the game cards bigger or smaller."
+                   Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" />
         <Border Classes="group">
           <StackPanel Spacing="14">
             <StackPanel>

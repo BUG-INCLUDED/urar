@@ -205,7 +205,16 @@
       <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
+    <Style Selector="Border.chip">
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="10,3" />
+      <Setter Property="Margin" Value="0,0,6,6" />
+    </Style>
     <Style Selector="Button.pill">
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
       <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />

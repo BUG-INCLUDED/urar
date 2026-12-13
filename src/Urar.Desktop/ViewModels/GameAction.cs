@@ -13,5 +13,6 @@ public enum GameAction
     ChooseExecutable,
     OpenFolder,
     ToggleHidden,
+    ResetPlaytime,
     Remove,
 }

@@ -10,12 +10,15 @@ namespace Urar.Desktop.Services;
 
 internal static class WindowParts
 {
-    public static readonly IBrush Grey = new SolidColorBrush(Color.Parse("#8A8A92"));
-    public static readonly IBrush Red = new SolidColorBrush(Color.Parse("#E98468"));
-    public static readonly IBrush Line = new SolidColorBrush(Color.Parse("#2A2A2E"));
-    public static readonly IBrush Panel = new SolidColorBrush(Color.Parse("#19191B"));
-    public static readonly IBrush Chosen = new SolidColorBrush(Color.Parse("#E8E8EA"));
-    public static readonly IBrush Page = new SolidColorBrush(Color.Parse("#121213"));
+    // The small windows follow the chosen theme; the brushes are made when a window opens.
+    public static IBrush Grey => Brush(AppThemes.Current.Text3);
+    public static IBrush Red => Brush(AppThemes.Current.ErrorText);
+    public static IBrush Line => Brush(AppThemes.Current.Line);
+    public static IBrush Panel => Brush(AppThemes.Current.Surface2);
+    public static IBrush Chosen => Brush(AppThemes.Current.Text);
+    public static IBrush Page => Brush(AppThemes.Current.Surface1);
+
+    private static IBrush Brush(string hex) => new SolidColorBrush(Color.Parse(hex));
 
     public static TextBlock Muted(string text, double size = 12) =>
         new() { Text = text, FontSize = size, Foreground = Grey, TextWrapping = TextWrapping.Wrap };
@@ -49,7 +52,6 @@ internal sealed class SourcesWindow : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = WindowParts.Page;
-        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
 
         var prefs = catalog.Preferences;
         var enabledNow = catalog.Enabled.Select(p => p.Id).ToHashSet();
@@ -177,7 +179,6 @@ internal sealed class InformationWindow : Window
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = WindowParts.Page;
-        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         Content = new ScrollViewer { Content = _body };
         Opened += async (_, _) => await ReloadAsync();
     }

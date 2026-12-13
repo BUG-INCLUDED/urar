@@ -12,6 +12,12 @@ public sealed class SessionStore(IDbContextFactory<UrarDbContext> factory) : ISe
         return sessions.Select(s => new SessionSlice(s.GameId, s.StartedAtUtc, s.Duration)).ToList();
     }
 
+    public async Task RemoveForGameAsync(Guid gameId, CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        await db.PlaySessions.Where(s => s.GameId == gameId).ExecuteDeleteAsync(ct);
+    }
+
     public async Task AddAsync(IReadOnlyList<Urar.Domain.Sessions.PlaySession> sessions, CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct);

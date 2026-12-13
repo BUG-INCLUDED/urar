@@ -38,6 +38,7 @@ public sealed partial class GameDetailsViewModel : ObservableObject
         StatusPill = game.IsMissing ? "Missing" : Formatting.Badge(game) is { Length: > 0 } badge ? badge : "No status";
         PublisherText = string.IsNullOrWhiteSpace(game.Publisher) ? "Unknown" : game.Publisher;
         InfoLine = string.Join(" • ", new[] { game.Developer, game.ReleaseDate?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture) }.Where(t => !string.IsNullOrWhiteSpace(t)));
+        Chips = game.Genres.Concat(new[] { game.Publisher, "Windows" }).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t!).Distinct().ToList();
         HeroRatio = BannerFrames.RatioFor(game);
         IsFavorite = game.IsFavorite;
         IsHidden = game.IsHidden;
@@ -133,6 +134,7 @@ public sealed partial class GameDetailsViewModel : ObservableObject
     public string PublisherText { get; }
     public string InfoLine { get; }
     public string PlatformText => "Windows";
+    public IReadOnlyList<string> Chips { get; }
     public bool IsFinished { get; }
     public double HeroRatio { get; }
     public bool IsFavorite { get; }
@@ -150,6 +152,7 @@ public sealed partial class GameDetailsViewModel : ObservableObject
 
     [RelayCommand] private void Close() => _close?.Invoke();
     [RelayCommand] private Task Play() => _run(GameAction.Play);
+    [RelayCommand] private Task FetchInfo() => _run(GameAction.FetchInfo);
     [RelayCommand] private Task Edit() => _run(GameAction.Edit);
     [RelayCommand] private Task ToggleFavorite() => _run(GameAction.ToggleFavorite);
     [RelayCommand] private Task ChooseExecutable() => _run(GameAction.ChooseExecutable);

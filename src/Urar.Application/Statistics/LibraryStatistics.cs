@@ -11,6 +11,9 @@ public interface ISessionStore
 
     /// <summary>Saves finished sessions, for sample games.</summary>
     Task AddAsync(IReadOnlyList<Urar.Domain.Sessions.PlaySession> sessions, CancellationToken ct = default);
+
+    /// <summary>Deletes every saved session of one game.</summary>
+    Task RemoveForGameAsync(Guid gameId, CancellationToken ct = default) => Task.CompletedTask;
 }
 
 public enum StatsRange { Week, Month, Year, All }

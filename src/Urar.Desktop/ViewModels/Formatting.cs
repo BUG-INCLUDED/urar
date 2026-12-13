@@ -37,6 +37,7 @@ public static class Formatting
     public static string Badge(Game game) =>
         Status(game) is { Length: > 0 } s ? s
         : game.LaunchCount == 0 && game.LastPlayedAtUtc is null ? "Backlog"
+        : game.LastPlayedAtUtc is not null ? "Started"
         : string.Empty;
 
     /// <summary>Minutes below an hour, one decimal below ten hours, whole hours after that.</summary>
@@ -47,9 +48,14 @@ public static class Formatting
             return "Never";
         }
 
+        if (time < TimeSpan.FromMinutes(1))
+        {
+            return "< 1 min";
+        }
+
         if (time.TotalHours < 1)
         {
-            return $"{Math.Max(1, (int)Math.Round(time.TotalMinutes))} min";
+            return $"{(int)Math.Round(time.TotalMinutes)} min";
         }
 
         return time.TotalHours < 10

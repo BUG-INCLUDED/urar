@@ -22,7 +22,7 @@ public sealed partial class GameCardViewModel : ObservableObject
         PlaytimeText = HasPlaytime ? Formatting.Playtime(game.TotalPlaytime) : "Never played";
         CoverBrush = PlaceholderArt.Brush(game.Name);
         CoverImage = ImageLoader.Load(game.CoverPath, 360);
-        CoverStretch = ImageLoader.FitFor(CoverImage, ImageLoader.CoverRatio);
+        CoverStretch = Stretch.UniformToFill;  // A wide cover fills the frame instead of leaving black bars.
         FrameBrush = CoverImage is null ? CoverBrush : new SolidColorBrush(Color.Parse("#1A1A1C"));
         IsFavorite = game.IsFavorite;
         DeveloperText = string.IsNullOrWhiteSpace(game.Developer) ? string.Empty : game.Developer;

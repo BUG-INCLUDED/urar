@@ -206,6 +206,14 @@ public class Game
     private static List<string> CleanList(IEnumerable<string> values) =>
         values.Select(v => v.Trim()).Where(v => v.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+    /// <summary>Clears play time, launch count and last played date.</summary>
+    public void ResetPlaytime()
+    {
+        TotalPlaytime = TimeSpan.Zero;
+        LaunchCount = 0;
+        LastPlayedAtUtc = null;
+    }
+
     /// <summary>Adds a finished session to the game's totals.</summary>
     public void RecordSession(PlaySession session)
     {

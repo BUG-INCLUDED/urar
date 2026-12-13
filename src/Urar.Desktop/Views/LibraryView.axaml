@@ -78,10 +78,10 @@
                         </Grid>
                       </Border>
                       <StackPanel Spacing="3" Margin="12,10,12,12">
-                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding Options.GridShowTitle}"
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding Options.GridShowTitle}" MinHeight="38"
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding DeveloperText}" FontSize="13" Foreground="{DynamicResource Text3Brush}"
-                                   IsVisible="{Binding Options.GridShowDeveloper}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                   IsVisible="{Binding Options.GridShowDeveloper}" MinHeight="18" TextTrimming="CharacterEllipsis" MaxLines="1" />
                         <TextBlock Classes="mono" Text="{Binding PlaytimeText}" FontSize="12" Foreground="{DynamicResource Text3Brush}"
                                    IsVisible="{Binding Options.GridShowPlaytime}" />
                       </StackPanel>
@@ -140,7 +140,7 @@
       </ScrollViewer>
     </Grid>
 
-    <Border Grid.Column="2" IsVisible="{Binding HasSelection}" Background="{DynamicResource SidebarBrush}"
+    <Border Grid.Column="2" IsVisible="{Binding HasSelection}" Background="{DynamicResource Surface1Brush}"
             BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="1,0,0,0">
       <views:GameDetailsView DataContext="{Binding SelectedDetails}" />
     </Border>

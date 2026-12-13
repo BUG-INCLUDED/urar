@@ -30,6 +30,21 @@
       <TextBlock Text="{Binding InfoLine}" Foreground="{DynamicResource Text2Brush}" FontSize="16" Margin="0,-8,0,0"
                  IsVisible="{Binding Options.DetailsInfoLine}" TextWrapping="Wrap" />
 
+      <ItemsControl ItemsSource="{Binding Chips}" Margin="0,-6,0,0" IsVisible="{Binding Options.DetailsInfoLine}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Border Classes="chip">
+              <TextBlock Text="{Binding}" FontSize="13" Foreground="{DynamicResource Text2Brush}" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
       <StackPanel Orientation="Horizontal" Spacing="10">
         <Button Classes="primary" Command="{Binding PlayCommand}">
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -37,7 +52,7 @@
             <TextBlock Text="Play" />
           </StackPanel>
         </Button>
-        <Button Classes="pill" Content="{Binding StatusPill}" Click="OnMoreClick" ToolTip.Tip="Status and more" />
+        <Button Classes="pill" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="{Binding StatusPill}" Click="OnMoreClick" ToolTip.Tip="Status and more" />
         <Button Classes="pill" Padding="0" Width="44" Command="{Binding ToggleFavoriteCommand}" ToolTip.Tip="Favourite">
           <Panel>
             <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
@@ -48,7 +63,7 @@
                   IsVisible="{Binding IsFavorite}" />
           </Panel>
         </Button>
-        <Button Classes="pill" Padding="0" Width="44" Content="•••" Click="OnMoreClick" ToolTip.Tip="More" />
+        <Button Classes="pill" Padding="0" Width="44" Content="•••" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="OnMoreClick" ToolTip.Tip="More" />
       </StackPanel>
 
           <Border IsVisible="{Binding NeedsExecutableCheck}" CornerRadius="10" Background="{DynamicResource Surface2Brush}"
@@ -77,15 +92,11 @@
             </Grid>
           </Border>
 
-          <StackPanel Spacing="10" IsVisible="{Binding Options.DetailsInfoLine}">
-            <TextBlock FontSize="16"><Run Text="Genre: " Foreground="{DynamicResource Text3Brush}" /><Run Text="{Binding GenresText}" /></TextBlock>
-            <TextBlock FontSize="16"><Run Text="Publisher: " Foreground="{DynamicResource Text3Brush}" /><Run Text="{Binding PublisherText}" /></TextBlock>
-            <TextBlock FontSize="16"><Run Text="Platform: " Foreground="{DynamicResource Text3Brush}" /><Run Text="{Binding PlatformText}" /></TextBlock>
-          </StackPanel>
-
           <StackPanel Spacing="8" IsVisible="{Binding Options.DetailsAbout}">
             <TextBlock Text="About" FontSize="18" FontWeight="SemiBold" />
             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" LineHeight="22" />
+            <Button Classes="pill" Height="34" Padding="14,0" HorizontalAlignment="Left" Content="Fetch information"
+                    Command="{Binding FetchInfoCommand}" ToolTip.Tip="Look this game up in your information sources" />
           </StackPanel>
 
           <StackPanel Spacing="10" IsVisible="{Binding ShowAchievements}">
@@ -121,15 +132,15 @@
             <ItemsControl ItemsSource="{Binding ShotItems}" IsVisible="{Binding HasShots}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <UniformGrid Columns="5" />
+                  <WrapPanel />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ShotItem">
-                  <Button Classes="card" Command="{Binding OpenCommand}" Margin="0,0,8,0" ToolTip.Tip="View larger"
-                          HorizontalAlignment="Stretch">
+                  <Button Classes="card" Command="{Binding OpenCommand}" Margin="0,0,8,8" Padding="0" ToolTip.Tip="View larger"
+                          Width="150" Height="84">
                     <Border Classes="shot" CornerRadius="6" ClipToBounds="True">
-                      <Image Source="{Binding Image}" Stretch="Uniform" />
+                      <Image Source="{Binding Image}" Stretch="UniformToFill" />
                     </Border>
                   </Button>
                 </DataTemplate>

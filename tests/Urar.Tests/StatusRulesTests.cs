@@ -14,15 +14,22 @@ public class StatusRulesTests
 
     [Fact]
     public void Played_in_the_last_30_days_is_playing() =>
-        Assert.Equal(EffectiveStatus.Playing, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-29) }));
+        Assert.Equal(EffectiveStatus.Playing, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-29), TotalPlaytime = TimeSpan.FromHours(1) }));
 
     [Fact]
     public void Between_30_and_90_days_has_no_status() =>
-        Assert.Equal(EffectiveStatus.None, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-60) }));
+        Assert.Equal(EffectiveStatus.None, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-60), TotalPlaytime = TimeSpan.FromHours(1) }));
 
     [Fact]
     public void Untouched_for_over_90_days_is_abandoned() =>
-        Assert.Equal(EffectiveStatus.Abandoned, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-91) }));
+        Assert.Equal(EffectiveStatus.Abandoned, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-91), TotalPlaytime = TimeSpan.FromHours(1) }));
+
+    [Fact]
+    public void A_launch_of_a_few_seconds_is_not_playing_or_abandoned()
+    {
+        Assert.Equal(EffectiveStatus.None, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-1), TotalPlaytime = TimeSpan.FromSeconds(40) }));
+        Assert.Equal(EffectiveStatus.None, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-200), TotalPlaytime = TimeSpan.FromMinutes(1) }));
+    }
 
     [Fact]
     public void Finished_wins_over_play_history() =>

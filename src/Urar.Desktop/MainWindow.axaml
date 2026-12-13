@@ -66,7 +66,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <TextBlock Text="Tags" FontSize="13" FontWeight="Medium"
+            <TextBlock Text="Tags" FontSize="13" FontWeight="Medium" IsVisible="{Binding Library.HasTags}"
                        Foreground="{DynamicResource Text3Brush}" Margin="12,18,0,6" />
             <ItemsControl ItemsSource="{Binding Library.Tags}">
               <ItemsControl.ItemTemplate>

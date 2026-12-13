@@ -70,22 +70,23 @@
     <!-- The same pop-up the Library used to have: cover, price, date and the stores that really sell the game. -->
     <Panel IsVisible="{Binding IsDetailsOpen}">
       <Border Background="#B0000000" PointerPressed="OnScrimPressed" />
-      <Border Width="780" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="14" ClipToBounds="True"
+      <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="14" ClipToBounds="True"
               Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
               Margin="24">
-        <Grid DataContext="{Binding Selected}" x:DataType="vm:DiscoverCardViewModel" ColumnDefinitions="260,*">
-          <Border Background="{Binding ArtBrush}" ClipToBounds="True">
+        <Grid DataContext="{Binding Selected}" x:DataType="vm:DiscoverCardViewModel" ColumnDefinitions="Auto,*">
+          <Border Background="{Binding ArtBrush}" ClipToBounds="True" Width="84" Height="126" CornerRadius="6"
+                  VerticalAlignment="Top" Margin="22,26,0,0">
             <Grid>
               <Image Source="{Binding Image}" Stretch="{Binding ImageStretch}" IsVisible="{Binding HasImage}" />
               <TextBlock Text="{Binding Name}" IsVisible="{Binding HasNoImage}" TextWrapping="Wrap" TextAlignment="Center" MaxLines="4"
-                         Foreground="#F4F4F5" FontWeight="Bold" FontSize="18" Margin="18" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                         Foreground="#F4F4F5" FontWeight="Bold" FontSize="10" Margin="6" VerticalAlignment="Center" HorizontalAlignment="Center" />
             </Grid>
           </Border>
 
-          <ScrollViewer Grid.Column="1" MaxHeight="560">
+          <ScrollViewer Grid.Column="1" MaxHeight="520">
             <StackPanel Margin="26,22,22,26" Spacing="14">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="{Binding Name}" FontSize="26" FontWeight="Bold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" />
                 <Button Grid.Column="1" Content="✕" Click="OnCloseClick" Width="34" Height="34" Padding="0" Margin="12,0,0,0"
                         VerticalAlignment="Top" Background="Transparent" BorderThickness="0" FontSize="15"
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Close (Esc)" />

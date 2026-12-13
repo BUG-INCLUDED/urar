@@ -74,8 +74,8 @@ public sealed class DialogService(MetadataProviderCatalog catalog, MetadataServi
 /// <summary>One page per game that was not recognised. Matches are applied as you go, so closing early loses nothing.</summary>
 internal sealed class ReviewWindow : Window
 {
-    private static readonly IBrush Grey = new SolidColorBrush(Color.Parse("#8A8A92"));
-    private static readonly IBrush Red = new SolidColorBrush(Color.Parse("#E98468"));
+    private static IBrush Grey => WindowParts.Grey;
+    private static IBrush Red => WindowParts.Red;
 
     private readonly IReadOnlyList<ReviewItem> _items;
     private readonly Func<string, Task<IReadOnlyList<MetadataMatch>>> _search;
@@ -107,8 +107,7 @@ internal sealed class ReviewWindow : Window
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.Parse("#121213"));
-        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+        Background = WindowParts.Page;
 
         var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(18, 0), VerticalContentAlignment = VerticalAlignment.Center };
         find.Click += async (_, _) => await RunSearchAsync();
@@ -244,7 +243,7 @@ internal sealed class MatchWindow : Window
     private readonly ComboBox _source = new() { MinWidth = 200 };
     private readonly TextBox _query = new() { PlaceholderText = "Game name", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ListBox _results = new() { Height = 260 };
-    private readonly TextBlock _status = new() { FontSize = 12, Foreground = new SolidColorBrush(Color.Parse("#8A8A92")), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = new() { FontSize = 12, Foreground = WindowParts.Grey, TextWrapping = TextWrapping.Wrap };
     private readonly Button _use = new() { Content = "Use this match", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = false };
     private IReadOnlyList<MetadataMatch> _found = [];
 
@@ -260,8 +259,7 @@ internal sealed class MatchWindow : Window
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.Parse("#121213"));
-        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+        Background = WindowParts.Page;
         _query.Text = gameName;
 
         var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(18, 0), VerticalContentAlignment = VerticalAlignment.Center };
@@ -305,7 +303,7 @@ internal sealed class MatchWindow : Window
                     Orientation = Orientation.Horizontal,
                     Spacing = 10,
                     IsVisible = sources.Count > 0,
-                    Children = { new TextBlock { Text = "Search in", VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(Color.Parse("#8A8A92")) }, _source },
+                    Children = { new TextBlock { Text = "Search in", VerticalAlignment = VerticalAlignment.Center, Foreground = WindowParts.Grey }, _source },
                 },
                 searchRow,
                 _results,
@@ -362,8 +360,7 @@ internal sealed class ConfirmWindow : Window
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.Parse("#121213"));
-        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+        Background = WindowParts.Page;
 
         var confirm = new Button { Content = confirmText, Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
         confirm.Classes.Add("primary");
