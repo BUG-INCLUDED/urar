@@ -5,25 +5,21 @@ using Urar.Desktop.Services;
 
 namespace Urar.Desktop.ViewModels;
 
-/// <summary>The optional Steam connection in Settings: sign in, save the personal key, bring Steam's playtime into the library.</summary>
+/// <summary>The optional Steam connection in Settings: sign in and save the personal key. Used for achievements only.</summary>
 public sealed partial class SteamAccountViewModel : ViewModelBase
 {
     private readonly ISteamAccountStore _store;
     private readonly ISteamLogin _login;
-    private readonly SteamSyncService _sync;
     private readonly IShell _shell;
-    private readonly LibraryViewModel _library;
     private readonly SteamAchievementService _achievements;
     private CancellationTokenSource? _cancel;
 
-    public SteamAccountViewModel(ISteamAccountStore store, ISteamLogin login, SteamSyncService sync, IShell shell, LibraryViewModel library, SteamAchievementService achievements)
+    public SteamAccountViewModel(ISteamAccountStore store, ISteamLogin login, IShell shell, SteamAchievementService achievements)
     {
         _achievements = achievements;
         _store = store;
         _login = login;
-        _sync = sync;
         _shell = shell;
-        _library = library;
         var data = store.Load();
         _steamId = data.SteamId ?? string.Empty;
         _apiKey = data.ApiKey ?? string.Empty;
@@ -45,7 +41,7 @@ public sealed partial class SteamAccountViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy))]
-    [NotifyCanExecuteChangedFor(nameof(SignInCommand), nameof(SaveKeyCommand), nameof(SyncCommand), nameof(DisconnectCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SignInCommand), nameof(SaveKeyCommand), nameof(DisconnectCommand))]
     private bool _isBusy;
 
     public bool IsNotBusy => !IsBusy;
@@ -54,7 +50,7 @@ public sealed partial class SteamAccountViewModel : ViewModelBase
 
     private static string Describe(SteamAccountData data) => data switch
     {
-        { IsConnected: true } => "Connected. Use \"Bring in Steam playtime\" to update your library.",
+        { IsConnected: true } => "Connected. Used for achievements, and to keep games you own out of Discover.",
         { SteamId.Length: > 0 } => "Signed in. Add your Steam Web API key to finish.",
         _ => "Not connected. Steam stays optional: nothing here is needed to use URAR.",
     };
@@ -108,30 +104,6 @@ public sealed partial class SteamAccountViewModel : ViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(IsNotBusy))]
-    private async Task SyncAsync()
-    {
-        IsBusy = true;
-        IsError = false;
-        Status = "Asking Steam…";
-        try
-        {
-            _achievements.Forget();
-            var result = await _sync.SyncAsync();
-            await _library.ReloadAsync();
-            Status = $"You own {result.Owned} games on Steam. {result.Matched} are in your library, {result.Updated} updated with Steam's playtime.";
-        }
-        catch (SteamApiException ex)
-        {
-            IsError = true;
-            Status = ex.Message;
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    [RelayCommand(CanExecute = nameof(IsNotBusy))]
     private void Disconnect()
     {
         _store.Save(new SteamAccountData());
@@ -139,6 +111,6 @@ public sealed partial class SteamAccountViewModel : ViewModelBase
         SteamId = string.Empty;
         ApiKey = string.Empty;
         IsError = false;
-        Status = "Disconnected. Playtime already brought in stays.";
+        Status = "Disconnected.";
     }
 }

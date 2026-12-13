@@ -19,19 +19,6 @@ public class SteamAccountTests
     }
 
     [Fact]
-    public void Steam_playtime_counts_only_when_larger()
-    {
-        var game = new Game { Name = "A", TotalPlaytime = TimeSpan.FromHours(3), LastPlayedAtUtc = Last };
-
-        Assert.False(SteamSync.Apply(game, new SteamOwnedGame("1", "A", TimeSpan.FromHours(2), Last.AddDays(-5))));
-        Assert.Equal(TimeSpan.FromHours(3), game.TotalPlaytime);
-
-        Assert.True(SteamSync.Apply(game, new SteamOwnedGame("1", "A", TimeSpan.FromHours(10), Last.AddDays(2))));
-        Assert.Equal(TimeSpan.FromHours(10), game.TotalPlaytime);
-        Assert.Equal(Last.AddDays(2), game.LastPlayedAtUtc);
-    }
-
-    [Fact]
     public void Owned_games_are_read_from_steams_answer()
     {
         var games = SteamWebApi.ParseOwnedGames("""
@@ -61,23 +48,6 @@ public class SteamAccountTests
         Assert.Null(SteamOpenIdLogin.ReadSteamId("https://evil.example/openid/id/76561198000000000"));
         Assert.Null(SteamOpenIdLogin.ReadSteamId("https://steamcommunity.com/openid/id/abc"));
         Assert.Null(SteamOpenIdLogin.ReadSteamId(null));
-    }
-
-    [Fact]
-    public async Task Sync_updates_only_library_games_steam_knows()
-    {
-        using var db = new TestDbFactory();
-        var repo = new GameRepository(db);
-        await repo.AddAsync(new Game { Name = "Known", SourceStore = SourceStore.Steam, SourceId = "440" });
-        await repo.AddAsync(new Game { Name = "Other", SourceStore = SourceStore.Gog, SourceId = "7" });
-
-        var store = new MemoryStore(new SteamAccountData("76561198000000000", "key"));
-        var api = new FakeApi([new SteamOwnedGame("440", "Known", TimeSpan.FromHours(5), Last), new SteamOwnedGame("999", "Unowned here", TimeSpan.FromHours(1), null)]);
-        var result = await new SteamSyncService(repo, api, store).SyncAsync();
-
-        Assert.Equal(new SteamSyncResult(2, 1, 1), result);
-        var known = (await repo.ListAsync(new GameQuery())).Single(g => g.Name == "Known");
-        Assert.Equal(TimeSpan.FromHours(5), known.TotalPlaytime);
     }
 
     [Fact]

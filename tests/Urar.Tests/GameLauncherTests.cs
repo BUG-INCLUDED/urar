@@ -9,11 +9,13 @@ public sealed class GameLauncherTests : IDisposable
     private readonly TestDbFactory _db = new();
     private readonly GameRepository _games;
     private readonly GameLauncher _launcher;
+    private readonly SessionStore _sessions;
 
     public GameLauncherTests()
     {
         _games = new GameRepository(_db);
-        _launcher = new GameLauncher(_games);
+        _launcher = new GameLauncher(_games, new SessionStore(_db));
+        _sessions = new SessionStore(_db);
     }
 
     public void Dispose() => _db.Dispose();
@@ -50,5 +52,19 @@ public sealed class GameLauncherTests : IDisposable
         Assert.Equal(TimeSpan.FromMinutes(120), saved!.TotalPlaytime);
         Assert.Equal(2, saved.LaunchCount);
         Assert.Equal(start.AddHours(3).AddMinutes(30), saved.LastPlayedAtUtc);
+
+        // The sessions themselves are kept, which is what Statistics counts for the shorter ranges.
+        var slices = await _sessions.ListAsync();
+        Assert.Equal(2, slices.Count);
+        Assert.Equal(TimeSpan.FromMinutes(120), TimeSpan.FromTicks(slices.Sum(s => s.Duration.Ticks)));
+    }
+
+    [Fact]
+    public void A_program_counts_as_the_game_only_when_it_runs_from_the_games_folder()
+    {
+        Assert.True(GameLauncher.IsUnder(@"D:\Games\Hades\x64\Hades.exe", @"D:\Games\Hades"));
+        Assert.True(GameLauncher.IsUnder(@"d:\games\hades\Hades.exe", @"D:\Games\Hades\"));
+        Assert.False(GameLauncher.IsUnder(@"D:\Games\Hades II\Hades2.exe", @"D:\Games\Hades"));
+        Assert.False(GameLauncher.IsUnder(@"C:\Windows\explorer.exe", @"D:\Games\Hades"));
     }
 }

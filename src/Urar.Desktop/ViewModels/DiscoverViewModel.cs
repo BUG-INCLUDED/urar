@@ -28,12 +28,10 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
         Image = ImageLoader.Load(item.ImageFile, 460);
         ArtBrush = PlaceholderArt.Brush(item.Name, wide: true);
 
-        var facts = new List<string>();
-        if (item.Year is { } y)
-        {
-            facts.Add(y.ToString(CultureInfo.InvariantCulture));
-        }
+        ReleaseText = item.ReleaseDate?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)
+            ?? item.Year?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
 
+        var facts = new List<string>();
         if (!string.IsNullOrWhiteSpace(item.Developer))
         {
             facts.Add(item.Developer!);
@@ -47,7 +45,9 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
         Facts = string.Join(" · ", facts);
     }
 
+    public DiscoverItem Item => _item;
     public string Key => _item.Key;
+    public string ReleaseText { get; }
     public string Name { get; }
     public string Facts { get; }
     public string Why { get; }
@@ -57,7 +57,7 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     public IBrush ArtBrush { get; }
     public bool HasImage => Image is not null;
     public bool HasSteam => _item.SteamAppId is not null;
-    public bool HasGog => _item.GogSlug is { Length: > 0 };
+    public bool HasGog => DiscoverLinks.GogSlug(_item.GogSlug) is not null;
     public bool HasEpic => _item.EpicSlug is { Length: > 0 };
     public bool HasNoImage => Image is null;
 
@@ -73,16 +73,16 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     {
         if (_item.SteamAppId is { } id)
         {
-            _shell.OpenUrl($"https://store.steampowered.com/app/{id}");
+            _shell.OpenUrl(DiscoverLinks.Steam(id));
         }
     }
 
     [RelayCommand]
     private void OpenGog()
     {
-        if (_item.GogSlug is { Length: > 0 } slug)
+        if (DiscoverLinks.GogSlug(_item.GogSlug) is { } slug)
         {
-            _shell.OpenUrl($"https://www.gog.com/game/{Uri.EscapeDataString(slug)}");
+            _shell.OpenUrl(DiscoverLinks.Gog(slug));
         }
     }
 
@@ -91,7 +91,7 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     {
         if (_item.EpicSlug is { Length: > 0 } slug)
         {
-            _shell.OpenUrl($"https://store.epicgames.com/en-US/p/{Uri.EscapeDataString(slug)}");
+            _shell.OpenUrl(DiscoverLinks.Epic(slug));
         }
     }
 
@@ -99,12 +99,56 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     private void NotInterested() => _dismiss(this);
 }
 
-public sealed partial class DiscoverViewModel(DiscoverService service, IShell shell) : ViewModelBase
+public sealed record SortChoice(string Name, DiscoverSort Sort);
+
+public sealed partial class DiscoverViewModel(DiscoverService service, IShell shell, ViewOptions options) : ViewModelBase
 {
+    private IReadOnlyList<DiscoverItem> _visible = [];
+
+    private static readonly SortChoice[] SortList =
+    [
+        new("Best match", DiscoverSort.BestMatch),
+        new("Newest first", DiscoverSort.Newest),
+        new("Oldest first", DiscoverSort.Oldest),
+        new("Price: low to high", DiscoverSort.PriceLow),
+        new("Price: high to low", DiscoverSort.PriceHigh),
+        new("Name", DiscoverSort.Name),
+    ];
+
+    public IReadOnlyList<SortChoice> Sorts => SortList;
+
+    [ObservableProperty]
+    private SortChoice _selectedSort = SortList[0];
+
+    partial void OnSelectedSortChanged(SortChoice value) => Arrange();
+
+    /// <summary>Called a minute after URAR starts. Does nothing when the user turned it off or the last run is recent.</summary>
+    public async Task StartInBackgroundAsync()
+    {
+        if (!options.DiscoverInBackground || IsBusy)
+        {
+            return;
+        }
+
+        var cached = service.Cached;
+        if (!_loaded && cached is not null)
+        {
+            _loaded = true;
+            Show(cached);
+        }
+
+        if (service.IsStale(cached))
+        {
+            _loaded = true;
+            await RunAsync();
+        }
+    }
+
     private CancellationTokenSource? _cancel;
     private bool _loaded;
 
     public ObservableCollection<DiscoverCardViewModel> Items { get; } = [];
+
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy), nameof(ShowEmpty))]
@@ -178,13 +222,8 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
 
     private void Show(DiscoverResult result)
     {
-        Items.Clear();
-        foreach (var item in service.Visible(result))
-        {
-            Items.Add(new DiscoverCardViewModel(item, shell, Dismiss));
-        }
-
-        HasItems = Items.Count > 0;
+        _visible = service.Visible(result);
+        Arrange();
         Note = result.Note ?? string.Empty;
         var age = DateTime.UtcNow - result.GeneratedAtUtc;
         var when = age.TotalHours < 1 ? "just now" : age.TotalDays < 1 ? "today" : $"{(int)age.TotalDays} days ago";
@@ -192,9 +231,22 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
         Status = $"Updated {when}, based on your {result.SeedCount} most played games.{owned}";
     }
 
+    /// <summary>Lays the recommendations out in the chosen order, without asking any source again.</summary>
+    private void Arrange()
+    {
+        Items.Clear();
+        foreach (var item in DiscoverSorting.Apply(_visible, SelectedSort.Sort))
+        {
+            Items.Add(new DiscoverCardViewModel(item, shell, Dismiss));
+        }
+
+        HasItems = Items.Count > 0;
+    }
+
     private void Dismiss(DiscoverCardViewModel card)
     {
         service.Dismiss(card.Key);
+        _visible = _visible.Where(i => i.Key != card.Key).ToList();
         Items.Remove(card);
         HasItems = Items.Count > 0;
     }

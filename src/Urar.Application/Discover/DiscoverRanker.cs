@@ -67,14 +67,25 @@ public static class DiscoverRanker
                 Developer = f?.Developer,
                 Publisher = f?.Publisher,
                 Series = f?.Series,
-                Year = f?.Year,
+                Year = f?.Year ?? f?.Released?.Year,
+                ReleaseDate = f?.Released,
                 Genres = genres,
                 Reasons = reasons,
                 Score = genreScore * GenreWeight + bonus + popularity,
             });
         }
 
-        return items.OrderByDescending(i => i.Score).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).Take(take).ToList();
+        // Editions and re-releases of one game come up as separate entries. Keep the best-ranked one.
+        return items
+            .OrderByDescending(i => i.Score)
+            .ThenByDescending(i => i.SteamAppId is not null)
+            .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(i => Metadata.MetadataMatcher.BaseKey(i.Name))
+            .Select(g => g.First())
+            .OrderByDescending(i => i.Score)
+            .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(take)
+            .ToList();
     }
 
     private static void AddReason(IEnumerable<WikidataHit> group, string relation, string text, double points, ref double bonus, List<string> reasons)

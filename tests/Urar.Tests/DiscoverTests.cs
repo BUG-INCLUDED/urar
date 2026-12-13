@@ -1,4 +1,5 @@
 using Urar.Application.Discover;
+using Urar.Application.Metadata;
 using Urar.Application.Steam;
 using Urar.Data.Discover;
 using Urar.Domain.Games;
@@ -60,7 +61,7 @@ public class DiscoverTests
     }
 
     [Fact]
-    public void Seeds_are_the_most_played_with_steam_hours_filling_in()
+    public void Seeds_come_from_local_playtime_and_fall_back_to_the_library_for_new_users()
     {
         var library = new[]
         {
@@ -68,13 +69,83 @@ public class DiscoverTests
             new Game { Name = "Epic Only", TotalPlaytime = TimeSpan.FromHours(9) },
             new Game { Name = "Never Played" },
         };
-        var owned = new[] { new SteamOwnedGame("1", "Mine", TimeSpan.FromHours(50), null), new SteamOwnedGame("2", "Not In Library", TimeSpan.FromHours(30), null) };
 
-        var seeds = DiscoverService.BuildSeeds(library, owned);
+        var seeds = DiscoverService.BuildSeeds(library);
+        Assert.Equal(["Mine", "Epic Only"], seeds.Select(s => s.Name));
+        Assert.Null(seeds[1].SteamAppId);
 
-        Assert.Equal(["Mine", "Not In Library", "Epic Only"], seeds.Select(s => s.Name));
-        Assert.Equal(50, seeds[0].Hours);
-        Assert.Null(seeds[2].SteamAppId);
+        var fresh = DiscoverService.BuildSeeds([new Game { Name = "B" }, new Game { Name = "A" }]);
+        Assert.Equal(["A", "B"], fresh.Select(s => s.Name));
+    }
+
+    private sealed class NoStore : IDiscoverStore
+    {
+        public DiscoverResult? Load() => null;
+        public void Save(DiscoverResult result) { }
+        public HashSet<string> LoadDismissed() => [];
+        public void SaveDismissed(IReadOnlyCollection<string> keys) { }
+    }
+
+    [Fact]
+    public void An_owned_game_is_left_out_even_under_another_edition_name()
+    {
+        var service = new DiscoverService(null!, null!, null!, null!, null!, null!, new NoStore(), null!);
+        var library = new[] { new Game { Name = "Metro: Last Light Redux" } };
+        var owned = new[] { new SteamOwnedGame("5", "Hades", TimeSpan.Zero, null) };
+
+        var (kept, leftOut) = service.LeaveOutOwned(
+            [Hit("Q1", "Metro: Last Light", 50), Hit("Q2", "Hades", 40), Hit("Q3", "Something New", 30)], library, owned);
+
+        Assert.Equal(["Something New"], kept.Select(h => h.Name));
+        Assert.Equal(2, leftOut);
+    }
+
+    [Fact]
+    public void Editions_of_one_game_are_listed_once()
+    {
+        var weights = new Dictionary<string, double> { ["Shooter (FPS & TPS)"] = 5 };
+        var facts = new Dictionary<string, WikidataFacts>
+        {
+            ["Q1"] = new("Q1", ["first-person shooter"], null, null, null, 2013),
+            ["Q2"] = new("Q2", ["first-person shooter"], null, null, null, 2014),
+        };
+
+        var items = DiscoverRanker.Rank([Hit("Q1", "Metro: Last Light", 40), Hit("Q2", "Metro: Last Light Redux", 20)], facts, weights, 10);
+
+        Assert.Single(items);
+    }
+
+    [Fact]
+    public void Gog_links_use_the_store_name_without_the_game_prefix()
+    {
+        Assert.Equal("downwell", DiscoverLinks.GogSlug("game/downwell"));
+        Assert.Equal("downwell", DiscoverLinks.GogSlug("downwell"));
+        Assert.Null(DiscoverLinks.GogSlug(" "));
+        Assert.Equal("https://www.gog.com/en/game/downwell", DiscoverLinks.Gog("game/downwell"));
+        Assert.Equal("downwell", WikidataClient.ParseHits("""{"results":{"bindings":[{"game":{"value":"http://www.wikidata.org/entity/Q1"},"gameLabel":{"value":"Downwell"},"gog":{"value":"game/downwell"},"links":{"value":"9"}}]}}""", "genre")[0].GogSlug);
+    }
+
+    [Fact]
+    public void Recommendations_sort_by_date_price_and_name_with_unknowns_last()
+    {
+        DiscoverItem I(string name, double score, int? year = null, int? cents = null) => new() { Key = name, Name = name, Score = score, Year = year, PriceCents = cents };
+        var items = new[] { I("B", 5, 2015, 1999), I("A", 9), I("C", 1, 2020, 499), I("D", 3, 2010, 0) };
+
+        Assert.Equal(["A", "B", "D", "C"], DiscoverSorting.Apply(items, DiscoverSort.BestMatch).Select(i => i.Name));
+        Assert.Equal(["C", "B", "D", "A"], DiscoverSorting.Apply(items, DiscoverSort.Newest).Select(i => i.Name));
+        Assert.Equal(["D", "B", "C", "A"], DiscoverSorting.Apply(items, DiscoverSort.Oldest).Select(i => i.Name));
+        Assert.Equal(["D", "C", "B", "A"], DiscoverSorting.Apply(items, DiscoverSort.PriceLow).Select(i => i.Name));
+        Assert.Equal(["B", "C", "D", "A"], DiscoverSorting.Apply(items, DiscoverSort.PriceHigh).Select(i => i.Name));
+        Assert.Equal(["A", "B", "C", "D"], DiscoverSorting.Apply(items, DiscoverSort.Name).Select(i => i.Name));
+    }
+
+    [Fact]
+    public void Edition_words_at_the_end_of_a_name_are_ignored_but_remakes_stay_different()
+    {
+        Assert.Equal(MetadataMatcher.BaseKey("Metro 2033"), MetadataMatcher.BaseKey("Metro 2033 Redux"));
+        Assert.Equal(MetadataMatcher.BaseKey("The Witcher 3: Wild Hunt"), MetadataMatcher.BaseKey("The Witcher 3: Wild Hunt - Complete Edition"));
+        Assert.NotEqual(MetadataMatcher.BaseKey("Resident Evil 2"), MetadataMatcher.BaseKey("Resident Evil 2 Remake"));
+        Assert.NotEqual(MetadataMatcher.BaseKey("Hades"), MetadataMatcher.BaseKey("Hades II"));
     }
 
     [Fact]
@@ -133,6 +204,7 @@ public class StoreLinkTests
         const string json = """{"items":[{"id":1,"name":"Metro: Last Light Redux"},{"id":43160,"name":"Metro: Last Light"}]}""";
         Assert.Equal("43160", StoreLinks.ParseSteamSearch(json, "Metro Last Light"));
         Assert.Null(StoreLinks.ParseSteamSearch(json, "Metro 2033"));
+        Assert.Equal("1", StoreLinks.ParseSteamSearch("""{"items":[{"id":1,"name":"Metro: Last Light Redux"}]}""", "Metro: Last Light"));
     }
 
     [Fact]
@@ -142,5 +214,29 @@ public class StoreLinkTests
         Assert.Equal("hades", StoreLinks.ParseGogCatalog(json, "Hades"));
         Assert.Null(StoreLinks.ParseGogCatalog(json, "Hades III"));
         Assert.Equal("old", StoreLinks.ParseGogCatalog("""{"products":[{"title":"Old","storeLink":"https://www.gog.com/en/game/old"}]}""", "Old"));
+    }
+
+    [Fact]
+    public void Epic_search_answers_give_a_store_page_only_for_the_right_game()
+    {
+        const string json = """
+            {"data":{"Catalog":{"searchStore":{"elements":[
+              {"title":"Hades II","productSlug":"hades-ii","catalogNs":{"mappings":[]}},
+              {"title":"Hades","productSlug":"hades/home","catalogNs":{"mappings":[{"pageSlug":"hades","pageType":"productHome"}]}}]}}}}
+            """;
+        Assert.Equal("hades", StoreLinks.ParseEpicSearch(json, "Hades"));
+        Assert.Null(StoreLinks.ParseEpicSearch(json, "Cyberpunk"));
+    }
+
+    [Fact]
+    public void Wikidata_release_dates_and_steam_prices_are_read()
+    {
+        var facts = Assert.Single(WikidataClient.ParseFacts("""{"results":{"bindings":[{"game":{"value":"http://www.wikidata.org/entity/Q1"},"released":{"value":"2013-05-14T00:00:00Z"}}]}}"""));
+        Assert.Equal(new DateOnly(2013, 5, 14), facts.Released);
+        Assert.Equal(2013, facts.Year);
+
+        var card = SteamStoreCards.Parse("""{"9":{"success":true,"data":{"is_free":false,"price_overview":{"final":1499,"final_formatted":"$14.99"},"release_date":{"date":"14 May, 2013"}}}}""", "9");
+        Assert.Equal(1499, card!.PriceCents);
+        Assert.Equal(new DateOnly(2013, 5, 14), card.Released);
     }
 }

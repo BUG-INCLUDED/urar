@@ -9,10 +9,10 @@ public sealed record DiscoverSeed(string Name, string? SteamAppId, double Hours)
 /// </summary>
 public sealed record WikidataHit(string QId, string Name, string? SteamAppId, string? GogSlug, int Links, string Relation, string? Because, string? SeedQId = null, string? EpicSlug = null);
 
-public sealed record WikidataFacts(string QId, IReadOnlyList<string> Genres, string? Developer, string? Publisher, string? Series, int? Year);
+public sealed record WikidataFacts(string QId, IReadOnlyList<string> Genres, string? Developer, string? Publisher, string? Series, int? Year, DateOnly? Released = null);
 
 /// <summary>What Steam's store says about a game: a line about it, its picture and its price.</summary>
-public sealed record StoreCard(string? Description, string? ImageUrl, string? Price);
+public sealed record StoreCard(string? Description, string? ImageUrl, string? Price, int? PriceCents = null, DateOnly? Released = null);
 
 public sealed class DiscoverException(string message) : Exception(message);
 
@@ -28,6 +28,8 @@ public sealed record DiscoverItem
     public string? Publisher { get; init; }
     public string? Series { get; init; }
     public int? Year { get; init; }
+    public DateOnly? ReleaseDate { get; init; }
+    public int? PriceCents { get; init; }
     public List<string> Genres { get; init; } = [];
     public List<string> Reasons { get; init; } = [];
     public double Score { get; init; }
@@ -74,6 +76,7 @@ public interface IStoreLinks
 {
     Task<string?> FindSteamAppIdAsync(string name, CancellationToken ct = default);
     Task<string?> FindGogSlugAsync(string name, CancellationToken ct = default);
+    Task<string?> FindEpicSlugAsync(string name, CancellationToken ct = default);
 }
 
 public interface IDiscoverImages

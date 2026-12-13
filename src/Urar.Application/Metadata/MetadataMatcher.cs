@@ -50,6 +50,39 @@ public static class MetadataMatcher
         return result.StartsWith("the", StringComparison.Ordinal) && result.Length > 5 ? result[3..] : result;
     }
 
+    private static readonly string[] EditionSuffixes =
+    [
+        "definitiveedition", "completeedition", "enhancededition", "remasterededition", "ultimateedition", "deluxeedition",
+        "gameoftheyearedition", "directorscut", "gameoftheyear", "anniversaryedition", "legendaryedition", "collectorsedition",
+        "specialedition", "standardedition", "definitive", "remastered", "remaster", "complete", "enhanced", "ultimate", "deluxe",
+        "anniversary", "legendary", "redux", "goty", "edition", "hd",
+    ];
+
+    /// <summary>
+    /// The name without edition words at its end, so "Metro: Last Light Redux" and "Metro: Last Light" are the same game.
+    /// A remake is not an edition: it stays a different game.
+    /// </summary>
+    public static string BaseKey(string name)
+    {
+        var key = Normalize(name);
+        var changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach (var suffix in EditionSuffixes)
+            {
+                if (key.Length - suffix.Length >= 3 && key.EndsWith(suffix, StringComparison.Ordinal))
+                {
+                    key = key[..^suffix.Length];
+                    changed = true;
+                    break;
+                }
+            }
+        }
+
+        return key;
+    }
+
     private static bool IsMark(char ch) =>
         System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.NonSpacingMark;
 

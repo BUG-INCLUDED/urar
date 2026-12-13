@@ -65,7 +65,7 @@ public sealed class DiscoverService(
             }
         }
 
-        var seeds = BuildSeeds(library, ownedSteam.Values);
+        var seeds = BuildSeeds(library);
         var weights = LibraryGenreWeights(library);
         var notes = new List<string>();
 
@@ -107,7 +107,7 @@ public sealed class DiscoverService(
             notes.Add(ex.Message);
         }
 
-        var (kept, leftOut) = LeaveOutOwned(hits, library, ownedSteam.Keys);
+        var (kept, leftOut) = LeaveOutOwned(hits, library, ownedSteam.Values);
         if (kept.Count == 0)
         {
             return Finish(new DiscoverResult
@@ -163,8 +163,9 @@ public sealed class DiscoverService(
         {
             // A link exists only for a store that really has the game, found by its exact name.
             var steamId = item.SteamAppId ?? await links.FindSteamAppIdAsync(item.Name, ct);
-            var gogSlug = item.GogSlug ?? await links.FindGogSlugAsync(item.Name, ct);
-            item = item with { SteamAppId = steamId, GogSlug = gogSlug };
+            var gogSlug = DiscoverLinks.GogSlug(item.GogSlug) ?? await links.FindGogSlugAsync(item.Name, ct);
+            var epicSlug = item.EpicSlug ?? await links.FindEpicSlugAsync(item.Name, ct);
+            item = item with { SteamAppId = steamId, GogSlug = gogSlug, EpicSlug = epicSlug };
 
             if (steamId is null || await cards.GetAsync(steamId, ct) is not { } card)
             {
@@ -172,7 +173,7 @@ public sealed class DiscoverService(
             }
 
             var file = card.ImageUrl is { Length: > 0 } url ? await images.DownloadAsync(item.Key, url, ct) : null;
-            return item with { Description = card.Description, Price = card.Price, ImageFile = file };
+            return item with { Description = card.Description, Price = card.Price, PriceCents = card.PriceCents, ReleaseDate = item.ReleaseDate ?? card.Released, ImageFile = file };
         }
         catch (DiscoverException)
         {
@@ -180,30 +181,24 @@ public sealed class DiscoverService(
         }
     }
 
-    /// <summary>Played games, most played first. Steam's playtime counts for games the library has no hours for.</summary>
-    public static List<DiscoverSeed> BuildSeeds(IReadOnlyList<Game> library, IEnumerable<SteamOwnedGame> owned)
+    /// <summary>
+    /// Games the user plays, most played first, from time URAR itself recorded. Steam is not asked for hours.
+    /// With nothing played yet, the library itself stands in so a new user still gets suggestions.
+    /// </summary>
+    public static List<DiscoverSeed> BuildSeeds(IReadOnlyList<Game> library)
     {
-        var byKey = new Dictionary<string, DiscoverSeed>();
-        void Add(string key, DiscoverSeed seed)
+        var all = library
+            .Select(g => new DiscoverSeed(g.Name, SteamSync.AppIdOf(g), g.TotalPlaytime.TotalHours))
+            .GroupBy(s => s.SteamAppId is not null ? "steam:" + s.SteamAppId : "name:" + MetadataMatcher.Normalize(s.Name))
+            .Select(g => g.OrderByDescending(s => s.Hours).First())
+            .ToList();
+
+        var played = all.Where(s => s.Hours > 0).OrderByDescending(s => s.Hours).ToList();
+        if (played.Count == 0)
         {
-            if (!byKey.TryGetValue(key, out var existing) || seed.Hours > existing.Hours)
-            {
-                byKey[key] = seed with { SteamAppId = seed.SteamAppId ?? existing?.SteamAppId };
-            }
+            return all.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Take(SeedsWithId).Select(s => s with { Hours = 1 }).ToList();
         }
 
-        foreach (var g in library)
-        {
-            var id = SteamSync.AppIdOf(g);
-            Add(id is not null ? "steam:" + id : "name:" + MetadataMatcher.Normalize(g.Name), new DiscoverSeed(g.Name, id, g.TotalPlaytime.TotalHours));
-        }
-
-        foreach (var o in owned)
-        {
-            Add("steam:" + o.AppId, new DiscoverSeed(o.Name, o.AppId, o.Playtime.TotalHours));
-        }
-
-        var played = byKey.Values.Where(s => s.Hours > 0).OrderByDescending(s => s.Hours).ToList();
         var withId = played.Where(s => s.SteamAppId is not null).Take(SeedsWithId);
         var byName = played.Where(s => s.SteamAppId is null).Take(SeedsByName);
         return withId.Concat(byName).ToList();
@@ -225,18 +220,20 @@ public sealed class DiscoverService(
         return weights;
     }
 
-    /// <summary>Drops what the user already has: by Steam id, by GOG name, or by name.</summary>
-    public (List<WikidataHit> Kept, int LeftOut) LeaveOutOwned(IEnumerable<WikidataHit> hits, IReadOnlyList<Game> library, IEnumerable<string> ownedSteamIds)
+    /// <summary>Drops what the user already has: by Steam id, or by name with edition words ignored ("Redux" is the same game).</summary>
+    public (List<WikidataHit> Kept, int LeftOut) LeaveOutOwned(IEnumerable<WikidataHit> hits, IReadOnlyList<Game> library, IEnumerable<SteamOwnedGame> ownedSteam)
     {
-        var names = library.Select(g => MetadataMatcher.Normalize(g.Name)).Where(n => n.Length > 0).ToHashSet();
-        var steamIds = library.Select(SteamSync.AppIdOf).Where(i => i is not null).Select(i => i!).Concat(ownedSteamIds).ToHashSet();
+        var owned = ownedSteam.ToList();
+        var names = library.Select(g => g.Name).Concat(owned.Select(o => o.Name))
+            .Select(MetadataMatcher.BaseKey).Where(n => n.Length > 0).ToHashSet();
+        var steamIds = library.Select(SteamSync.AppIdOf).Where(i => i is not null).Select(i => i!).Concat(owned.Select(o => o.AppId)).ToHashSet();
 
         var kept = new List<WikidataHit>();
         var gone = new HashSet<string>();
         foreach (var h in hits)
         {
-            var owned = (h.SteamAppId is not null && steamIds.Contains(h.SteamAppId)) || names.Contains(MetadataMatcher.Normalize(h.Name));
-            if (owned)
+            var has = (h.SteamAppId is not null && steamIds.Contains(h.SteamAppId)) || names.Contains(MetadataMatcher.BaseKey(h.Name));
+            if (has)
             {
                 gone.Add(h.QId);
             }

@@ -74,7 +74,6 @@ public partial class App : Avalonia.Application
         services.AddSingleton<ISteamAccountStore>(new SteamAccountStore(SteamAccountStore.DefaultPath));
         services.AddSingleton<ISteamWebApi>(new SteamWebApi(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
         services.AddSingleton<ISteamLogin>(new SteamOpenIdLogin(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
-        services.AddSingleton<SteamSyncService>();
         services.AddSingleton<SteamAchievementService>();
         services.AddSingleton<SteamAccountViewModel>();
         services.AddSingleton<ISessionStore, SessionStore>();
@@ -91,6 +90,13 @@ public partial class App : Avalonia.Application
             desktop.MainWindow = new MainWindow { DataContext = vm };
             _ = vm.Library.ReloadAsync();
             _ = vm.Settings.StartupAsync();
+
+            // Discover refreshes quietly a minute after start, so it never slows the launcher down.
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(60));
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => vm.Discover.StartInBackgroundAsync());
+            });
         }
 
         base.OnFrameworkInitializationCompleted();

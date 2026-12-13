@@ -27,6 +27,7 @@ public sealed partial class ViewOptions : ObservableObject
         _detailsStats = d.DetailsStats;
         _detailsAbout = d.DetailsAbout;
         _detailsScreenshots = d.DetailsScreenshots;
+        _discoverInBackground = d.DiscoverInBackground;
         _ready = true;
     }
 
@@ -48,6 +49,9 @@ public sealed partial class ViewOptions : ObservableObject
     [ObservableProperty] private bool _detailsStats;
     [ObservableProperty] private bool _detailsAbout;
     [ObservableProperty] private bool _detailsScreenshots;
+
+    /// <summary>Refresh Discover quietly a minute after URAR starts, when its last run is over a week old.</summary>
+    [ObservableProperty] private bool _discoverInBackground;
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
@@ -75,6 +79,7 @@ public sealed partial class ViewOptions : ObservableObject
             DetailsStats = DetailsStats,
             DetailsAbout = DetailsAbout,
             DetailsScreenshots = DetailsScreenshots,
+            DiscoverInBackground = DiscoverInBackground,
         };
         UiStateStore.Update(s => s.Views = data);
     }

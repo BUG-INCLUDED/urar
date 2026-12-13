@@ -44,6 +44,8 @@ public sealed class ViewOptionsData
     public bool DetailsStats { get; set; } = true;
     public bool DetailsAbout { get; set; } = true;
     public bool DetailsScreenshots { get; set; } = true;
+
+    public bool DiscoverInBackground { get; set; } = true;
 }
 
 /// <summary>Remembers small interface choices between launches. Failures are ignored on purpose.</summary>

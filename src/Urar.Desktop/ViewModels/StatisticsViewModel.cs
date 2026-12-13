@@ -131,7 +131,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         BuildChart(s);
 
         ChartNote = range == StatsRange.All
-            ? "Totals include the playtime brought in from Steam. The chart shows only time URAR recorded."
+            ? "Time URAR recorded from the games you started in it. The chart covers the same sessions."
             : "Counted from sessions URAR recorded. Time played outside URAR is not included.";
     }
 

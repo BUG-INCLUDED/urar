@@ -12,6 +12,11 @@
                      Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <ComboBox ItemsSource="{Binding Sorts}" SelectedItem="{Binding SelectedSort}" MinWidth="170">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SortChoice"><TextBlock Text="{Binding Name}" /></DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
           <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
           <Button Content="Refresh" Command="{Binding RefreshCommand}" />
         </StackPanel>
@@ -41,7 +46,10 @@
                 <StackPanel Grid.Column="1" Spacing="6">
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="1" Text="{Binding Price}" Foreground="{DynamicResource Text2Brush}" />
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" HorizontalAlignment="Right">
+                      <TextBlock Text="{Binding Price}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                      <TextBlock Text="{Binding ReleaseText}" FontSize="12" Foreground="{DynamicResource Text3Brush}" HorizontalAlignment="Right" />
+                    </StackPanel>
                   </Grid>
                   <TextBlock Text="{Binding Facts}" Foreground="{DynamicResource Text3Brush}" TextTrimming="CharacterEllipsis" />
                   <TextBlock Text="{Binding Why}" TextWrapping="Wrap" FontSize="13" />

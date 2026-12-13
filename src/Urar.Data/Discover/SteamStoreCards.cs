@@ -33,15 +33,25 @@ public sealed class SteamStoreCards(HttpClient http) : ISteamStoreCards
         var description = data.TryGetProperty("short_description", out var d) ? d.GetString() : null;
         var image = data.TryGetProperty("header_image", out var h) ? h.GetString() : null;
         string? price = null;
+        int? cents = null;
         if (data.TryGetProperty("is_free", out var free) && free.ValueKind == JsonValueKind.True)
         {
             price = "Free";
+            cents = 0;
         }
-        else if (data.TryGetProperty("price_overview", out var p) && p.TryGetProperty("final_formatted", out var f))
+        else if (data.TryGetProperty("price_overview", out var p))
         {
-            price = f.GetString();
+            price = p.TryGetProperty("final_formatted", out var f) ? f.GetString() : null;
+            cents = p.TryGetProperty("final", out var c) && c.TryGetInt32(out var value) ? value : null;
         }
 
-        return new StoreCard(description, image, price);
+        DateOnly? released = null;
+        if (data.TryGetProperty("release_date", out var rd) && rd.TryGetProperty("date", out var text)
+            && DateTime.TryParse(text.GetString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed))
+        {
+            released = DateOnly.FromDateTime(parsed);
+        }
+
+        return new StoreCard(description, image, price, cents, released);
     }
 }

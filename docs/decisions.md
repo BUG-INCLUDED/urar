@@ -145,3 +145,17 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Hours-over-time chart: a column per day (week, month) or per month (year, all time, at most 24), stacked by the four biggest genres plus Other, in greys to keep the app monochrome.
 - Genre hours are split evenly across a game's genres, so shares add up to 100%. Games with no genre count as "No genre".
 - Not built: a habits grid (weekday and time of day), click-through from a bar to its games.
+
+## Time stays local; Steam is for achievements
+
+- Playtime, launches and last played are always measured by URAR, never imported from Steam. The "Bring in Steam playtime" import was removed.
+- Steam is used for achievements, and its owned-games list only to keep games you own out of Discover. Discover's taste profile comes from local playtime (or the library itself for a new user).
+- A game counts as running while any program from its own folder runs, so launcher stubs and games started through Steam are timed too. A game started through Steam that never shows up leaves no session. Each finished session is now saved, which is what Statistics counts for the shorter ranges (history from before this change has none).
+
+## Discover, second round
+
+- Store links exist only when the store has the game: Steam by id or an exact-name lookup, GOG by its own catalog (Wikidata's "game/xyz" id is trimmed to the store name), Epic by its store-front search where it answers. No guessed search links.
+- Names that differ only by an edition word at the end (Redux, Remastered, Complete, Definitive...) are the same game, for leaving out owned games, for finding store pages, and for listing a game once. A remake is a different game.
+- Wikidata questions are small (series, developer and publisher asked separately), spaced out, retried when it answers 429 or 5xx, and one failing question no longer cancels the rest.
+- Sort: best match, newest, oldest, price low or high, name; unknown dates and prices come last. The card shows price and full release date.
+- Refreshes by itself a minute after URAR starts when the last run is over a week old, unless turned off in Settings.

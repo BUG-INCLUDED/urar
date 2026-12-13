@@ -44,6 +44,7 @@
 
           <CheckBox Content="Scan my folders when URAR starts" IsChecked="{Binding ScanOnStartup}" />
           <CheckBox Content="Also find games installed through Steam, Epic Games and GOG" IsChecked="{Binding ImportStores}" />
+          <CheckBox Content="Keep Discover up to date in the background (a minute after URAR starts)" IsChecked="{Binding Options.DiscoverInBackground}" />
 
           <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <TextBlock Text="{Binding StatusText}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
