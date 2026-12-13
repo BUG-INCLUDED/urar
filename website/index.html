@@ -7,7 +7,7 @@
   <meta name="description" content="Free, open-source (GPL-3.0), local-first Windows PC game library, discovery, and playtime-tracking app with Tifinagh branding. No account required.">
   <meta name="theme-color" content="#121212">
 
-  <!-- Open Graph / Social -->
+  <!-- Open Graph / Social (resolved relative to /website/) -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="URAR (ⵓⵔⴰⵔ) — Local-First PC Game Library & Playtime Tracker">
   <meta property="og:description" content="Minimalist, high-contrast monochrome Windows PC game library, discovery, and playtime tracking. Free and open-source under GPL-3.0.">
@@ -19,7 +19,7 @@
   <meta name="twitter:description" content="Minimalist, high-contrast monochrome Windows PC game library, discovery, and playtime tracking. Free and open-source under GPL-3.0.">
   <meta name="twitter:image" content="twitter-card-1200x600.png">
 
-  <!-- Browser & PWA Icons -->
+  <!-- Browser & PWA Icons inside /website/ -->
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
@@ -112,7 +112,7 @@
       color: var(--fg-white);
     }
 
-    .brand-link svg {
+    .brand-link img {
       height: 28px;
       width: auto;
     }
@@ -172,7 +172,7 @@
 
     .tifinagh-tag {
       display: inline-block;
-      font-size: 0.875rem;
+      font-size: 0.95rem;
       letter-spacing: 0.12em;
       color: var(--fg-muted);
       margin-bottom: 16px;
@@ -235,7 +235,7 @@
       color: var(--fg-white);
     }
 
-    .hero-mark-box svg {
+    .hero-mark-box img {
       width: 100%;
       max-width: 240px;
       height: auto;
@@ -249,7 +249,7 @@
       margin-bottom: 14px;
     }
 
-    .section-header svg {
+    .section-header img {
       width: 24px;
       height: 24px;
       flex-shrink: 0;
@@ -403,7 +403,7 @@
       font-weight: 700;
     }
 
-    .footer-brand svg {
+    .footer-brand img {
       width: 20px;
       height: 20px;
     }
@@ -432,15 +432,14 @@
   <header>
     <div class="container nav-inner">
       <a class="brand-link" href="#top" aria-label="URAR home">
-        <svg role="img" aria-label="URAR logo">
-          <use href="navbar-logo.svg#logo"></use>
-        </svg>
+        <img src="navbar-logo.svg" alt="URAR logo">
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="#features">Features</a>
         <a href="#library-stats">Library &amp; Stats</a>
         <a href="#discover">Discover</a>
         <a href="#privacy-gpl">Local-First &amp; GPL-3.0</a>
+        <a href="https://github.com/BUG-INCLUDED/urar" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
     </div>
   </header>
@@ -457,14 +456,12 @@
             and your data stays on your machine.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#library-stats">Explore Library &amp; Stats</a>
-            <a class="btn btn-secondary" href="#discover">See How Discover Works</a>
+            <a class="btn btn-primary" href="https://github.com/BUG-INCLUDED/urar" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+            <a class="btn btn-secondary" href="#library-stats">Explore Library &amp; Stats</a>
           </div>
         </div>
         <div class="hero-mark-box" aria-hidden="true">
-          <svg role="presentation">
-            <use href="hero-mark.svg#mark"></use>
-          </svg>
+          <img src="hero-mark.svg" alt="">
         </div>
       </div>
     </section>
@@ -472,9 +469,7 @@
     <section id="features" class="surface-light">
       <div class="container">
         <div class="section-header">
-          <svg role="presentation" style="color: #000000;">
-            <use href="hero-mark.svg#mark"></use>
-          </svg>
+          <img src="hero-mark.svg" alt="">
           <h2>Core Capabilities</h2>
         </div>
         <p class="section-lead">
@@ -537,9 +532,7 @@
     <section id="library-stats" class="surface-surface">
       <div class="container">
         <div class="section-header">
-          <svg role="presentation" style="color: #FFFFFF;">
-            <use href="hero-mark.svg#mark"></use>
-          </svg>
+          <img src="hero-mark.svg" alt="">
           <h2>Library &amp; Statistics</h2>
         </div>
         <p class="section-lead">
@@ -598,9 +591,7 @@
     <section id="discover" class="surface-carbon">
       <div class="container">
         <div class="section-header">
-          <svg role="presentation" style="color: #FFFFFF;">
-            <use href="hero-mark.svg#mark"></use>
-          </svg>
+          <img src="hero-mark.svg" alt="">
           <h2>Discover</h2>
         </div>
         <p class="section-lead">
@@ -636,9 +627,7 @@
     <section id="privacy-gpl" class="surface-surface">
       <div class="container">
         <div class="section-header">
-          <svg role="presentation" style="color: #FFFFFF;">
-            <use href="hero-mark.svg#mark"></use>
-          </svg>
+          <img src="hero-mark.svg" alt="">
           <h2>Local-First &amp; GPL-3.0</h2>
         </div>
         <p class="section-lead">
@@ -678,9 +667,7 @@
   <footer>
     <div class="container footer-inner">
       <div class="footer-brand">
-        <svg role="presentation">
-          <use href="hero-mark.svg#mark"></use>
-        </svg>
+        <img src="hero-mark.svg" alt="">
         <span>URAR (ⵓⵔⴰⵔ)</span>
       </div>
       <div>Local-first Windows PC game library &amp; playtime tracker · GPL-3.0</div>
