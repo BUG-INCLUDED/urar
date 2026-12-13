@@ -4,26 +4,33 @@
              xmlns:views="using:Urar.Desktop.Views"
              x:Class="Urar.Desktop.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
-  <ScrollViewer>
-    <StackPanel Margin="24" Spacing="16">
-      <StackPanel>
-        <TextBlock Text="Settings" FontSize="28" FontWeight="SemiBold" />
-        <TextBlock Text="Library: scan locations and automation." Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" />
+  <Grid ColumnDefinitions="220,*">
+    <Border BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,1,0" Padding="12,24">
+      <StackPanel Spacing="2">
+        <TextBlock Text="Settings" FontSize="22" FontWeight="SemiBold" Margin="12,0,0,16" />
+        <Button Classes="nav" Classes.on="{Binding IsLibraryTab}" Command="{Binding ShowTabCommand}" CommandParameter="Library" Content="Library" />
+        <Button Classes="nav" Classes.on="{Binding IsAppearanceTab}" Command="{Binding ShowTabCommand}" CommandParameter="Appearance" Content="Appearance" />
+        <Button Classes="nav" Classes.on="{Binding IsInformationTab}" Command="{Binding ShowTabCommand}" CommandParameter="Information" Content="Game information" />
+        <Button Classes="nav" Classes.on="{Binding IsSteamTab}" Command="{Binding ShowTabCommand}" CommandParameter="Steam" Content="Steam account" />
+        <Button Classes="nav" Classes.on="{Binding IsMaintenanceTab}" Command="{Binding ShowTabCommand}" CommandParameter="Maintenance" Content="Maintenance" />
       </StackPanel>
+    </Border>
 
-      <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
-              BorderThickness="1" CornerRadius="12" Padding="18">
-        <StackPanel Spacing="14">
-          <Grid ColumnDefinitions="*,Auto,Auto">
-            <StackPanel>
-              <TextBlock Text="Scan locations" FontSize="16" FontWeight="SemiBold" />
-              <TextBlock Text="Folders scanned for games. A missing drive never deletes games."
-                         Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
-            </StackPanel>
-            <Button Grid.Column="1" Content="Scan now" Command="{Binding ScanNowCommand}" Margin="0,0,8,0" VerticalAlignment="Center" />
-            <Button Grid.Column="2" Content="+ Add folder" Command="{Binding AddFolderCommand}" VerticalAlignment="Center" />
-          </Grid>
-
+    <ScrollViewer Grid.Column="1">
+      <StackPanel Margin="32,24,32,32" MaxWidth="820" HorizontalAlignment="Left">
+      <StackPanel Spacing="16" IsVisible="{Binding IsLibraryTab}">
+        <Border Classes="group">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+              <StackPanel>
+                <TextBlock Text="Scan locations" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="URAR scans these folders every time it starts. A missing drive never deletes games." TextWrapping="Wrap"
+                           Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="seg" Content="Scan now" Command="{Binding ScanNowCommand}" Margin="12,0,8,0" VerticalAlignment="Center" />
+              <Button Grid.Column="2" Classes="seg" Content="+ Add folder" Command="{Binding AddFolderCommand}" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <Button Grid.Column="3" Classes="seg" Content="+ Add game" Command="{Binding AddGameCommand}" VerticalAlignment="Center" ToolTip.Tip="Add one game by choosing its program" />
+            </Grid>
           <TextBlock Text="No folders yet. Add the folder where your games are installed."
                      IsVisible="{Binding HasNoLocations}" Foreground="{DynamicResource Text2Brush}" />
 
@@ -42,75 +49,64 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <CheckBox Content="Scan my folders when URAR starts" IsChecked="{Binding ScanOnStartup}" />
-          <CheckBox Content="Also find games installed through Steam, Epic Games and GOG" IsChecked="{Binding ImportStores}" />
-          <CheckBox Content="Keep Discover up to date in the background (a minute after URAR starts)" IsChecked="{Binding Options.DiscoverInBackground}" />
+          </StackPanel>
+        </Border>
 
+        <Border Classes="group">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Finding games" FontSize="16" FontWeight="SemiBold" />
+            <CheckBox Content="Also find games installed through Steam, Epic Games and GOG" IsChecked="{Binding ImportStores}" />
+            <CheckBox Content="Keep Discover up to date in the background (a minute after URAR starts)" IsChecked="{Binding Options.DiscoverInBackground}" />
           <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <TextBlock Text="{Binding StatusText}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
             <Button Grid.Column="1" Content="✕" Command="{Binding DismissStatusCommand}" Width="28" Height="28" Padding="0"
                     FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
           </Grid>
-        </StackPanel>
-      </Border>
-
-      <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
-              BorderThickness="1" CornerRadius="12" Padding="18">
-        <StackPanel Spacing="12">
-          <StackPanel>
-            <TextBlock Text="Game information" FontSize="16" FontWeight="SemiBold" />
-            <TextBlock Text="Covers, logos, screenshots, descriptions and release dates. Steam Store needs nothing. IGDB is richer but needs your own free Twitch developer key, which is stored only on this computer."
-                       TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
           </StackPanel>
-          <StackPanel Spacing="6">
-            <TextBlock Text="Default source" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-            <ComboBox ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}" MinWidth="320">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:SourceOption">
-                  <TextBlock Text="{Binding Label}" />
+        </Border>
+      </StackPanel>
+      <StackPanel Spacing="16" IsVisible="{Binding IsAppearanceTab}">
+        <Border Classes="group">
+          <StackPanel Spacing="14">
+            <StackPanel>
+              <TextBlock Text="Theme" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="Changes apply at once." Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Themes}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ThemeChoiceViewModel">
+                  <Button Classes="themecard" Margin="0,0,14,14" Click="OnThemeClick" ToolTip.Tip="{Binding Name}">
+                    <StackPanel Spacing="8" Width="150">
+                      <Border Height="96" CornerRadius="10" Background="{Binding Bg}" BorderBrush="{Binding Line}" BorderThickness="1" Padding="10"
+                              Classes="swatch" Classes.on="{Binding IsSelected}">
+                        <Grid ColumnDefinitions="26,*" ColumnSpacing="8">
+                          <Border Background="{Binding Panel}" BorderBrush="{Binding Line}" BorderThickness="1" CornerRadius="4" />
+                          <StackPanel Grid.Column="1" Spacing="6">
+                            <Border Height="26" CornerRadius="4" Background="{Binding Panel}" BorderBrush="{Binding Line}" BorderThickness="1" />
+                            <Border Height="6" Width="70" HorizontalAlignment="Left" CornerRadius="3" Background="{Binding Text}" />
+                            <Border Height="6" Width="44" HorizontalAlignment="Left" CornerRadius="3" Background="{Binding Muted}" />
+                            <Border Height="10" Width="30" HorizontalAlignment="Left" CornerRadius="3" Background="{Binding Raised}" />
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                      <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                    </StackPanel>
+                  </Button>
                 </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
-          <TextBlock Text="IGDB key (optional)" FontSize="12" Foreground="{DynamicResource Text3Brush}" Margin="0,6,0,0" />
-          <TextBox Text="{Binding ClientId}" PlaceholderText="Client ID" />
-          <TextBox Text="{Binding ClientSecret}" PlaceholderText="Client secret" PasswordChar="●" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Save and connect" Command="{Binding SaveKeyCommand}" />
-            <Button Content="Get a free key" Command="{Binding OpenTwitchConsoleCommand}" />
-            <Button Content="Sources and priorities…" Command="{Binding ShowSourcesCommand}" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Fetch for games without information" Command="{Binding FetchAllCommand}" />
-            <Button Content="Refresh every game" Command="{Binding RefreshAllCommand}" />
-            <Button Content="Review unrecognised games" Command="{Binding ReviewUnmatchedCommand}" />
-            <Button Content="Undo last fetch" Command="{Binding UndoFetchCommand}" IsVisible="{Binding CanUndoFetch}" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsFetching}">
-            <ProgressBar IsIndeterminate="True" Width="220" VerticalAlignment="Center" />
-            <Button Content="Cancel" Command="{Binding CancelFetchCommand}" />
-          </StackPanel>
-          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding MetadataStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding MetadataStatus}" Classes.error="{Binding MetadataIsError}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
-            <Button Grid.Column="1" Content="✕" Command="{Binding DismissMetadataStatusCommand}" Width="28" Height="28" Padding="0"
-                    FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
-          </Grid>
-        </StackPanel>
-      </Border>
-
-      <views:SteamAccountView DataContext="{Binding Steam}" />
-
-      <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
-              BorderThickness="1" CornerRadius="12" Padding="18">
-        <StackPanel Spacing="14">
-          <StackPanel>
-            <TextBlock Text="Views" FontSize="16" FontWeight="SemiBold" />
-            <TextBlock Text="Choose what each view shows. Changes apply at once. Columns that do not fit the window are left out, starting with the least useful."
-                       TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
-          </StackPanel>
-
+        </Border>
+        <Border Classes="group">
+          <StackPanel Spacing="14">
+            <StackPanel>
+              <TextBlock Text="Views" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="Choose what each view shows. Columns that do not fit the window are left out, starting with the least useful." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+            </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="List view columns" FontWeight="SemiBold" />
             <WrapPanel>
@@ -149,18 +145,63 @@
               <CheckBox Content="Screenshots" IsChecked="{Binding Options.DetailsScreenshots}" />
             </WrapPanel>
           </StackPanel>
-        </StackPanel>
-      </Border>
-
-      <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
-              BorderThickness="1" CornerRadius="12" Padding="18">
-        <StackPanel Spacing="14">
-          <StackPanel>
-            <TextBlock Text="Library maintenance" FontSize="16" FontWeight="SemiBold" />
-            <TextBlock Text="Your game files are never touched by anything here."
-                       Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
           </StackPanel>
-
+        </Border>
+      </StackPanel>
+      <StackPanel Spacing="16" IsVisible="{Binding IsInformationTab}">
+        <Border Classes="group">
+          <StackPanel Spacing="14">
+            <StackPanel>
+              <TextBlock Text="Game information" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="Covers, logos, screenshots, descriptions and release dates. Steam Store needs nothing. IGDB is richer but needs your own free Twitch developer key, which is stored only on this computer." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+            </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="Default source" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+            <ComboBox ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}" MinWidth="320">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SourceOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <TextBlock Text="IGDB key (optional)" FontSize="12" Foreground="{DynamicResource Text3Brush}" Margin="0,6,0,0" />
+          <TextBox Text="{Binding ClientId}" PlaceholderText="Client ID" />
+          <TextBox Text="{Binding ClientSecret}" PlaceholderText="Client secret" PasswordChar="●" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Save and connect" Command="{Binding SaveKeyCommand}" />
+            <Button Content="Get a free key" Command="{Binding OpenTwitchConsoleCommand}" />
+            <Button Content="Sources and priorities…" Command="{Binding ShowSourcesCommand}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Fetch for games without information" Command="{Binding FetchAllCommand}" />
+            <Button Content="Refresh every game" Command="{Binding RefreshAllCommand}" />
+            <Button Content="Review unrecognised games" Command="{Binding ReviewUnmatchedCommand}" />
+            <Button Content="Undo last fetch" Command="{Binding UndoFetchCommand}" IsVisible="{Binding CanUndoFetch}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsFetching}">
+            <ProgressBar IsIndeterminate="True" Width="220" VerticalAlignment="Center" />
+            <Button Content="Cancel" Command="{Binding CancelFetchCommand}" />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding MetadataStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding MetadataStatus}" Classes.error="{Binding MetadataIsError}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
+            <Button Grid.Column="1" Content="✕" Command="{Binding DismissMetadataStatusCommand}" Width="28" Height="28" Padding="0"
+                    FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
+          </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <StackPanel Spacing="16" IsVisible="{Binding IsSteamTab}">
+        <views:SteamAccountView DataContext="{Binding Steam}" />
+      </StackPanel>
+      <StackPanel Spacing="16" IsVisible="{Binding IsMaintenanceTab}">
+        <Border Classes="group">
+          <StackPanel Spacing="14">
+            <StackPanel>
+              <TextBlock Text="Library maintenance" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="Your game files are never touched by anything here." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+            </StackPanel>
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel>
               <TextBlock Text="Restore removed games" />
@@ -186,8 +227,10 @@
               <Button Content="Remove sample games" Command="{Binding RemoveSampleGamesCommand}" />
             </StackPanel>
           </StackPanel>
-        </StackPanel>
-      </Border>
-    </StackPanel>
-  </ScrollViewer>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
 </UserControl>

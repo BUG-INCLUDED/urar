@@ -42,7 +42,8 @@ public sealed class DiscoverService(
         }
     }
 
-    public async Task<DiscoverResult> BuildAsync(IProgress<string>? progress = null, CancellationToken ct = default)
+    /// <param name="early">Called once the list is ranked, before pictures and prices arrive, so the page can show it at once.</param>
+    public async Task<DiscoverResult> BuildAsync(IProgress<string>? progress = null, CancellationToken ct = default, Action<DiscoverResult>? early = null)
     {
         progress?.Report("Reading your library…");
         var library = await games.ListAsync(new GameQuery(IncludeAll: true), ct);
@@ -134,12 +135,25 @@ public sealed class DiscoverService(
         }
 
         var ranked = DiscoverRanker.Rank(kept, facts, weights, Recommendations);
-        for (var i = 0; i < Math.Min(Enriched, ranked.Count); i++)
+        early?.Invoke(new DiscoverResult { GeneratedAtUtc = DateTime.UtcNow, SeedCount = seeds.Count, LeftOutOwned = leftOut, Items = ranked.ToList() });
+
+        // Six at a time: several times faster than one by one, and still gentle on the stores.
+        var count = Math.Min(Enriched, ranked.Count);
+        var done = 0;
+        using var gate = new SemaphoreSlim(6);
+        await Task.WhenAll(Enumerable.Range(0, count).Select(async i =>
         {
-            ct.ThrowIfCancellationRequested();
-            progress?.Report($"Getting pictures and prices… {i + 1} of {Math.Min(Enriched, ranked.Count)}");
-            ranked[i] = await EnrichAsync(ranked[i], ct);
-        }
+            await gate.WaitAsync(ct);
+            try
+            {
+                ranked[i] = await EnrichAsync(ranked[i], ct);
+            }
+            finally
+            {
+                gate.Release();
+                progress?.Report($"Getting pictures and prices… {Interlocked.Increment(ref done)} of {count}");
+            }
+        }));
 
         return Finish(new DiscoverResult
         {
@@ -167,13 +181,25 @@ public sealed class DiscoverService(
             var epicSlug = item.EpicSlug ?? await links.FindEpicSlugAsync(item.Name, ct);
             item = item with { SteamAppId = steamId, GogSlug = gogSlug, EpicSlug = epicSlug };
 
-            if (steamId is null || await cards.GetAsync(steamId, ct) is not { } card)
+            if (steamId is null)
             {
                 return item;
             }
 
-            var file = card.ImageUrl is { Length: > 0 } url ? await images.DownloadAsync(item.Key, url, ct) : null;
-            return item with { Description = card.Description, Price = card.Price, PriceCents = card.PriceCents, ReleaseDate = item.ReleaseDate ?? card.Released, ImageFile = file };
+            // The tall store cover looks right in the grid; the wide banner is the fallback.
+            var file = await images.DownloadAsync(item.Key + "p", DiscoverLinks.SteamCover(steamId), ct);
+            var portrait = file is not null;
+            if (await cards.GetAsync(steamId, ct) is not { } card)
+            {
+                return item with { ImageFile = file, Portrait = portrait };
+            }
+
+            if (file is null && card.ImageUrl is { Length: > 0 } url)
+            {
+                file = await images.DownloadAsync(item.Key, url, ct);
+            }
+
+            return item with { Description = card.Description, Price = card.Price, PriceCents = card.PriceCents, ReleaseDate = item.ReleaseDate ?? card.Released, ImageFile = file, Portrait = portrait };
         }
         catch (DiscoverException)
         {

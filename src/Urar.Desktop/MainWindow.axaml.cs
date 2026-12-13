@@ -101,9 +101,14 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.Escape)
         {
-            if (library.IsQuickViewOpen)
+            if (vm.IsDiscover && vm.Discover.IsDetailsOpen)
             {
-                library.CloseQuickViewCommand.Execute(null);
+                vm.Discover.CloseDetailsCommand.Execute(null);
+                e.Handled = true;
+            }
+            else if (e.Source is not TextBox && library.HasSelection && vm.IsLibrary)
+            {
+                library.CloseDetails();
                 e.Handled = true;
             }
             else if (e.Source is TextBox && library.HasSearchText)

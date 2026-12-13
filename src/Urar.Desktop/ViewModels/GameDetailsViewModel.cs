@@ -15,10 +15,12 @@ public sealed partial class GameDetailsViewModel : ObservableObject
 {
     private readonly Game _game;
     private readonly Func<GameAction, Task> _run;
+    private readonly Action? _close;
 
     public GameDetailsViewModel(Game game, Func<GameAction, Task> run, Action<IReadOnlyList<string>, int>? openViewer = null, ViewOptions? options = null,
-        Func<Game, Task<IReadOnlyList<SteamAchievement>?>>? loadAchievements = null)
+        Func<Game, Task<IReadOnlyList<SteamAchievement>?>>? loadAchievements = null, Action? close = null)
     {
+        _close = close;
         Options = options ?? new ViewOptions();
         _game = game;
         _run = run;
@@ -33,6 +35,9 @@ public sealed partial class GameDetailsViewModel : ObservableObject
         LaunchesText = game.LaunchCount.ToString(CultureInfo.InvariantCulture);
         StatusText = Formatting.Status(game) is { Length: > 0 } status ? status : "—";
         IsFinished = game.Status == PlayStatus.Completed;
+        StatusPill = game.IsMissing ? "Missing" : Formatting.Badge(game) is { Length: > 0 } badge ? badge : "No status";
+        PublisherText = string.IsNullOrWhiteSpace(game.Publisher) ? "Unknown" : game.Publisher;
+        InfoLine = string.Join(" • ", new[] { game.Developer, game.ReleaseDate?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture) }.Where(t => !string.IsNullOrWhiteSpace(t)));
         HeroRatio = BannerFrames.RatioFor(game);
         IsFavorite = game.IsFavorite;
         IsHidden = game.IsHidden;
@@ -124,6 +129,10 @@ public sealed partial class GameDetailsViewModel : ObservableObject
     public string LastPlayedText { get; }
     public string LaunchesText { get; }
     public string StatusText { get; }
+    public string StatusPill { get; }
+    public string PublisherText { get; }
+    public string InfoLine { get; }
+    public string PlatformText => "Windows";
     public bool IsFinished { get; }
     public double HeroRatio { get; }
     public bool IsFavorite { get; }
@@ -139,6 +148,7 @@ public sealed partial class GameDetailsViewModel : ObservableObject
 
     public Task RunAsync(GameAction action) => _run(action);
 
+    [RelayCommand] private void Close() => _close?.Invoke();
     [RelayCommand] private Task Play() => _run(GameAction.Play);
     [RelayCommand] private Task Edit() => _run(GameAction.Edit);
     [RelayCommand] private Task ToggleFavorite() => _run(GameAction.ToggleFavorite);

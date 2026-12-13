@@ -22,7 +22,6 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private readonly IShell _shell;
     private readonly IDialogService _dialogs;
     private CancellationTokenSource? _loadCts;
-    private CancellationTokenSource? _openPopupCts;
     private readonly HashSet<Guid> _running = [];
     private Guid? _lastClickId;
     private DateTime _lastClickAt;
@@ -61,7 +60,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         ];
         var remembered = UiStateStore.Load();
         _selectedSort = SortOptions.FirstOrDefault(o => o.Sort == remembered.Sort) ?? SortOptions[0];
-        _viewMode = remembered.ViewMode;
+        _viewMode = remembered.ViewMode == LibraryViewMode.List ? LibraryViewMode.List : LibraryViewMode.Grid;
         foreach (var c in Collections)
         {
             c.IsSelected = c.Filter == remembered.Collection;
@@ -159,16 +158,17 @@ public sealed partial class LibraryViewModel : ViewModelBase
         // Select it and open the editor so the name can be confirmed straight away.
         _selectedId = game.Id;
         SelectedDetails = CreateDetails(game);
+        FilterSelected?.Invoke();
         await ReloadAsync();
         StartEdit(game);
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSplit), nameof(IsGrid), nameof(IsList), nameof(GridSpan), nameof(RowStep))]
+    [NotifyPropertyChangedFor(nameof(IsGrid), nameof(IsList), nameof(RowStep))]
     private LibraryViewMode _viewMode;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(NoSelection))]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(NoSelection), nameof(GridSpan))]
     private GameDetailsViewModel? _selectedDetails;
 
     [ObservableProperty]
@@ -181,7 +181,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public ScreenshotViewerViewModel Viewer { get; } = new();
 
     private GameDetailsViewModel CreateDetails(Game game) =>
-        new(game, action => RunGameActionAsync(game.Id, action), Viewer.Open, Options, g => _achievements.GetAsync(g));
+        new(game, action => RunGameActionAsync(game.Id, action), Viewer.Open, Options, g => _achievements.GetAsync(g), CloseDetails);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNotice))]
@@ -285,11 +285,19 @@ public sealed partial class LibraryViewModel : ViewModelBase
         }
     }
 
-    [ObservableProperty]
-    private bool _isQuickViewOpen;
+    /// <summary>Closes the details panel and clears the highlight.</summary>
+    public void CloseDetails()
+    {
+        _selectedId = null;
+        SelectedDetails = null;
+        foreach (var g in Games)
+        {
+            g.IsSelected = false;
+        }
+    }
 
     [RelayCommand]
-    private void CloseQuickView() => IsQuickViewOpen = false;
+    private void CloseDetailsPanel() => CloseDetails();
 
     private async Task PlayAsync(Game game)
     {
@@ -306,7 +314,6 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
-        IsQuickViewOpen = false;
         Say($"Launched {game.Name}. Playtime is saved when you close it.");
         _running.Add(game.Id);
         MarkRunning(game.Id, true);
@@ -353,8 +360,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 await PlayAsync(game);
                 return;
             case GameAction.Edit:
-                IsQuickViewOpen = false;
-                StartEdit(game);
+                        StartEdit(game);
                 return;
             case GameAction.FetchInfo:
                 await FetchInfoAsync(game);
@@ -380,8 +386,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 break;
             case GameAction.ToggleHidden:
                 game.IsHidden = !game.IsHidden;
-                IsQuickViewOpen = false;
-                if (_selectedId == id)
+                        if (_selectedId == id)
                 {
                     _selectedId = null;
                     SelectedDetails = null;
@@ -515,7 +520,6 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
-        IsQuickViewOpen = false;
         if (game.SourceStore == SourceStore.Manual)
         {
             await _repository.RemoveAsync(game.Id);
@@ -555,10 +559,9 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
     public bool HasSelection => SelectedDetails is not null;
     public bool NoSelection => SelectedDetails is null;
-    public bool IsSplit => ViewMode == LibraryViewMode.Split;
     public bool IsGrid => ViewMode == LibraryViewMode.Grid;
     public bool IsList => ViewMode == LibraryViewMode.List;
-    public int GridSpan => IsSplit ? 1 : 3;
+    public int GridSpan => HasSelection ? 1 : 3;
 
     /// <summary>How far the up and down arrow keys move: a whole row of cards, or one row of the list.</summary>
     public int RowStep => IsList ? 1 : GridColumns;
@@ -611,9 +614,6 @@ public sealed partial class LibraryViewModel : ViewModelBase
     partial void OnViewModeChanged(LibraryViewMode value) => UiStateStore.Update(s => s.ViewMode = value);
 
     [RelayCommand]
-    private void ShowSplit() => ViewMode = LibraryViewMode.Split;
-
-    [RelayCommand]
     private void ShowGrid() => ViewMode = LibraryViewMode.Grid;
 
     [RelayCommand]
@@ -641,7 +641,6 @@ public sealed partial class LibraryViewModel : ViewModelBase
         if (_lastClickId == card.Id && now - _lastClickAt < DoubleClickWindow)
         {
             // A second click on the same game launches it.
-            _openPopupCts?.Cancel();
             _lastClickId = null;
             _ = RunGameActionAsync(card.Id, GameAction.Play);
             return;
@@ -649,34 +648,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
         _lastClickId = card.Id;
         _lastClickAt = now;
-        _ = SelectAndMaybeOpenAsync(card);
-    }
-
-    private async Task SelectAndMaybeOpenAsync(GameCardViewModel card)
-    {
-        _openPopupCts?.Cancel();
-        var cts = _openPopupCts = new CancellationTokenSource();
-
-        await SelectCardAsync(card);
-        if (ViewMode == LibraryViewMode.Split)
-        {
-            return;
-        }
-
-        try
-        {
-            // Wait out a possible double-click before covering the grid with the popup.
-            await Task.Delay(DoubleClickWindow, cts.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-
-        if (_selectedId == card.Id)
-        {
-            IsQuickViewOpen = true;
-        }
+        _ = SelectCardAsync(card);
     }
 
     private async Task SelectCardAsync(GameCardViewModel card)
@@ -737,9 +709,9 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 : Games.Count == counts.All ? $"{counts.All} games"
                 : $"{Games.Count} of {counts.All} games";
 
-            if (SelectedDetails is null && Games.Count > 0)
+            if (_selectedId is { } open && Games.All(g => g.Id != open))
             {
-                await SelectCardAsync(Games[0]);
+                CloseDetails();
             }
         }
         catch (OperationCanceledException)

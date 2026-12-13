@@ -18,6 +18,9 @@ public static class DiscoverLinks
 
     public static string Gog(string slug) => $"https://www.gog.com/en/game/{Uri.EscapeDataString(GogSlug(slug) ?? slug)}";
 
+    /// <summary>The tall store cover (600x900) Steam keeps for most games.</summary>
+    public static string SteamCover(string appId) => $"https://cdn.cloudflare.steamstatic.com/steam/apps/{Uri.EscapeDataString(appId)}/library_600x900.jpg";
+
     public static string Steam(string appId) => $"https://store.steampowered.com/app/{Uri.EscapeDataString(appId)}";
 
     public static string Epic(string slug) => $"https://store.epicgames.com/en-US/p/{Uri.EscapeDataString(slug.Trim('/'))}";

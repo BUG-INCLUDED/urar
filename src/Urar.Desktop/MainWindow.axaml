@@ -86,7 +86,7 @@
 
         <Button Grid.Row="3" Classes="nav" Classes.on="{Binding IsSettings}" Command="{Binding ShowSettingsCommand}">
           <StackPanel Orientation="Horizontal" Spacing="12">
-            <Path Data="M12,9 a3,3 0 1 0 0.01,0 z M12,3 V6 M12,18 V21 M3,12 H6 M18,12 H21"
+            <Path Data="M9 12 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1 -2.83 0l-.06 -.06a1.65 1.65 0 0 0 -1.82 -.33 1.65 1.65 0 0 0 -1 1.51V21a2 2 0 0 1 -2 2 2 2 0 0 1 -2 -2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0 -1.82.33l-.06.06a2 2 0 0 1 -2.83 0 2 2 0 0 1 0 -2.83l.06 -.06a1.65 1.65 0 0 0 .33 -1.82 1.65 1.65 0 0 0 -1.51 -1H3a2 2 0 0 1 -2 -2 2 2 0 0 1 2 -2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0 -.33 -1.82l-.06 -.06a2 2 0 0 1 0 -2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1 -1.51V3a2 2 0 0 1 2 -2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82 -.33l.06 -.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0 -.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1 -2 2h-.09a1.65 1.65 0 0 0 -1.51 1z"
                   Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform" />
             <TextBlock Text="Settings" VerticalAlignment="Center" />
           </StackPanel>
@@ -96,13 +96,19 @@
 
     <Grid Grid.Column="1" RowDefinitions="64,*">
       <Border Grid.Row="0" BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,0,1" Padding="24,0">
-        <TextBox x:Name="SearchBox" Classes="search" Width="420" HorizontalAlignment="Left" PlaceholderText="Search games…"
-                 Text="{Binding Library.SearchText}">
-          <TextBox.InnerRightContent>
-            <Button Content="✕" Command="{Binding Library.ClearSearchCommand}" IsVisible="{Binding Library.HasSearchText}"
-                    Background="Transparent" BorderThickness="0" Padding="10,4" />
-          </TextBox.InnerRightContent>
-        </TextBox>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBox x:Name="SearchBox" Classes="search" Width="420" HorizontalAlignment="Left" PlaceholderText="Search games…"
+                   Text="{Binding Library.SearchText}">
+            <TextBox.InnerRightContent>
+              <Button Content="✕" Command="{Binding Library.ClearSearchCommand}" IsVisible="{Binding Library.HasSearchText}"
+                      Background="Transparent" BorderThickness="0" Padding="10,4" />
+            </TextBox.InnerRightContent>
+          </TextBox>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding IsLibrary}">
+            <Button Classes="seg" Classes.on="{Binding Library.IsGrid}" Content="Grid" Command="{Binding Library.ShowGridCommand}" />
+            <Button Classes="seg" Classes.on="{Binding Library.IsList}" Content="List" Command="{Binding Library.ShowListCommand}" />
+          </StackPanel>
+        </Grid>
       </Border>
 
       <Panel Grid.Row="1">

@@ -33,6 +33,12 @@ public static class Formatting
         _ => string.Empty,
     };
 
+    /// <summary>The status badge: Finished, Playing, Abandoned, or Backlog for a game never started. Empty otherwise.</summary>
+    public static string Badge(Game game) =>
+        Status(game) is { Length: > 0 } s ? s
+        : game.LaunchCount == 0 && game.LastPlayedAtUtc is null ? "Backlog"
+        : string.Empty;
+
     /// <summary>Minutes below an hour, one decimal below ten hours, whole hours after that.</summary>
     public static string Playtime(TimeSpan time)
     {

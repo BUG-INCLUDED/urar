@@ -12,6 +12,8 @@
     <SolidColorBrush x:Key="TextBrush">#F4F4F5</SolidColorBrush>
     <SolidColorBrush x:Key="Text2Brush">#B4B4BA</SolidColorBrush>
     <SolidColorBrush x:Key="Text3Brush">#8A8A92</SolidColorBrush>
+    <SolidColorBrush x:Key="PrimaryHoverBrush">#DADADE</SolidColorBrush>
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Courier New, monospace</FontFamily>
     <!-- Errors: a dark brick red surface with a soft red-orange text, readable but not loud. -->
     <SolidColorBrush x:Key="ErrorBgBrush">#2A1512</SolidColorBrush>
     <SolidColorBrush x:Key="ErrorLineBrush">#5C2B22</SolidColorBrush>
@@ -91,7 +93,6 @@
     <Style Selector="Border.cover.selected">
       <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
       <Setter Property="BorderThickness" Value="2" />
-      <Setter Property="BoxShadow" Value="0 0 16 2 #66FFFFFF" />
     </Style>
 
     <Style Selector="Border.notice">
@@ -148,7 +149,7 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#DADADE" />
+      <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource BgBrush}" />
     </Style>
 
@@ -157,7 +158,7 @@
       <Setter Property="Height" Value="28" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="CornerRadius" Value="14" />
-      <Setter Property="Background" Value="#B00B0B0C" />
+      <Setter Property="Background" Value="#B0101012" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Opacity" Value="0" />
@@ -183,6 +184,91 @@
     </Style>
     <Style Selector="Button.iconbtn.on /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+    </Style>
+
+    <!-- Grid / List switch and the status pill: outlined text buttons. -->
+    <Style Selector="Button.seg">
+      <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="Padding" Value="18,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.seg:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.seg.on /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.pill">
+      <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Padding" Value="18,0" />
+      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+
+    <!-- Cards: a bordered tile holding the cover and its text. -->
+    <Style Selector="Border.tile">
+      <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Button.card:pointerover Border.tile">
+      <Setter Property="BorderBrush" Value="{DynamicResource Text3Brush}" />
+    </Style>
+    <Style Selector="Border.tile.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="#CC101012" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="9,4" />
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+      <Setter Property="Foreground" Value="#F4F4F5" />
+      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+    </Style>
+    <Style Selector="Button.themecard">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.themecard:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Border.group">
+      <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Surface3Brush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="20" />
+    </Style>
+    <Style Selector="Border.swatch.on">
+      <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
     </Style>
 
     <Style Selector="TextBox.search">

@@ -4,12 +4,12 @@ using Urar.Data;
 
 namespace Urar.Desktop.ViewModels;
 
-/// <summary>Split is the "details view": games on the left, the selected game on the right.</summary>
-public enum LibraryViewMode { Split, Grid, List }
+/// <summary>Grid and List. Both show the selected game in a panel on the right.</summary>
+public enum LibraryViewMode { Split, Grid, List }  // Split is an old saved value; it now means Grid.
 
 public sealed class UiState
 {
-    public LibraryViewMode ViewMode { get; set; } = LibraryViewMode.Split;
+    public LibraryViewMode ViewMode { get; set; } = LibraryViewMode.Grid;
     public LibrarySort Sort { get; set; } = LibrarySort.Name;
     public LibraryFilter Collection { get; set; } = LibraryFilter.All;
     public bool ScanOnStartup { get; set; } = true;
@@ -18,6 +18,7 @@ public sealed class UiState
     public ViewOptionsData Views { get; set; } = new();
     public double? CardWidth { get; set; }
     public double? ListWidth { get; set; }
+    public double? DetailsWidth { get; set; }
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
     public bool Maximized { get; set; }
@@ -28,11 +29,11 @@ public sealed class ViewOptionsData
 {
     public bool ListDeveloper { get; set; } = true;
     public bool ListPublisher { get; set; }
-    public bool ListReleased { get; set; } = true;
+    public bool ListReleased { get; set; }
     public bool ListGenres { get; set; } = true;
     public bool ListPlayed { get; set; } = true;
-    public bool ListLastPlayed { get; set; } = true;
-    public bool ListLaunches { get; set; } = true;
+    public bool ListLastPlayed { get; set; }
+    public bool ListLaunches { get; set; }
     public bool ListStatus { get; set; } = true;
 
     public bool GridShowTitle { get; set; } = true;
@@ -46,6 +47,9 @@ public sealed class ViewOptionsData
     public bool DetailsScreenshots { get; set; } = true;
 
     public bool DiscoverInBackground { get; set; } = true;
+
+    /// <summary>carbon, oled, graphite or light.</summary>
+    public string Theme { get; set; } = "carbon";
 }
 
 /// <summary>Remembers small interface choices between launches. Failures are ignored on purpose.</summary>

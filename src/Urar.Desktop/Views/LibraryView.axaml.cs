@@ -22,16 +22,16 @@ public partial class LibraryView : UserControl
         };
         GamesScroll.AddHandler(PointerWheelChangedEvent, OnGamesWheel, RoutingStrategies.Tunnel);
 
-        // The width of the games list next to the details is the user's to set, and is remembered.
-        if (UiStateStore.Load().ListWidth is { } saved && saved >= 360)
+        // The width of the details panel is the user's to set, and is remembered.
+        if (UiStateStore.Load().DetailsWidth is { } saved && saved >= 360)
         {
-            SplitGrid.ColumnDefinitions[0].Width = new GridLength(saved);
+            SplitGrid.ColumnDefinitions[2].Width = new GridLength(saved);
         }
 
-        ListSplitter.DragCompleted += (_, _) =>
+        DetailsSplitter.DragCompleted += (_, _) =>
         {
-            var width = SplitGrid.ColumnDefinitions[0].ActualWidth;
-            UiStateStore.Update(s => s.ListWidth = width);
+            var width = SplitGrid.ColumnDefinitions[2].ActualWidth;
+            UiStateStore.Update(s => s.DetailsWidth = width);
         };
     }
 
@@ -42,18 +42,6 @@ public partial class LibraryView : UserControl
         {
             vm.ZoomCards(e.Delta.Y > 0 ? 12 : -12);
             e.Handled = true;
-        }
-    }
-
-    private void OnScrimPressed(object? sender, PointerPressedEventArgs e) => CloseQuickView();
-
-    private void OnCloseQuickViewClick(object? sender, RoutedEventArgs e) => CloseQuickView();
-
-    private void OnQuickMoreClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Control button && DataContext is LibraryViewModel { SelectedDetails: { } details })
-        {
-            GameMenu.Open(button, details.IsHidden, details.IsFinished, details.RunAsync);
         }
     }
 
@@ -72,14 +60,6 @@ public partial class LibraryView : UserControl
         if ((e.Source == sender || e.Source is Image) && DataContext is LibraryViewModel vm)
         {
             vm.Viewer.CloseCommand.Execute(null);
-        }
-    }
-
-    private void CloseQuickView()
-    {
-        if (DataContext is LibraryViewModel vm)
-        {
-            vm.CloseQuickViewCommand.Execute(null);
         }
     }
 }

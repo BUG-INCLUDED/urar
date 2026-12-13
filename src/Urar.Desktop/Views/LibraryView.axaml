@@ -6,201 +6,146 @@
              x:Class="Urar.Desktop.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
   <Panel>
-  <Grid RowDefinitions="Auto,Auto,*" Margin="24,24,24,24" IsVisible="{Binding !IsEditing}">
+  <!-- Games on the left; the selected game's details in a full-height panel on the right. -->
+  <Grid x:Name="SplitGrid" IsVisible="{Binding !IsEditing}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" MinWidth="380" />
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="520" MinWidth="380" MaxWidth="820" />
+    </Grid.ColumnDefinitions>
 
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
-      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
-        <TextBlock Text="Library" FontSize="28" FontWeight="SemiBold" />
-        <TextBlock Text="{Binding CountText}" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
-        <TextBlock Text="Scanning your folders…" IsVisible="{Binding IsScanning}" Foreground="{DynamicResource Text3Brush}"
-                   VerticalAlignment="Bottom" Margin="0,0,0,4" />
-      </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <Button Content="+ Add game" Command="{Binding AddGameCommand}" Height="44" Padding="16,0" VerticalContentAlignment="Center" />
-        <Button Classes="iconbtn" Classes.on="{Binding IsSplit}" Command="{Binding ShowSplitCommand}" ToolTip.Tip="Details view">
-          <Path Data="M3,4 h18 v16 h-18 z M11,4 V20" Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6"
-                Width="18" Height="18" Stretch="Uniform" />
-        </Button>
-        <Button Classes="iconbtn" Classes.on="{Binding IsGrid}" Command="{Binding ShowGridCommand}" ToolTip.Tip="Grid view">
-          <Path Data="M3,4 h18 v16 h-18 z M3,12 h18 M12,4 V20" Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6"
-                Width="18" Height="18" Stretch="Uniform" />
-        </Button>
-        <Button Classes="iconbtn" Classes.on="{Binding IsList}" Command="{Binding ShowListCommand}" ToolTip.Tip="List view">
-          <Path Data="M4,6 h16 M4,12 h16 M4,18 h16" Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6"
-                Width="18" Height="18" Stretch="Uniform" />
-        </Button>
-      </StackPanel>
-    </Grid>
+    <GridSplitter x:Name="DetailsSplitter" Grid.Column="1" Width="6" Background="Transparent" ResizeDirection="Columns" IsVisible="{Binding HasSelection}" />
 
-    <Border Grid.Row="1" Classes="notice" Classes.error="{Binding NoticeIsError}" IsVisible="{Binding HasNotice}" Margin="0,0,0,12">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="{Binding NoticeText}" TextWrapping="Wrap" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Content="✕" Command="{Binding DismissNoticeCommand}" Width="28" Height="28" Padding="0"
-                FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0"
-                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
-      </Grid>
-    </Border>
+    <Grid Grid.Column="0" Grid.ColumnSpan="{Binding GridSpan}" RowDefinitions="Auto,Auto,*" Margin="24,24,24,0">
 
-    <Grid x:Name="SplitGrid" Grid.Row="2">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="470" MinWidth="360" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" MinWidth="420" />
-      </Grid.ColumnDefinitions>
-
-      <GridSplitter x:Name="ListSplitter" Grid.Column="1" Width="16" Background="Transparent"
-                    ResizeDirection="Columns" IsVisible="{Binding IsSplit}" />
-
-      <Grid Grid.Column="0" Grid.ColumnSpan="{Binding GridSpan}" RowDefinitions="Auto,Auto,*">
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
-          <TextBlock Text="Sort by" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
-          <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" MinWidth="170">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:SortOption">
-                <TextBlock Text="{Binding Label}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <TextBlock Text="Ctrl + mouse wheel changes the size" Foreground="{DynamicResource Text3Brush}" FontSize="12"
-                     VerticalAlignment="Center" Margin="12,0,0,0" IsVisible="{Binding !IsList}" />
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,20">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
+          <TextBlock Text="Library" FontSize="28" FontWeight="SemiBold" />
+          <TextBlock Classes="mono" Text="{Binding CountText}" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+          <TextBlock Text="Scanning your folders…" IsVisible="{Binding IsScanning}" Foreground="{DynamicResource Text3Brush}"
+                     VerticalAlignment="Bottom" Margin="0,0,0,4" />
         </StackPanel>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" MinWidth="170" VerticalAlignment="Bottom">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SortOption">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </Grid>
 
-        <Grid Grid.Row="1" ColumnDefinitions="44,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,36" Margin="12,0,26,8" IsVisible="{Binding IsList}">
-          <TextBlock Grid.Column="1" Margin="12,0,0,0" Text="Name" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-          <TextBlock Grid.Column="2" Margin="12,0,0,0" Width="170" Text="Publisher" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowPublisher}" />
-          <TextBlock Grid.Column="3" Margin="12,0,0,0" Width="100" Text="Released" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowReleased}" />
-          <TextBlock Grid.Column="4" Margin="12,0,0,0" Width="170" Text="Genres" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowGenres}" />
-          <TextBlock Grid.Column="5" Margin="12,0,0,0" Width="90" Text="Played" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowPlayed}" />
-          <TextBlock Grid.Column="6" Margin="12,0,0,0" Width="130" Text="Last played" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowLastPlayed}" />
-          <TextBlock Grid.Column="7" Margin="12,0,0,0" Width="80" Text="Launches" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowLaunches}" />
-          <TextBlock Grid.Column="8" Margin="12,0,0,0" Width="110" Text="Status" FontSize="12" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowStatus}" />
+      <Border Grid.Row="1" Classes="notice" Classes.error="{Binding NoticeIsError}" IsVisible="{Binding HasNotice}" Margin="0,0,0,12">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding NoticeText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Content="✕" Command="{Binding DismissNoticeCommand}" Width="28" Height="28" Padding="0"
+                  FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
         </Grid>
+      </Border>
 
-        <ScrollViewer x:Name="GamesScroll" Grid.Row="2">
-          <Panel>
-            <ItemsControl ItemsSource="{Binding Games}" IsVisible="{Binding !IsList}" ContextRequested="OnCardContextRequested">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <WrapPanel />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:GameCardViewModel">
-                  <Button Classes="card" Command="{Binding SelectCommand}" Width="{Binding CardWidth}" Margin="0,0,14,16" ToolTip.Tip="{Binding Name}">
-                    <StackPanel Spacing="8">
-                      <Border Classes="cover" Classes.selected="{Binding IsSelected}"
-                              Width="{Binding CardWidth}" Height="{Binding CoverHeight}" CornerRadius="8" ClipToBounds="True"
-                              Background="{Binding FrameBrush}">
+      <ScrollViewer x:Name="GamesScroll" Grid.Row="2">
+        <Panel>
+          <ItemsControl ItemsSource="{Binding Games}" IsVisible="{Binding !IsList}" ContextRequested="OnCardContextRequested">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GameCardViewModel">
+                <Button Classes="card" Command="{Binding SelectCommand}" Width="{Binding CardWidth}" Margin="0,0,14,16" ToolTip.Tip="{Binding Name}">
+                  <Border Classes="tile" Classes.selected="{Binding IsSelected}">
+                    <StackPanel>
+                      <Border Height="{Binding CoverHeight}" ClipToBounds="True" Background="{Binding FrameBrush}">
                         <Grid>
                           <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
                           <TextBlock Text="{Binding CoverTitle}" IsVisible="{Binding !HasCover}" VerticalAlignment="Bottom" Margin="10"
-                                     FontSize="14" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
-                          <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Spacing="4">
-                            <Border IsVisible="{Binding IsMissing}" Padding="8,3" CornerRadius="10" Background="{DynamicResource BgBrush}">
-                              <TextBlock Text="Missing" FontSize="11" FontWeight="Medium" />
-                            </Border>
-                            <Border IsVisible="{Binding IsRunning}" Padding="8,3" CornerRadius="10" Background="{DynamicResource TextBrush}">
-                              <TextBlock Text="Playing" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BgBrush}" />
-                            </Border>
-                          </StackPanel>
+                                     FontSize="14" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="#F4F4F5" />
+                          <Border Classes="badge" IsVisible="{Binding HasBadge}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+                            <TextBlock Text="{Binding BadgeText}" />
+                          </Border>
                           <Button Classes="heart" Classes.on="{Binding IsFavorite}" Command="{Binding ToggleFavoriteCommand}"
                                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip.Tip="Favourite">
                             <Panel>
                               <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
-                                    Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform"
+                                    Stroke="#F4F4F5" StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform"
                                     IsVisible="{Binding !IsFavorite}" />
                               <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
-                                    Fill="{DynamicResource TextBrush}" Width="14" Height="14" Stretch="Uniform"
+                                    Fill="#F4F4F5" Width="14" Height="14" Stretch="Uniform"
                                     IsVisible="{Binding IsFavorite}" />
                             </Panel>
                           </Button>
                         </Grid>
                       </Border>
-                      <StackPanel Spacing="4">
-                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" IsVisible="{Binding Options.GridShowTitle}"
+                      <StackPanel Spacing="3" Margin="12,10,12,12">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding Options.GridShowTitle}"
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding DeveloperText}" FontSize="12" Foreground="{DynamicResource Text3Brush}"
+                        <TextBlock Text="{Binding DeveloperText}" FontSize="13" Foreground="{DynamicResource Text3Brush}"
                                    IsVisible="{Binding Options.GridShowDeveloper}" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Options.GridShowPlaytime}">
-                          <Path IsVisible="{Binding HasPlaytime}"
-                                Data="M12,3 a9,9 0 1 0 0.01,0 z M12,7 V12 L15,14"
-                                Stroke="{DynamicResource Text3Brush}" StrokeThickness="1.6"
-                                Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
-                          <TextBlock Text="{Binding PlaytimeText}" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-                        </StackPanel>
+                        <TextBlock Classes="mono" Text="{Binding PlaytimeText}" FontSize="12" Foreground="{DynamicResource Text3Brush}"
+                                   IsVisible="{Binding Options.GridShowPlaytime}" />
                       </StackPanel>
                     </StackPanel>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                  </Border>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
-            <ItemsControl ItemsSource="{Binding Games}" IsVisible="{Binding IsList}" ContextRequested="OnCardContextRequested">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:GameCardViewModel">
-                  <Button Classes="card" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip.Tip="{Binding Name}">
-                    <Border Classes="rowbg" Classes.selected="{Binding IsSelected}" Padding="12,8">
-                      <Grid ColumnDefinitions="44,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,36">
-                        <Border Grid.Column="0" Width="44" Height="62" CornerRadius="6" ClipToBounds="True"
-                                Background="{Binding FrameBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
-                          <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
-                        </Border>
+          <ItemsControl ItemsSource="{Binding Games}" IsVisible="{Binding IsList}" ContextRequested="OnCardContextRequested">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GameCardViewModel">
+                <Button Classes="card" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,10" ToolTip.Tip="{Binding Name}">
+                  <Border Classes="tile" Classes.selected="{Binding IsSelected}" Padding="14,12">
+                    <Grid ColumnDefinitions="56,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,36">
+                      <Border Grid.Column="0" Width="56" Height="84" CornerRadius="6" ClipToBounds="True" Background="{Binding FrameBrush}">
+                        <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
+                      </Border>
 
-                        <Grid Grid.Column="1" Margin="12,0,0,0" ColumnDefinitions="*,Auto" VerticalAlignment="Center" RowDefinitions="Auto,Auto">
-                          <TextBlock Grid.Row="0" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                          <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0">
-                            <Border IsVisible="{Binding IsMissing}" Padding="8,2" CornerRadius="10" Background="{DynamicResource Surface3Brush}">
-                              <TextBlock Text="Missing" FontSize="11" />
-                            </Border>
-                            <Border IsVisible="{Binding IsRunning}" Padding="8,2" CornerRadius="10" Background="{DynamicResource TextBrush}">
-                              <TextBlock Text="Playing" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BgBrush}" />
-                            </Border>
-                          </StackPanel>
-                          <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding DeveloperText}" FontSize="12" IsVisible="{Binding Columns.ShowDeveloper}"
-                                     Foreground="{DynamicResource Text3Brush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                        </Grid>
+                      <StackPanel Grid.Column="1" Margin="16,0,8,0" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding DeveloperText}" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowDeveloper}"
+                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
 
-                        <TextBlock Grid.Column="2" Margin="12,0,0,0" Width="170" Text="{Binding PublisherText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowPublisher}" />
-                        <TextBlock Grid.Column="3" Margin="12,0,0,0" Width="100" Text="{Binding ReleaseText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowReleased}" />
-                        <TextBlock Grid.Column="4" Margin="12,0,0,0" Width="170" Text="{Binding GenresText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowGenres}" />
-                        <TextBlock Grid.Column="5" Margin="12,0,0,0" Width="90" Text="{Binding PlayedText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowPlayed}" />
-                        <TextBlock Grid.Column="6" Margin="12,0,0,0" Width="130" Text="{Binding LastPlayedText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowLastPlayed}" />
-                        <TextBlock Grid.Column="7" Margin="12,0,0,0" Width="80" Text="{Binding LaunchesText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowLaunches}" />
-                        <TextBlock Grid.Column="8" Margin="12,0,0,0" Width="110" Text="{Binding StatusText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowStatus}" />
+                      <TextBlock Grid.Column="2" Margin="12,0,0,0" Width="170" Text="{Binding GenresText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowGenres}" />
+                      <TextBlock Grid.Column="3" Margin="12,0,0,0" Width="170" Text="{Binding PublisherText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowPublisher}" />
+                      <TextBlock Grid.Column="4" Margin="12,0,0,0" Width="100" Text="{Binding ReleaseText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowReleased}" />
+                      <TextBlock Grid.Column="5" Margin="12,0,0,0" Width="130" Text="{Binding LastPlayedText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowLastPlayed}" />
+                      <TextBlock Grid.Column="6" Classes="mono" Margin="12,0,0,0" Width="80" Text="{Binding LaunchesText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" IsVisible="{Binding Columns.ShowLaunches}" />
+                      <TextBlock Grid.Column="7" Margin="12,0,0,0" Width="110" Text="{Binding BadgeText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowStatus}" />
+                      <TextBlock Grid.Column="8" Classes="mono" Margin="12,0,0,0" Width="110" Text="{Binding PlaytimeText}" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowPlayed}" />
 
-                        <Button Grid.Column="9" Margin="12,0,0,0" Classes="heart" Classes.on="{Binding IsFavorite}" Command="{Binding ToggleFavoriteCommand}"
-                                HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Favourite">
-                          <Panel>
-                            <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
-                                  Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform"
-                                  IsVisible="{Binding !IsFavorite}" />
-                            <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
-                                  Fill="{DynamicResource TextBrush}" Width="14" Height="14" Stretch="Uniform"
-                                  IsVisible="{Binding IsFavorite}" />
-                          </Panel>
-                        </Button>
-                      </Grid>
-                    </Border>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                      <Button Grid.Column="9" Margin="12,0,0,0" Classes="heart" Classes.on="{Binding IsFavorite}" Command="{Binding ToggleFavoriteCommand}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Favourite" Background="{DynamicResource Surface3Brush}">
+                        <Panel>
+                          <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
+                                Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform"
+                                IsVisible="{Binding !IsFavorite}" />
+                          <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
+                                Fill="{DynamicResource TextBrush}" Width="14" Height="14" Stretch="Uniform"
+                                IsVisible="{Binding IsFavorite}" />
+                        </Panel>
+                      </Button>
+                    </Grid>
+                  </Border>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
-            <TextBlock Text="No games here." IsVisible="{Binding ShowEmptyHint}" Foreground="{DynamicResource Text3Brush}"
-                       HorizontalAlignment="Center" Margin="0,60,0,0" />
-          </Panel>
-        </ScrollViewer>
-      </Grid>
-
-      <Panel Grid.Column="2" IsVisible="{Binding IsSplit}">
-        <Panel IsVisible="{Binding HasSelection}">
-          <views:GameDetailsView DataContext="{Binding SelectedDetails}" />
+          <TextBlock Text="No games here." IsVisible="{Binding ShowEmptyHint}" Foreground="{DynamicResource Text3Brush}"
+                     HorizontalAlignment="Center" Margin="0,60,0,0" />
         </Panel>
-        <TextBlock Text="Select a game to see its details." IsVisible="{Binding NoSelection}"
-                   Foreground="{DynamicResource Text3Brush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-      </Panel>
+      </ScrollViewer>
     </Grid>
+
+    <Border Grid.Column="2" IsVisible="{Binding HasSelection}" Background="{DynamicResource SidebarBrush}"
+            BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="1,0,0,0">
+      <views:GameDetailsView DataContext="{Binding SelectedDetails}" />
+    </Border>
   </Grid>
+
   <Panel IsVisible="{Binding ShowWelcome}" Background="{DynamicResource BgBrush}">
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18" Width="460">
       <TextBlock Text="Welcome to URAR" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" />
@@ -216,83 +161,6 @@
 
   <Panel IsVisible="{Binding IsEditing}">
     <views:GameEditorView DataContext="{Binding Editor}" />
-  </Panel>
-
-  <Panel IsVisible="{Binding IsQuickViewOpen}">
-    <Border Background="#B0000000" PointerPressed="OnScrimPressed" />
-    <Border Width="760" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="14" ClipToBounds="True"
-            Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
-      <Panel DataContext="{Binding SelectedDetails}" x:DataType="vm:GameDetailsViewModel">
-        <StackPanel>
-          <c:AspectFrame Ratio="{Binding HeroRatio}">
-           <Border Background="{Binding HeroBrush}" ClipToBounds="True">
-            <Grid>
-              <Image Source="{Binding HeroImage}" Stretch="UniformToFill" />
-              <TextBlock Text="{Binding Name}" IsVisible="{Binding ShowHeroTitle}" FontSize="36" FontWeight="Bold" Opacity="0.85"
-                         TextWrapping="Wrap" MaxLines="2" VerticalAlignment="Bottom" Margin="28,0,28,24" />
-              <Image Source="{Binding LogoImage}" IsVisible="{Binding HasLogo}" MaxHeight="100" MaxWidth="380"
-                     HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28,0,28,24" />
-              <Button Classes="iconbtn" Content="✕" Width="36" Height="36" HorizontalAlignment="Right" VerticalAlignment="Top"
-                      Margin="14" Click="OnCloseQuickViewClick" ToolTip.Tip="Close" />
-            </Grid>
-           </Border>
-          </c:AspectFrame>
-
-          <StackPanel Margin="28,20,28,26" Spacing="18">
-            <StackPanel Spacing="4">
-              <TextBlock Text="{Binding Name}" FontSize="28" FontWeight="Bold" TextWrapping="Wrap" />
-              <WrapPanel>
-                <TextBlock Text="{Binding Developer}" Foreground="{DynamicResource Text2Brush}" Margin="0,0,20,0" />
-                <TextBlock Text="{Binding ReleaseText}" Foreground="{DynamicResource Text2Brush}" Margin="0,0,20,0" />
-                <TextBlock Text="{Binding GenresText}" Foreground="{DynamicResource Text2Brush}" />
-              </WrapPanel>
-            </StackPanel>
-
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <Button Classes="primary" Command="{Binding PlayCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Path Data="M7,4 L20,12 L7,20 Z" Fill="{DynamicResource BgBrush}" Width="14" Height="14" Stretch="Uniform" />
-                  <TextBlock Text="Play" />
-                </StackPanel>
-              </Button>
-              <Button Classes="iconbtn" Command="{Binding ToggleFavoriteCommand}" ToolTip.Tip="Favourite">
-                <Panel>
-                  <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
-                        Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform"
-                        IsVisible="{Binding !IsFavorite}" />
-                  <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
-                        Fill="{DynamicResource TextBrush}" Width="18" Height="18" Stretch="Uniform"
-                        IsVisible="{Binding IsFavorite}" />
-                </Panel>
-              </Button>
-              <Button Classes="iconbtn" Content="•••" ToolTip.Tip="More" Click="OnQuickMoreClick" />
-            </StackPanel>
-
-            <Border CornerRadius="10" Background="{DynamicResource SidebarBrush}"
-                    BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="1" Padding="8,16">
-              <Grid ColumnDefinitions="*,*,*,*">
-                <StackPanel Grid.Column="0" Spacing="2" Margin="16,0">
-                  <TextBlock Text="Played" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-                  <TextBlock Text="{Binding PlayedText}" FontSize="16" FontWeight="SemiBold" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="2" Margin="16,0">
-                  <TextBlock Text="Last played" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-                  <TextBlock Text="{Binding LastPlayedText}" FontSize="16" FontWeight="SemiBold" />
-                </StackPanel>
-                <StackPanel Grid.Column="2" Spacing="2" Margin="16,0">
-                  <TextBlock Text="Launches" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-                  <TextBlock Text="{Binding LaunchesText}" FontSize="16" FontWeight="SemiBold" />
-                </StackPanel>
-                <StackPanel Grid.Column="3" Spacing="2" Margin="16,0">
-                  <TextBlock Text="Status" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-                  <TextBlock Text="{Binding StatusText}" FontSize="16" FontWeight="SemiBold" />
-                </StackPanel>
-              </Grid>
-            </Border>
-          </StackPanel>
-        </StackPanel>
-      </Panel>
-    </Border>
   </Panel>
 
   <Grid IsVisible="{Binding Viewer.IsOpen}" Background="#F2000000" PointerPressed="OnViewerBackdropPressed">

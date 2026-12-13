@@ -28,6 +28,7 @@ public sealed partial class GameCardViewModel : ObservableObject
         DeveloperText = string.IsNullOrWhiteSpace(game.Developer) ? string.Empty : game.Developer;
         LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
         StatusText = Formatting.Status(game);
+        _badge = game.IsMissing ? "Missing" : Formatting.Badge(game);
         IsFinished = game.Status == PlayStatus.Completed;
         PlayedText = Formatting.Playtime(game.TotalPlaytime);
         ReleaseText = game.ReleaseDate?.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "";
@@ -82,6 +83,13 @@ public sealed partial class GameCardViewModel : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 
+    private readonly string _badge;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BadgeText), nameof(HasBadge))]
     private bool _isRunning;
+
+    /// <summary>What the badge over the cover says: Playing while running, otherwise the status.</summary>
+    public string BadgeText => IsRunning ? "Playing" : _badge;
+    public bool HasBadge => BadgeText.Length > 0;
 }

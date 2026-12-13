@@ -159,3 +159,12 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Wikidata questions are small (series, developer and publisher asked separately), spaced out, retried when it answers 429 or 5xx, and one failing question no longer cancels the rest.
 - Sort: best match, newest, oldest, price low or high, name; unknown dates and prices come last. The card shows price and full release date.
 - Refreshes by itself a minute after URAR starts when the last run is over a week old, unless turned off in Settings.
+
+## Library layout, themes and Settings (visual round)
+
+- The Library has two views, **Grid** and **List**, switched by text buttons in the top bar. Clicking a game opens its details in a full-height panel on the right (✕ or Esc closes it). The details pop-up is gone from the Library.
+- Cards and rows follow the reference: status badge over the cover (Playing, Abandoned, Finished, Backlog for never started), mono-font figures, bordered tiles.
+- "Add game" left the toolbar. Adding one game by hand lives in Settings → Library, and URAR scans the saved folders on every start (the on/off switch was removed).
+- Discover is a grid of tall covers with the release date as a badge. Clicking a card opens the pop-up (price, date, why, Steam/GOG/Epic only where the game exists). The page shows the saved run at once, pictures decode off the UI thread, and a refresh enriches six games at a time and shows the ranked list before pictures arrive.
+- Four themes: Carbon (the original), Pitch OLED, Graphite, Light (warm paper white). Chosen in Settings → Appearance and applied at once. The small dialog windows (confirm, match, information sources) stay dark in every theme for now.
+- Settings is split into pages on the left: Library, Appearance, Game information, Steam account, Maintenance.

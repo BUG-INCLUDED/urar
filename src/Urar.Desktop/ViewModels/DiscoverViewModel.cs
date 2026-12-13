@@ -16,16 +16,18 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     private readonly IShell _shell;
     private readonly Action<DiscoverCardViewModel> _dismiss;
 
-    public DiscoverCardViewModel(DiscoverItem item, IShell shell, Action<DiscoverCardViewModel> dismiss)
+    public DiscoverCardViewModel(DiscoverItem item, IShell shell, Action<DiscoverCardViewModel> dismiss, Action<DiscoverCardViewModel> open)
     {
+        _portrait = item.Portrait;
         _item = item;
         _shell = shell;
         _dismiss = dismiss;
+        OpenCommand = new RelayCommand(() => open(this));
         Name = item.Name;
         Why = string.Join(" · ", item.Reasons.Take(3).Select(r => r.StartsWith("You play a lot of ", StringComparison.Ordinal) ? "You play a lot of " + Short(r["You play a lot of ".Length..]) : r));
         Description = item.Description ?? string.Empty;
         Price = item.Price ?? string.Empty;
-        Image = ImageLoader.Load(item.ImageFile, 460);
+        _ = LoadImageAsync(item.ImageFile);
         ArtBrush = PlaceholderArt.Brush(item.Name, wide: true);
 
         ReleaseText = item.ReleaseDate?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)
@@ -53,9 +55,35 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     public string Why { get; }
     public string Description { get; }
     public string Price { get; }
-    public Bitmap? Image { get; }
+    private readonly bool _portrait;
+
+    /// <summary>The picture is decoded off the UI thread, so a page of eighty cards opens at once.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasImage), nameof(HasNoImage), nameof(ImageStretch))]
+    private Bitmap? _image;
+
     public IBrush ArtBrush { get; }
+    public IRelayCommand OpenCommand { get; }
     public bool HasImage => Image is not null;
+    public Stretch ImageStretch => _portrait ? Stretch.UniformToFill : Stretch.Uniform;
+
+    /// <summary>Under the cover: developer and genres, as on the card.</summary>
+    public string GenresText => string.Join(", ", _item.Genres.Take(3).Select(Short));
+    public string DeveloperText => _item.Developer ?? string.Empty;
+    public bool HasPrice => Price.Length > 0;
+    public bool HasDescription => Description.Length > 0;
+    public bool HasNoStore => !HasSteam && !HasGog && !HasEpic;
+
+    private async Task LoadImageAsync(string? file)
+    {
+        if (string.IsNullOrWhiteSpace(file))
+        {
+            return;
+        }
+
+        var bitmap = await Task.Run(() => ImageLoader.Load(file, 420));
+        Image = bitmap;
+    }
     public bool HasSteam => _item.SteamAppId is not null;
     public bool HasGog => DiscoverLinks.GogSlug(_item.GogSlug) is not null;
     public bool HasEpic => _item.EpicSlug is { Length: > 0 };
@@ -122,6 +150,22 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
 
     partial void OnSelectedSortChanged(SortChoice value) => Arrange();
 
+    private CancellationTokenSource? _cancel;
+    private bool _shown;
+    private bool _checked;
+
+    /// <summary>Shows the last run straight away, without asking any store. Pictures fill in as they are decoded.</summary>
+    public void ShowCached()
+    {
+        if (_shown || service.Cached is not { } cached)
+        {
+            return;
+        }
+
+        _shown = true;
+        Show(cached);
+    }
+
     /// <summary>Called a minute after URAR starts. Does nothing when the user turned it off or the last run is recent.</summary>
     public async Task StartInBackgroundAsync()
     {
@@ -130,25 +174,10 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
             return;
         }
 
-        var cached = service.Cached;
-        if (!_loaded && cached is not null)
-        {
-            _loaded = true;
-            Show(cached);
-        }
-
-        if (service.IsStale(cached))
-        {
-            _loaded = true;
-            await RunAsync();
-        }
+        await LoadAsync();
     }
 
-    private CancellationTokenSource? _cancel;
-    private bool _loaded;
-
     public ObservableCollection<DiscoverCardViewModel> Items { get; } = [];
-
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotBusy), nameof(ShowEmpty))]
@@ -165,25 +194,30 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
     [NotifyPropertyChangedFor(nameof(ShowEmpty))]
     private bool _hasItems;
 
+    /// <summary>The recommendation open in the pop-up, if any.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDetailsOpen))]
+    private DiscoverCardViewModel? _selected;
+
+    public bool IsDetailsOpen => Selected is not null;
+
+    [RelayCommand]
+    private void CloseDetails() => Selected = null;
+
     public bool IsNotBusy => !IsBusy;
     public bool ShowEmpty => !HasItems && !IsBusy;
 
     /// <summary>Shows the last run. When there is none, or it is over a week old, a new run starts by itself.</summary>
     public async Task LoadAsync()
     {
-        if (_loaded || IsBusy)
+        ShowCached();
+        if (_checked || IsBusy)
         {
             return;
         }
 
-        _loaded = true;
-        var cached = service.Cached;
-        if (cached is not null)
-        {
-            Show(cached);
-        }
-
-        if (service.IsStale(cached))
+        _checked = true;
+        if (service.IsStale(service.Cached))
         {
             await RunAsync();
         }
@@ -203,7 +237,8 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
         try
         {
             var progress = new Progress<string>(text => Status = text);
-            Show(await Task.Run(() => service.BuildAsync(progress, _cancel.Token)));
+            var token = _cancel.Token;
+            Show(await Task.Run(() => service.BuildAsync(progress, token, early => Avalonia.Threading.Dispatcher.UIThread.Post(() => Show(early)))));
         }
         catch (OperationCanceledException)
         {
@@ -237,14 +272,17 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
         Items.Clear();
         foreach (var item in DiscoverSorting.Apply(_visible, SelectedSort.Sort))
         {
-            Items.Add(new DiscoverCardViewModel(item, shell, Dismiss));
+            Items.Add(new DiscoverCardViewModel(item, shell, Dismiss, Open));
         }
 
         HasItems = Items.Count > 0;
     }
 
+    private void Open(DiscoverCardViewModel card) => Selected = card;
+
     private void Dismiss(DiscoverCardViewModel card)
     {
+        Selected = null;
         service.Dismiss(card.Key);
         _visible = _visible.Where(i => i.Key != card.Key).ToList();
         Items.Remove(card);

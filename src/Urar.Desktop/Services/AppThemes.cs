@@ -1,0 +1,90 @@
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Styling;
+
+namespace Urar.Desktop.Services;
+
+/// <summary>One colour theme: the nine greys the whole interface is drawn with, plus the error colours.</summary>
+public sealed record ThemePalette(
+    string Id, string Name, bool IsLight,
+    string Bg, string Sidebar, string Surface1, string Surface2, string Surface3, string Line,
+    string Text, string Text2, string Text3,
+    string PrimaryHover, string ErrorBg, string ErrorLine, string ErrorText);
+
+/// <summary>The themes URAR ships with, and how one is switched on while the app runs.</summary>
+public static class AppThemes
+{
+    public static readonly ThemePalette Carbon = new("carbon", "Carbon", false,
+        "#0B0B0C", "#0F0F10", "#121213", "#1A1A1C", "#232326", "#2C2C30",
+        "#F4F4F5", "#B4B4BA", "#8A8A92",
+        "#DADADE", "#2A1512", "#5C2B22", "#E98468");
+
+    public static readonly ThemePalette PitchOled = new("oled", "Pitch OLED", false,
+        "#000000", "#000000", "#080808", "#111111", "#1B1B1B", "#262626",
+        "#FFFFFF", "#BDBDBD", "#8C8C8C",
+        "#D6D6D6", "#220F0C", "#552720", "#EE8B70");
+
+    public static readonly ThemePalette Graphite = new("graphite", "Graphite", false,
+        "#1C1D21", "#18191C", "#222328", "#2B2C32", "#35363D", "#41434A",
+        "#ECECEF", "#B9BAC1", "#93949C",
+        "#D0D0D6", "#33201D", "#693A32", "#EE9279");
+
+    /// <summary>A warm paper white instead of pure white: less glare, and cards still stand out as true white.</summary>
+    public static readonly ThemePalette Light = new("light", "Light", true,
+        "#F5F4F1", "#ECEBE7", "#FFFFFF", "#EFEEEA", "#E3E2DD", "#D5D4CE",
+        "#18181B", "#494951", "#6C6C75",
+        "#3A3A40", "#FBE9E4", "#E4B4A8", "#B13A1E");
+
+    public static IReadOnlyList<ThemePalette> All { get; } = [Carbon, PitchOled, Graphite, Light];
+
+    public static ThemePalette Current { get; private set; } = Carbon;
+
+    public static ThemePalette Find(string? id) => All.FirstOrDefault(t => t.Id == id) ?? Carbon;
+
+    /// <summary>Switches every colour of the running app. Brushes change in place, so open pages update at once.</summary>
+    public static void Apply(string? id)
+    {
+        var theme = Find(id);
+        Current = theme;
+        if (Avalonia.Application.Current is not { } app)
+        {
+            return;
+        }
+
+        app.RequestedThemeVariant = theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
+        Set(app, "BgBrush", theme.Bg);
+        Set(app, "SidebarBrush", theme.Sidebar);
+        Set(app, "Surface1Brush", theme.Surface1);
+        Set(app, "Surface2Brush", theme.Surface2);
+        Set(app, "Surface3Brush", theme.Surface3);
+        Set(app, "LineBrush", theme.Line);
+        Set(app, "TextBrush", theme.Text);
+        Set(app, "Text2Brush", theme.Text2);
+        Set(app, "Text3Brush", theme.Text3);
+        Set(app, "PrimaryHoverBrush", theme.PrimaryHover);
+        Set(app, "ErrorBgBrush", theme.ErrorBg);
+        Set(app, "ErrorLineBrush", theme.ErrorLine);
+        Set(app, "ErrorTextBrush", theme.ErrorText);
+    }
+
+    private static void Set(Avalonia.Application app, string key, string hex)
+    {
+        var color = Color.Parse(hex);
+        if (app.Resources.TryGetValue(key, out var existing) && existing is SolidColorBrush brush)
+        {
+            brush.Color = color;
+        }
+        else
+        {
+            app.Resources[key] = new SolidColorBrush(color);
+        }
+    }
+
+    /// <summary>Five greys for the stacked chart, lightest to darkest on dark themes and the other way round on Light.</summary>
+    public static IBrush[] ChartGreys()
+    {
+        string[] dark = ["#F0F0F0", "#BDBDBD", "#8C8C8C", "#5E5E5E", "#3A3A3A"];
+        string[] light = ["#1E1E22", "#4A4A50", "#76767E", "#A4A4AB", "#CFCFD3"];
+        return (Current.IsLight ? light : dark).Select(h => (IBrush)new SolidColorBrush(Color.Parse(h))).ToArray();
+    }
+}

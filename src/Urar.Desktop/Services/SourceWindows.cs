@@ -49,6 +49,7 @@ internal sealed class SourcesWindow : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = WindowParts.Page;
+        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
 
         var prefs = catalog.Preferences;
         var enabledNow = catalog.Enabled.Select(p => p.Id).ToHashSet();
@@ -176,6 +177,7 @@ internal sealed class InformationWindow : Window
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = WindowParts.Page;
+        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         Content = new ScrollViewer { Content = _body };
         Opened += async (_, _) => await ReloadAsync();
     }

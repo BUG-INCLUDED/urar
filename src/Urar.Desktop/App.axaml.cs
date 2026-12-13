@@ -83,12 +83,14 @@ public partial class App : Avalonia.Application
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<MainWindowViewModel>();
         Services = services.BuildServiceProvider();
+        AppThemes.Apply(UiStateStore.Load().Views?.Theme);
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var vm = Services.GetRequiredService<MainWindowViewModel>();
             desktop.MainWindow = new MainWindow { DataContext = vm };
             _ = vm.Library.ReloadAsync();
+            vm.Discover.ShowCached();
             _ = vm.Settings.StartupAsync();
 
             // Discover refreshes quietly a minute after start, so it never slows the launcher down.

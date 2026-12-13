@@ -108,6 +108,7 @@ internal sealed class ReviewWindow : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = new SolidColorBrush(Color.Parse("#121213"));
+        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
 
         var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(18, 0), VerticalContentAlignment = VerticalAlignment.Center };
         find.Click += async (_, _) => await RunSearchAsync();
@@ -260,6 +261,7 @@ internal sealed class MatchWindow : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = new SolidColorBrush(Color.Parse("#121213"));
+        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         _query.Text = gameName;
 
         var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(18, 0), VerticalContentAlignment = VerticalAlignment.Center };
@@ -361,6 +363,7 @@ internal sealed class ConfirmWindow : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = new SolidColorBrush(Color.Parse("#121213"));
+        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
 
         var confirm = new Button { Content = confirmText, Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
         confirm.Classes.Add("primary");

@@ -4,6 +4,7 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Urar.Application.Games;
 using Urar.Application.Statistics;
+using Urar.Desktop.Services;
 using Urar.Domain.Games;
 
 namespace Urar.Desktop.ViewModels;
@@ -22,15 +23,8 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 {
     private const double ChartHeight = 150;
 
-    /// <summary>Monochrome: five greys from light to dark, one per genre in the chart.</summary>
-    private static readonly IBrush[] Greys =
-    [
-        new SolidColorBrush(Color.Parse("#F0F0F0")),
-        new SolidColorBrush(Color.Parse("#BDBDBD")),
-        new SolidColorBrush(Color.Parse("#8C8C8C")),
-        new SolidColorBrush(Color.Parse("#5E5E5E")),
-        new SolidColorBrush(Color.Parse("#3A3A3A")),
-    ];
+    /// <summary>Monochrome: five greys, one per genre in the chart. They follow the theme, so they are read on every load.</summary>
+    private IBrush[] Greys { get; set; } = AppThemes.ChartGreys();
 
     private readonly IGameRepository _games;
     private readonly ISessionStore _sessions;
@@ -86,6 +80,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 
     public async Task LoadAsync()
     {
+        Greys = AppThemes.ChartGreys();
         try
         {
             _library = await _games.ListAsync(new GameQuery());

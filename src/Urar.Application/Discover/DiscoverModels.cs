@@ -35,6 +35,9 @@ public sealed record DiscoverItem
     public double Score { get; init; }
     public string? Description { get; init; }
     public string? ImageFile { get; init; }
+
+    /// <summary>True when the picture is the tall store cover; false for a wide store banner.</summary>
+    public bool Portrait { get; init; }
     public string? Price { get; init; }
 }
 

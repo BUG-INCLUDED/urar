@@ -27,6 +27,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         Options = options;
         Steam = steam;
+        Themes = [.. AppThemes.All.Select(t => new ThemeChoiceViewModel(t, t.Id == AppThemes.Find(options.Theme).Id))];
         _stores = stores;
         _credentials = credentials;
         _catalog = catalog;
@@ -50,6 +51,37 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     public ViewOptions Options { get; }
+
+    public IReadOnlyList<ThemeChoiceViewModel> Themes { get; }
+
+    [RelayCommand]
+    private void SelectTheme(ThemeChoiceViewModel choice)
+    {
+        Options.Theme = choice.Id;
+        AppThemes.Apply(choice.Id);
+        foreach (var t in Themes)
+        {
+            t.IsSelected = ReferenceEquals(t, choice);
+        }
+    }
+
+    /// <summary>The settings page shows one group at a time, so it never becomes one long scroll.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLibraryTab), nameof(IsAppearanceTab), nameof(IsInformationTab), nameof(IsSteamTab), nameof(IsMaintenanceTab))]
+    private string _tab = "Library";
+
+    public bool IsLibraryTab => Tab == "Library";
+    public bool IsAppearanceTab => Tab == "Appearance";
+    public bool IsInformationTab => Tab == "Information";
+    public bool IsSteamTab => Tab == "Steam";
+    public bool IsMaintenanceTab => Tab == "Maintenance";
+
+    [RelayCommand]
+    private void ShowTab(string name) => Tab = name;
+
+    /// <summary>Adding one game by hand lives here now, next to the folders.</summary>
+    [RelayCommand]
+    private Task AddGame() => _library.AddGameCommand.ExecuteAsync(null);
 
     public LibraryViewModel Library => _library;
 
@@ -80,23 +112,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     [ObservableProperty]
-    private bool _scanOnStartup = UiStateStore.Load().ScanOnStartup;
-
-    partial void OnScanOnStartupChanged(bool value) => UiStateStore.Update(s => s.ScanOnStartup = value);
-
-    [ObservableProperty]
     private bool _importStores = UiStateStore.Load().ImportStores;
 
     partial void OnImportStoresChanged(bool value) => UiStateStore.Update(s => s.ImportStores = value);
 
-    /// <summary>Loads the folder list and, unless turned off, rescans it when the app starts.</summary>
+    /// <summary>Loads the folder list and rescans it every time the app starts.</summary>
     public async Task StartupAsync()
     {
         await LoadAsync();
-        if (ScanOnStartup)
-        {
-            await ScanNowAsync();
-        }
+        await ScanNowAsync();
     }
 
     [ObservableProperty]
