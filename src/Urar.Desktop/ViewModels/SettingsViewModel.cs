@@ -80,6 +80,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public bool IsSteamTab => Tab == "Steam";
     public bool IsMaintenanceTab => Tab == "Maintenance";
 
+    public string VersionText => $"URAR {AppInfo.Version}";
+
     [RelayCommand]
     private void ShowTab(string name) => Tab = name;
 

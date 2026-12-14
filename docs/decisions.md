@@ -202,6 +202,13 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Settings and key files are written to a temporary file and then moved over the real one, so a crash cannot leave half a file.
 - SQLite opens with foreign keys on and a 10 second busy wait; an existing library gets a quick integrity check at start-up and a damaged file is refused and left untouched.
 
+## Security and CI (batch 4)
+- Key files (`igdb-key.json`, `steam-account.json`) are encrypted with Windows DPAPI for the signed-in user (`SecretFile`). An older plain file is read once and rewritten encrypted. A file that cannot be opened (another Windows user or computer, or damaged) counts as "no key". Backups never include keys.
+- Backups carry a SHA-256 for every file (`checksums.json`); a restore checks each one and refuses a mismatch or a missing file. Older backups without checksums still restore. A restore stops if it would write more than 64 GiB.
+- GitHub Actions: build and test on every push and pull request on Windows, with warnings as errors in CI only (local builds stay lenient). CodeQL scans C# on every push and weekly. Dependabot proposes NuGet and Actions updates weekly, Avalonia packages grouped.
+- `THIRD-PARTY-NOTICES.md` lists every component and its licence; `CHANGELOG.md` follows Keep a Changelog; the version shows in Settings, Maintenance.
+- Not done yet: `dotnet format` check in CI (the code has never been formatted by the tool), code signing, installer.
+
 ## Backlog (open items)
 
 - No automated UI tests for the new screens.

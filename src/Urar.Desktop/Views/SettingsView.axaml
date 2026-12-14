@@ -235,6 +235,8 @@
             <Button Grid.Column="1" Content="Clear library…" Command="{Binding ClearLibraryCommand}" VerticalAlignment="Center" />
           </Grid>
 
+          <TextBlock Text="{Binding VersionText}" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+
           <StackPanel Spacing="10" IsVisible="{Binding ShowDevTools}">
             <TextBlock Text="Developer tools (debug builds only)" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
             <StackPanel Orientation="Horizontal" Spacing="8">

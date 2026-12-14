@@ -1,3 +1,4 @@
+#pragma warning disable EF1002 // The SQL in these tests is built from constants, never from user input.
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Urar.Data;
@@ -20,9 +21,7 @@ public sealed class MigrationTests : IDisposable
     private static async Task<List<string>> ColumnsAsync(IDbContextFactory<UrarDbContext> factory, string table)
     {
         await using var db = factory.CreateDbContext();
-#pragma warning disable EF1002 // Test-only constant.
         return await db.Database.SqlQueryRaw<string>($"SELECT name AS Value FROM pragma_table_info('{table}') ORDER BY name").ToListAsync();
-#pragma warning restore EF1002
     }
 
     [Fact]

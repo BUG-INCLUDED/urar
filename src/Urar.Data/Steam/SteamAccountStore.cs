@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Urar.Application.Steam;
 
@@ -12,14 +13,23 @@ public sealed class SteamAccountStore(string filePath) : ISteamAccountStore
     {
         try
         {
-            if (File.Exists(filePath) && JsonSerializer.Deserialize<SteamAccountData>(File.ReadAllText(filePath)) is { } data)
+            if (File.Exists(filePath))
             {
-                return data;
+                var raw = File.ReadAllText(filePath);
+                if (JsonSerializer.Deserialize<SteamAccountData>(SecretFile.Unprotect(raw)) is { } data)
+                {
+                    if (!SecretFile.IsProtected(raw))
+                    {
+                        Save(data);
+                    }
+
+                    return data;
+                }
             }
         }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or CryptographicException)
         {
-            // A damaged file is the same as no account.
+            // A damaged file, or one made by another Windows user, is the same as no account.
         }
 
         return new SteamAccountData();
@@ -37,6 +47,6 @@ public sealed class SteamAccountStore(string filePath) : ISteamAccountStore
             return;
         }
 
-        AtomicFile.WriteAllText(filePath, JsonSerializer.Serialize(data));
+        AtomicFile.WriteAllText(filePath, SecretFile.Protect(JsonSerializer.Serialize(data)));
     }
 }

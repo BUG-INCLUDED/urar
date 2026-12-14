@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,10 @@ public static class LibraryBackup
     private const string ManifestName = "manifest.json";
     private const string DatabaseName = "library.db";
     private const string ArtworkPrefix = "artwork/";
+    private const string ChecksumsName = "checksums.json";
+
+    /// <summary>The most a restore will write to disk (64 GiB). Protects against a file that unpacks to far more than it claims.</summary>
+    public const long DefaultMaxRestoreBytes = 64L * 1024 * 1024 * 1024;
 
     public static async Task<BackupInfo> CreateAsync(
         IDbContextFactory<UrarDbContext> factory, string artworkDirectory, string targetPath, string appVersion, CancellationToken ct = default)
@@ -46,6 +51,7 @@ public static class LibraryBackup
                 Directory.CreateDirectory(directory);
             }
 
+            var checksums = new Dictionary<string, string>();
             await using (var stream = File.Create(partial))
             using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
             {
@@ -56,6 +62,7 @@ public static class LibraryBackup
                 }
 
                 zip.CreateEntryFromFile(temp, DatabaseName, CompressionLevel.Optimal);
+                checksums[DatabaseName] = await HashFileAsync(temp, ct);
                 if (Directory.Exists(artworkDirectory))
                 {
                     foreach (var file in Directory.EnumerateFiles(artworkDirectory, "*", SearchOption.AllDirectories))
@@ -63,8 +70,14 @@ public static class LibraryBackup
                         ct.ThrowIfCancellationRequested();
                         var relative = Path.GetRelativePath(artworkDirectory, file).Replace('\\', '/');
                         zip.CreateEntryFromFile(file, ArtworkPrefix + relative, CompressionLevel.NoCompression);
+                        checksums[ArtworkPrefix + relative] = await HashFileAsync(file, ct);
                     }
                 }
+
+                // A SHA-256 per file, so a restore can tell a damaged backup from a good one.
+                var sums = zip.CreateEntry(ChecksumsName);
+                await using var sumsWriter = sums.Open();
+                await JsonSerializer.SerializeAsync(sumsWriter, checksums, cancellationToken: ct);
             }
 
             File.Move(partial, targetPath, overwrite: true);
@@ -114,7 +127,7 @@ public static class LibraryBackup
     /// first, and the current artwork folder is kept beside the new one. URAR must be restarted afterwards.
     /// </summary>
     public static async Task<RestoreResult> RestoreAsync(
-        string backupPath, string databasePath, string artworkDirectory, string safetyDirectory, CancellationToken ct = default)
+        string backupPath, string databasePath, string artworkDirectory, string safetyDirectory, CancellationToken ct = default, long? maxBytes = null)
     {
         var info = ReadInfo(backupPath);
         var root = Path.GetDirectoryName(Path.GetFullPath(databasePath))!;
@@ -125,7 +138,7 @@ public static class LibraryBackup
             var stagedDatabase = Path.Combine(staging, DatabaseName);
             var stagedArtwork = Path.Combine(staging, "artwork");
             Directory.CreateDirectory(stagedArtwork);
-            Extract(backupPath, stagedDatabase, stagedArtwork, ct);
+            Extract(backupPath, stagedDatabase, stagedArtwork, maxBytes ?? DefaultMaxRestoreBytes, ct);
             CheckDatabase(stagedDatabase);
 
             string? safety = null;
@@ -157,29 +170,97 @@ public static class LibraryBackup
         }
     }
 
-    private static void Extract(string backupPath, string databaseTarget, string artworkTarget, CancellationToken ct)
+    private static void Extract(string backupPath, string databaseTarget, string artworkTarget, long maxBytes, CancellationToken ct)
     {
         using var zip = ZipFile.OpenRead(backupPath);
+        var expected = ReadChecksums(zip);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         var artworkRoot = Path.GetFullPath(artworkTarget) + Path.DirectorySeparatorChar;
+        long written = 0;
         foreach (var entry in zip.Entries)
         {
             ct.ThrowIfCancellationRequested();
+            string destination;
             if (entry.FullName == DatabaseName)
             {
-                entry.ExtractToFile(databaseTarget, overwrite: true);
+                destination = databaseTarget;
             }
             else if (entry.FullName.StartsWith(ArtworkPrefix, StringComparison.Ordinal) && entry.Name.Length > 0)
             {
-                var destination = Path.GetFullPath(Path.Combine(artworkTarget, entry.FullName[ArtworkPrefix.Length..]));
+                destination = Path.GetFullPath(Path.Combine(artworkTarget, entry.FullName[ArtworkPrefix.Length..]));
                 if (!destination.StartsWith(artworkRoot, StringComparison.Ordinal))
                 {
                     throw new BackupException("This backup contains an unsafe file path and was not restored.");
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                entry.ExtractToFile(destination, overwrite: true);
+            }
+            else
+            {
+                continue;
+            }
+
+            var hash = CopyLimited(entry, destination, ref written, maxBytes);
+            seen.Add(entry.FullName);
+            if (expected is not null && expected.TryGetValue(entry.FullName, out var wanted)
+                && !string.Equals(wanted, hash, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new BackupException("This backup is damaged (a file does not match its checksum) and was not restored.");
             }
         }
+
+        if (expected is not null && expected.Keys.Any(name => !seen.Contains(name)))
+        {
+            throw new BackupException("This backup is incomplete (a file is missing) and was not restored.");
+        }
+    }
+
+    /// <summary>Copies one entry to disk while counting what is really written, and returns its SHA-256.</summary>
+    private static string CopyLimited(ZipArchiveEntry entry, string destination, ref long written, long maxBytes)
+    {
+        using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        using var source = entry.Open();
+        using var target = File.Create(destination);
+        var buffer = new byte[81920];
+        int read;
+        while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            written += read;
+            if (written > maxBytes)
+            {
+                throw new BackupException("This backup unpacks to far more data than expected and was not restored.");
+            }
+
+            hasher.AppendData(buffer, 0, read);
+            target.Write(buffer, 0, read);
+        }
+
+        return Convert.ToHexString(hasher.GetHashAndReset());
+    }
+
+    /// <summary>The checksums a backup carries, or null for older backups made before they were added.</summary>
+    private static Dictionary<string, string>? ReadChecksums(ZipArchive zip)
+    {
+        if (zip.GetEntry(ChecksumsName) is not { } entry)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var stream = entry.Open();
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(stream);
+        }
+        catch (JsonException ex)
+        {
+            throw new BackupException("This backup is damaged and was not restored.", ex);
+        }
+    }
+
+    private static async Task<string> HashFileAsync(string path, CancellationToken ct)
+    {
+        await using var stream = File.OpenRead(path);
+        return Convert.ToHexString(await SHA256.HashDataAsync(stream, ct));
     }
 
     private static void CheckDatabase(string path)

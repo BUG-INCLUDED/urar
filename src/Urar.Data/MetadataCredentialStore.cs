@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Urar.Application.Metadata;
 
@@ -12,16 +13,24 @@ public sealed class MetadataCredentialStore(string filePath) : IMetadataCredenti
     {
         try
         {
-            if (File.Exists(filePath)
-                && JsonSerializer.Deserialize<MetadataCredentials>(File.ReadAllText(filePath)) is { } c
-                && !string.IsNullOrWhiteSpace(c.ClientId) && !string.IsNullOrWhiteSpace(c.ClientSecret))
+            if (File.Exists(filePath))
             {
-                return c;
+                var raw = File.ReadAllText(filePath);
+                if (JsonSerializer.Deserialize<MetadataCredentials>(SecretFile.Unprotect(raw)) is { } c
+                    && !string.IsNullOrWhiteSpace(c.ClientId) && !string.IsNullOrWhiteSpace(c.ClientSecret))
+                {
+                    if (!SecretFile.IsProtected(raw))
+                    {
+                        Save(c);
+                    }
+
+                    return c;
+                }
             }
         }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or CryptographicException)
         {
-            // A damaged file is the same as no key.
+            // A damaged file, or one made by another Windows user, is the same as no key.
         }
 
         return null;
@@ -39,6 +48,6 @@ public sealed class MetadataCredentialStore(string filePath) : IMetadataCredenti
             return;
         }
 
-        AtomicFile.WriteAllText(filePath, JsonSerializer.Serialize(credentials));
+        AtomicFile.WriteAllText(filePath, SecretFile.Protect(JsonSerializer.Serialize(credentials)));
     }
 }
