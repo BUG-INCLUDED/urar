@@ -186,6 +186,12 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Metadata fetches one Steam game directly again; no shared catalog or app list is downloaded.
 - Parking lot after 1.0: Discover (from `discover-v1`), PCGamingWiki, IGDB external_games, IsThereAnyDeal.
 
+## Data safety (batch 2)
+- The database has a version number (SQLite `user_version`). A new library is created from the current model and stamped with the latest version. An existing one runs the numbered steps in `SchemaMigrations`, each in a transaction, after an automatic copy in `UrarData\backups` (newest five kept). A library from a newer URAR is refused, not touched.
+- These are our own numbered steps, not EF Core migration files, because the EF tool needs a machine with the SDK. Adding a column means adding a step; `MigrationTests` fails if an upgraded old database differs from a new one. Moving to EF migrations later is possible by baselining at the latest version.
+- Backup is a `.urar` zip: manifest (format, app version, database version, date, game count), the library database and the artwork. Keys and settings are not included. Restore checks the manifest and the database, refuses newer or damaged backups, keeps a copy of the current library, keeps the old artwork folder as `artwork.before-restore-*`, and closes URAR; the next start upgrades an older restored library.
+- Backup and restore live in Settings, Maintenance.
+
 ## Backlog (open items)
 
 - Scan cancel.

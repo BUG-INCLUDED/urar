@@ -15,6 +15,9 @@ public static class UrarDatabase
 
     public static string DefaultDatabasePath => Path.Combine(DefaultDirectory, "library.db");
 
+    /// <summary>Copies of the library made automatically before an upgrade or a restore.</summary>
+    public static string DefaultBackupDirectory => Path.Combine(DefaultDirectory, "backups");
+
     public static IDbContextFactory<UrarDbContext> CreateFactory(string databasePath)
     {
         var dir = Path.GetDirectoryName(databasePath);
@@ -29,57 +32,123 @@ public static class UrarDatabase
         return new UrarDbContextFactory(options);
     }
 
-    /// <summary>Creates the schema if needed and switches the database to WAL mode.</summary>
-    public static async Task InitializeAsync(IDbContextFactory<UrarDbContext> factory, CancellationToken ct = default)
+    /// <summary>
+    /// Opens the library: a new database is created from the current model and stamped with the latest version; an existing
+    /// one is copied to <paramref name="backupDirectory"/> and upgraded step by step. A library from a newer URAR is refused.
+    /// </summary>
+    public static async Task InitializeAsync(IDbContextFactory<UrarDbContext> factory, CancellationToken ct = default, string? backupDirectory = null)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        await db.Database.EnsureCreatedAsync(ct);
-        await UpgradeSchemaAsync(factory, ct);
+        if (await HasGamesTableAsync(db, ct))
+        {
+            await UpgradeAsync(factory, backupDirectory, ct);
+        }
+        else
+        {
+            await db.Database.EnsureCreatedAsync(ct);
+            await SetVersionAsync(db, SchemaMigrations.Latest, ct);
+        }
+
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
     }
 
-    private static readonly (string Column, string Definition)[] GameColumns =
-    [
-        ("IsHidden", "INTEGER NOT NULL DEFAULT 0"),
-        ("IsRemoved", "INTEGER NOT NULL DEFAULT 0"),
-        ("NeedsExecutableCheck", "INTEGER NOT NULL DEFAULT 0"),
-        ("FieldPins", "TEXT NOT NULL DEFAULT '[]'"),
-        ("FieldSources", "TEXT NOT NULL DEFAULT '[]'"),
-    ];
+    /// <summary>Runs the upgrade steps an existing database has not seen. Safe to call again.</summary>
+    public static Task UpgradeSchemaAsync(IDbContextFactory<UrarDbContext> factory, CancellationToken ct = default) =>
+        UpgradeAsync(factory, null, ct);
 
-    /// <summary>
-    /// Adds columns that newer versions need to a database created by an older version.
-    /// A stand-in until real EF migrations replace it.
-    /// </summary>
-    public static async Task UpgradeSchemaAsync(IDbContextFactory<UrarDbContext> factory, CancellationToken ct = default)
+    public static async Task<int> GetVersionAsync(IDbContextFactory<UrarDbContext> factory, CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-#pragma warning disable EF1002 // Column names are constants in this file, never user input.
-        foreach (var (column, definition) in GameColumns)
+        return await GetVersionAsync(db, ct);
+    }
+
+    private static async Task UpgradeAsync(IDbContextFactory<UrarDbContext> factory, string? backupDirectory, CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var version = await GetVersionAsync(db, ct);
+        if (version > SchemaMigrations.Latest)
         {
-            var present = await db.Database
-                .SqlQueryRaw<int>($"SELECT COUNT(*) AS Value FROM pragma_table_info('Games') WHERE name = '{column}'")
-                .SingleAsync(ct);
-            if (present == 0)
+            throw new DatabaseTooNewException(version, SchemaMigrations.Latest);
+        }
+
+        if (version == SchemaMigrations.Latest)
+        {
+            return;
+        }
+
+        string? backup = null;
+        if (backupDirectory is not null)
+        {
+            backup = await CopyToAsync(db, backupDirectory, $"library-before-v{SchemaMigrations.Latest}", ct);
+        }
+
+        foreach (var step in SchemaMigrations.All.Where(m => m.Version > version))
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            try
             {
-                await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"Games\" ADD COLUMN \"{column}\" {definition}", ct);
+                await step.Apply(db, ct);
+                await SetVersionAsync(db, step.Version, ct);
+                await transaction.CommitAsync(ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                throw new DatabaseUpgradeException($"Could not upgrade your library at step {step.Version} ({step.Name}). Nothing was changed.", backup, ex);
             }
         }
-#pragma warning restore EF1002
+    }
 
-        await db.Database.ExecuteSqlRawAsync(
-            """
-            CREATE TABLE IF NOT EXISTS "MetadataSnapshots" (
-                "Id" TEXT NOT NULL CONSTRAINT "PK_MetadataSnapshots" PRIMARY KEY,
-                "GameId" TEXT NOT NULL,
-                "SourceId" TEXT NOT NULL,
-                "ExternalId" TEXT NOT NULL,
-                "Json" TEXT NOT NULL,
-                "FetchedAtUtc" TEXT NOT NULL,
-                CONSTRAINT "FK_MetadataSnapshots_Games_GameId" FOREIGN KEY ("GameId") REFERENCES "Games" ("Id") ON DELETE CASCADE
-            )
-            """, ct);
-        await db.Database.ExecuteSqlRawAsync(
-            "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_MetadataSnapshots_GameId_SourceId\" ON \"MetadataSnapshots\" (\"GameId\", \"SourceId\")", ct);
+    /// <summary>
+    /// A consistent copy of the whole database in one file, made while it is open. Keeps the newest five automatic copies.
+    /// Returns the new file's path.
+    /// </summary>
+    public static async Task<string> CopyToAsync(UrarDbContext db, string directory, string namePrefix, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, $"{namePrefix}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.db");
+        await VacuumIntoAsync(db, path, ct);
+        foreach (var old in new DirectoryInfo(directory).GetFiles("library-*.db").OrderByDescending(f => f.LastWriteTimeUtc).Skip(5))
+        {
+            try
+            {
+                old.Delete();
+            }
+            catch (IOException)
+            {
+                // An old copy that cannot be deleted is harmless.
+            }
+        }
+
+        return path;
+    }
+
+    /// <summary>Writes a standalone copy of the open database to <paramref name="path"/> (which must not exist).</summary>
+    public static async Task VacuumIntoAsync(UrarDbContext db, string path, CancellationToken ct = default)
+    {
+        await db.Database.OpenConnectionAsync(ct);
+        try
+        {
+            using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = $"VACUUM INTO '{path.Replace("'", "''", StringComparison.Ordinal)}'";
+            await command.ExecuteNonQueryAsync(ct);
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+    }
+
+    private static async Task<bool> HasGamesTableAsync(UrarDbContext db, CancellationToken ct) =>
+        await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sqlite_master WHERE type = 'table' AND name = 'Games'").SingleAsync(ct) > 0;
+
+    private static Task<int> GetVersionAsync(UrarDbContext db, CancellationToken ct) =>
+        db.Database.SqlQueryRaw<int>("SELECT user_version AS Value FROM pragma_user_version").SingleAsync(ct);
+
+    private static Task SetVersionAsync(UrarDbContext db, int version, CancellationToken ct)
+    {
+#pragma warning disable EF1002 // A number, never user input; PRAGMA cannot take a parameter.
+        return db.Database.ExecuteSqlRawAsync($"PRAGMA user_version = {version}", ct);
+#pragma warning restore EF1002
     }
 }

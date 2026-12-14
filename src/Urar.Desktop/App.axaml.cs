@@ -26,7 +26,7 @@ public partial class App : Avalonia.Application
     public override void OnFrameworkInitializationCompleted()
     {
         var factory = UrarDatabase.CreateFactory(UrarDatabase.DefaultDatabasePath);
-        UrarDatabase.InitializeAsync(factory).GetAwaiter().GetResult();
+        UrarDatabase.InitializeAsync(factory, backupDirectory: UrarDatabase.DefaultBackupDirectory).GetAwaiter().GetResult();
 
         var services = new ServiceCollection();
         services.AddSingleton(factory);
@@ -53,6 +53,8 @@ public partial class App : Avalonia.Application
         services.AddSingleton<MetadataService>();
         services.AddSingleton<IImagePicker, ImagePicker>();
         services.AddSingleton<IExecutablePicker, ExecutablePicker>();
+        services.AddSingleton<IBackupPicker, BackupPicker>();
+        services.AddSingleton<BackupService>();
         services.AddSingleton<IShell, Shell>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<IFolderPicker, FolderPicker>();

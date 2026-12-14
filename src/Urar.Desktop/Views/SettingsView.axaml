@@ -204,6 +204,16 @@
               <TextBlock Text="Library maintenance" FontSize="16" FontWeight="SemiBold" />
               <TextBlock Text="Your game files are never touched by anything here." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
             </StackPanel>
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel>
+              <TextBlock Text="Backup" />
+              <TextBlock Text="Saves your library and artwork in one .urar file. Keys and settings are not included. Keep it somewhere safe." FontSize="12" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Text3Brush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Back up…" Command="{Binding BackUpLibraryCommand}" VerticalAlignment="Center" Margin="12,0,8,0" />
+            <Button Grid.Column="2" Content="Restore…" Command="{Binding RestoreFromBackupCommand}" VerticalAlignment="Center" />
+          </Grid>
+
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel>
               <TextBlock Text="Restore removed games" />

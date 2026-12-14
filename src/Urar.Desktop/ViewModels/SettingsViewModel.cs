@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Urar.Application.Library;
 using Urar.Application.Metadata;
+using Urar.Data;
 using Urar.Desktop.Services;
 using Urar.Domain.Library;
 
@@ -23,8 +24,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly IStoreImporter _stores;
 
     public SettingsViewModel(IScanLocationRepository locations, ILibraryScanner scanner, IFolderPicker picker, LibraryViewModel library, IDialogService dialogs,
-        IMetadataCredentialStore credentials, MetadataProviderCatalog catalog, IMetadataSettings metadataSettings, MetadataService metadata, IShell shell, IStoreImporter stores, ViewOptions options, SteamAccountViewModel steam)
+        IMetadataCredentialStore credentials, MetadataProviderCatalog catalog, IMetadataSettings metadataSettings, MetadataService metadata, IShell shell, IStoreImporter stores, ViewOptions options, SteamAccountViewModel steam,
+        BackupService backup, IBackupPicker backupPicker)
     {
+        _backup = backup;
+        _backupPicker = backupPicker;
         Options = options;
         Steam = steam;
         Themes = [.. AppThemes.All.Select(t => new ThemeChoiceViewModel(t, t.Id == AppThemes.Find(options.Theme).Id))];
@@ -176,6 +180,66 @@ public sealed partial class SettingsViewModel : ViewModelBase
         {
             IsScanning = false;
             _library.IsScanning = false;
+        }
+    }
+
+    private readonly BackupService _backup;
+    private readonly IBackupPicker _backupPicker;
+
+    [RelayCommand]
+    private async Task BackUpLibraryAsync()
+    {
+        var path = await _backupPicker.PickSaveAsync($"URAR backup {DateTime.Now:yyyy-MM-dd}.urar");
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            StatusText = "Saving your backup…";
+            StatusIsError = false;
+            var info = await _backup.CreateAsync(path);
+            StatusText = $"Backup saved: {info.GameCount} games, with your artwork.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            StatusText = "The backup could not be saved: " + ex.Message;
+            StatusIsError = true;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RestoreFromBackupAsync()
+    {
+        var path = await _backupPicker.PickOpenAsync();
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var info = _backup.Peek(path);
+            var confirmed = await _dialogs.ConfirmAsync(
+                "Restore from backup",
+                $"Replace your library with this backup ({info.GameCount} games, saved {info.CreatedUtc.ToLocalTime():d MMM yyyy})? " +
+                "A copy of your current library is kept first. URAR closes when it is done; open it again to see the restored library.",
+                "Restore");
+            if (!confirmed)
+            {
+                return;
+            }
+
+            StatusText = "Restoring…";
+            StatusIsError = false;
+            await _backup.RestoreAsync(path);
+            (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+        }
+        catch (Exception ex) when (ex is BackupException or IOException or UnauthorizedAccessException)
+        {
+            StatusText = "Nothing was changed. " + ex.Message;
+            StatusIsError = true;
         }
     }
 
