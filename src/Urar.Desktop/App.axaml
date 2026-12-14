@@ -13,7 +13,10 @@
     <SolidColorBrush x:Key="Text2Brush">#B4B4BA</SolidColorBrush>
     <SolidColorBrush x:Key="Text3Brush">#8A8A92</SolidColorBrush>
     <SolidColorBrush x:Key="PrimaryHoverBrush">#DADADE</SolidColorBrush>
-    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Courier New, monospace</FontFamily>
+    <!-- One sans for text and one mono for figures and labels, both bundled so every PC looks the same. -->
+    <FontFamily x:Key="UiFont">avares://Urar.Desktop/Assets/Fonts#Inter, Segoe UI, sans-serif</FontFamily>
+    <FontFamily x:Key="MonoFont">avares://Urar.Desktop/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas, monospace</FontFamily>
+    <FontFamily x:Key="ContentControlThemeFontFamily">avares://Urar.Desktop/Assets/Fonts#Inter, Segoe UI, sans-serif</FontFamily>
     <!-- Errors: a dark brick red surface with a soft red-orange text, readable but not loud. -->
     <SolidColorBrush x:Key="ErrorBgBrush">#2A1512</SolidColorBrush>
     <SolidColorBrush x:Key="ErrorLineBrush">#5C2B22</SolidColorBrush>
@@ -22,6 +25,10 @@
 
   <Application.Styles>
     <FluentTheme />
+
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+    </Style>
 
     <Style Selector="Button.nav">
       <Setter Property="Background" Value="Transparent" />

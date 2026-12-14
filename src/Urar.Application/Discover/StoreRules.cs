@@ -169,7 +169,8 @@ public static partial class StoreRules
             return StoreAvailability.ComingSoon;
         }
 
-        return card.PriceCents is not null ? StoreAvailability.Available : StoreAvailability.NotForSale;
+        // A missing price is not proof: only a page with no way to buy at all counts as not for sale.
+        return card.NoPurchaseOption && card.PriceCents is null ? StoreAvailability.NotForSale : StoreAvailability.Available;
     }
 
     public static bool ShowsButton(StoreAvailability availability) => availability != StoreAvailability.NotForSale;

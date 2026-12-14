@@ -40,104 +40,80 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:DiscoverCardViewModel">
-              <Button Classes="card" Command="{Binding OpenCommand}" Width="196" Margin="0,0,14,16" ToolTip.Tip="{Binding Name}">
-                <Border Classes="tile">
-                  <StackPanel>
-                    <Border Height="294" ClipToBounds="True" Background="{Binding ArtBrush}">
-                      <Grid>
-                        <Image Source="{Binding Image}" Stretch="{Binding ImageStretch}" IsVisible="{Binding HasImage}" />
-                        <TextBlock Text="{Binding Name}" IsVisible="{Binding HasNoImage}" TextWrapping="Wrap" TextAlignment="Center" MaxLines="4"
-                                   Foreground="#F4F4F5" FontWeight="Bold" Margin="14" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                        <Border Classes="badge" IsVisible="{Binding ReleaseText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
-                          <TextBlock Text="{Binding ReleaseText}" />
-                        </Border>
-                        <Border Classes="badge" IsVisible="{Binding IsDlc}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
-                          <TextBlock Text="{Binding KindBadge}" />
-                        </Border>
-                      </Grid>
-                    </Border>
-                    <StackPanel Spacing="3" Margin="12,10,12,12">
-                      <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding DeveloperText}" FontSize="13" Foreground="{DynamicResource Text3Brush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                      <TextBlock Classes="mono" Text="{Binding GenresText}" FontSize="12" Foreground="{DynamicResource Text3Brush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                    </StackPanel>
+              <Border Classes="tile" Width="300" Margin="0,0,16,16">
+                <StackPanel>
+                  <Border Height="180" ClipToBounds="True" Background="{Binding ArtBrush}">
+                    <Grid>
+                      <Image Source="{Binding Image}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+                      <TextBlock Text="{Binding Name}" IsVisible="{Binding HasNoImage}" TextWrapping="Wrap" TextAlignment="Center" MaxLines="4"
+                                 Foreground="#F4F4F5" FontWeight="Bold" Margin="14" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                      <Border Classes="badge" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10">
+                        <TextBlock Text="{Binding KindLabel}" />
+                      </Border>
+                      <Border Classes="badge" IsVisible="{Binding HasBadge}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10">
+                        <TextBlock Text="{Binding BadgeText}" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                  <StackPanel Spacing="6" Margin="16,14,16,16">
+                    <TextBlock Classes="mono" Text="{Binding CardMeta}" FontSize="12" Foreground="{DynamicResource Text3Brush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    <TextBlock Text="{Binding TitleCaps}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" MinHeight="44" />
+                    <TextBlock Text="{Binding Why}" Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" MinHeight="40" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,8,0,0">
+                      <Button Classes="primary" Content="Inspect &amp; Stores" Command="{Binding OpenCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                      <Button Grid.Column="1" Classes="pill" Padding="0" Width="44" Content="✕" Command="{Binding NotInterestedCommand}" ToolTip.Tip="Not interested" />
+                    </Grid>
                   </StackPanel>
-                </Border>
-              </Button>
+                </StackPanel>
+              </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
     </ScrollViewer>
 
-    <!-- The same pop-up the Library used to have: cover, price, date and the stores that really sell the game. -->
+    <!-- The pop-up: no cover, just what you need to decide and where the game is sold. -->
     <Panel IsVisible="{Binding IsDetailsOpen}">
       <Border Background="#B0000000" PointerPressed="OnScrimPressed" />
       <Border Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="14" ClipToBounds="True"
               Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
               Margin="24">
-        <Grid DataContext="{Binding Selected}" x:DataType="vm:DiscoverCardViewModel" ColumnDefinitions="Auto,*">
-          <Border Background="{Binding ArtBrush}" ClipToBounds="True" Width="84" Height="126" CornerRadius="6"
-                  VerticalAlignment="Top" Margin="22,26,0,0">
-            <Grid>
-              <Image Source="{Binding Image}" Stretch="{Binding ImageStretch}" IsVisible="{Binding HasImage}" />
-              <TextBlock Text="{Binding Name}" IsVisible="{Binding HasNoImage}" TextWrapping="Wrap" TextAlignment="Center" MaxLines="4"
-                         Foreground="#F4F4F5" FontWeight="Bold" FontSize="10" Margin="6" VerticalAlignment="Center" HorizontalAlignment="Center" />
+        <ScrollViewer MaxHeight="620" DataContext="{Binding Selected}" x:DataType="vm:DiscoverCardViewModel">
+          <StackPanel Margin="28,26,28,28" Spacing="16">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="mono" Text="{Binding PopupMeta}" FontSize="14" Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Content="✕" Click="OnCloseClick" Width="34" Height="34" Padding="0" Margin="12,0,0,0"
+                      VerticalAlignment="Top" Background="Transparent" BorderThickness="0" FontSize="15"
+                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Close (Esc)" />
             </Grid>
-          </Border>
 
-          <ScrollViewer Grid.Column="1" MaxHeight="520">
-            <StackPanel Margin="26,22,22,26" Spacing="14">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" />
-                <Button Grid.Column="1" Content="✕" Click="OnCloseClick" Width="34" Height="34" Padding="0" Margin="12,0,0,0"
-                        VerticalAlignment="Top" Background="Transparent" BorderThickness="0" FontSize="15"
-                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Close (Esc)" />
-              </Grid>
+            <TextBlock Text="{Binding TitleCaps}" FontSize="28" FontWeight="Bold" TextWrapping="Wrap" Margin="0,-6,0,0" />
 
-              <TextBlock Text="{Binding BaseGameLine}" IsVisible="{Binding IsDlc}" Foreground="{DynamicResource Text2Brush}" />
-              <TextBlock Text="{Binding EditionLine}" IsVisible="{Binding HasEditionLine}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
-              <TextBlock Text="{Binding SteamStatus}" IsVisible="{Binding SteamStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource Text2Brush}" />
+            <Border Background="{DynamicResource BgBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="8" Padding="16,14"
+                    IsVisible="{Binding Why, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding Why}" TextWrapping="Wrap" LineHeight="22" />
+            </Border>
 
-              <StackPanel Orientation="Horizontal" Spacing="22">
-                <StackPanel Spacing="4" IsVisible="{Binding HasPrice}">
-                  <TextBlock Text="Price" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-                  <TextBlock Classes="mono" Text="{Binding Price}" FontWeight="Bold" />
-                </StackPanel>
-                <StackPanel Spacing="4" IsVisible="{Binding ReleaseText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <TextBlock Text="Release date" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-                  <TextBlock Classes="mono" Text="{Binding ReleaseText}" FontWeight="Bold" />
-                </StackPanel>
-              </StackPanel>
+            <TextBlock Text="{Binding BaseGameLine}" IsVisible="{Binding IsDlc}" Foreground="{DynamicResource Text2Brush}" />
+            <TextBlock Text="{Binding EditionLine}" IsVisible="{Binding HasEditionLine}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SteamStatus}" IsVisible="{Binding SteamStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource Text2Brush}" />
 
-              <StackPanel Spacing="8" Margin="0,2,0,0">
-                <TextBlock FontSize="15" IsVisible="{Binding DeveloperText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="Developer: " Foreground="{DynamicResource Text3Brush}" /><Run Text="{Binding DeveloperText}" /></TextBlock>
-                <TextBlock FontSize="15" IsVisible="{Binding GenresText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="Genre: " Foreground="{DynamicResource Text3Brush}" /><Run Text="{Binding GenresText}" /></TextBlock>
-              </StackPanel>
+            <TextBlock Text="{Binding Description}" IsVisible="{Binding HasDescription}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" LineHeight="24" FontSize="16" />
 
-              <StackPanel Spacing="4" IsVisible="{Binding Why, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <TextBlock Text="Why you see this" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
-                <TextBlock Text="{Binding Why}" TextWrapping="Wrap" />
-              </StackPanel>
-
-              <StackPanel Spacing="6" IsVisible="{Binding HasDescription}">
-                <TextBlock Text="About" FontSize="16" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" LineHeight="22" />
-              </StackPanel>
-
-              <WrapPanel Margin="0,4,0,0">
-                <Button Classes="pill" Content="Steam" Command="{Binding OpenSteamCommand}" IsVisible="{Binding HasSteam}" Margin="0,0,8,8" />
-                <Button Classes="pill" Content="GOG" Command="{Binding OpenGogCommand}" IsVisible="{Binding HasGog}" Margin="0,0,8,8" />
-                <Button Classes="pill" Content="Epic" Command="{Binding OpenEpicCommand}" IsVisible="{Binding HasEpic}" Margin="0,0,8,8" />
-                <Button Content="Not interested" Command="{Binding NotInterestedCommand}" Height="44" Padding="16,0" Margin="0,0,0,8"
-                        Background="Transparent" Foreground="{DynamicResource Text3Brush}" VerticalContentAlignment="Center" />
-              </WrapPanel>
-              <TextBlock Text="Not for sale on Steam, GOG or Epic as far as URAR can tell." FontSize="12" Foreground="{DynamicResource Text3Brush}"
-                         IsVisible="{Binding HasNoStore}" />
-            </StackPanel>
-          </ScrollViewer>
-        </Grid>
+            <TextBlock Classes="mono" Text="AVAILABLE STORES (SHOWN ONLY WHERE SOLD)" FontSize="13" Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,-6" TextWrapping="Wrap" />
+            <WrapPanel>
+              <Button Classes="primary" Content="Open on Steam ↗" Command="{Binding OpenSteamCommand}" IsVisible="{Binding HasSteam}" Margin="0,0,10,10" Padding="20,0" />
+              <Button Classes="primary" Content="Open on GOG ↗" Command="{Binding OpenGogCommand}" IsVisible="{Binding HasGog}" Margin="0,0,10,10" Padding="20,0" />
+              <Button Classes="primary" Content="Open on Epic ↗" Command="{Binding OpenEpicCommand}" IsVisible="{Binding HasEpic}" Margin="0,0,10,10" Padding="20,0" />
+              <Button Classes="pill" Content="Search on Epic ↗" Command="{Binding SearchEpicCommand}" IsVisible="{Binding ShowEpicSearch}" Margin="0,0,10,10" Padding="20,0"
+                      ToolTip.Tip="Opens Epic's own search. Epic cannot be checked from here, so this is a search, not a confirmed listing." />
+            </WrapPanel>
+            <TextBlock Text="Not for sale on Steam or GOG as far as URAR can tell." FontSize="12" Foreground="{DynamicResource Text3Brush}"
+                       IsVisible="{Binding HasNoStore}" />
+            <Button Content="Not interested" Command="{Binding NotInterestedCommand}" Height="40" Padding="0" HorizontalAlignment="Left"
+                    Background="Transparent" Foreground="{DynamicResource Text3Brush}" VerticalContentAlignment="Center" />
+          </StackPanel>
+        </ScrollViewer>
       </Border>
     </Panel>
   </Panel>

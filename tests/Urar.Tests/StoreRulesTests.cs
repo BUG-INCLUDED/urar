@@ -79,7 +79,8 @@ public class StoreRulesTests
         Assert.Equal(StoreAvailability.Available, StoreRules.Availability(new StoreCard(null, null, "$5", 500)));
         Assert.Equal(StoreAvailability.Available, StoreRules.Availability(new StoreCard(null, null, "Free", 0)));
         Assert.Equal(StoreAvailability.ComingSoon, StoreRules.Availability(new StoreCard(null, null, null, ComingSoon: true)));
-        Assert.Equal(StoreAvailability.NotForSale, StoreRules.Availability(new StoreCard(null, null, null)));
+        Assert.Equal(StoreAvailability.Available, StoreRules.Availability(new StoreCard(null, null, null)));
+        Assert.Equal(StoreAvailability.NotForSale, StoreRules.Availability(new StoreCard(null, null, null, NoPurchaseOption: true)));
         Assert.False(StoreRules.ShowsButton(StoreAvailability.NotForSale));
     }
 
@@ -93,6 +94,27 @@ public class StoreRulesTests
         Assert.Equal(9, top.Count);
         Assert.Equal(3, top.Take(6).Count(i => i.Genres[0] == "Puzzle"));
         Assert.True(top.Take(6).Count(i => i.Genres[0] == "Shooter") <= 3);
+    }
+
+    [Fact]
+    public void A_missing_price_alone_does_not_hide_a_game_but_no_way_to_buy_does()
+    {
+        var bundleOnly = SteamStoreCards.Parse("""{"1":{"success":true,"data":{"name":"A","type":"game","package_groups":[{"name":"default"}]}}}""", "1");
+        Assert.Equal(StoreAvailability.Available, StoreRules.Availability(bundleOnly));
+        var delisted = SteamStoreCards.Parse("""{"2":{"success":true,"data":{"name":"B","type":"game","packages":[],"package_groups":[]}}}""", "2");
+        Assert.Equal(StoreAvailability.NotForSale, StoreRules.Availability(delisted));
+    }
+
+    [Fact]
+    public void Link_stats_count_each_store()
+    {
+        var items = new List<DiscoverItem>
+        {
+            new() { Key = "a", SteamAppId = "1", GogSlug = "game/a" },
+            new() { Key = "b", EpicSlug = "b" },
+            new() { Key = "c" },
+        };
+        Assert.Equal("Links: Steam 1 of 3 · GOG 1 · Epic 1", DiscoverService.LinkStats(items));
     }
 
     [Fact]

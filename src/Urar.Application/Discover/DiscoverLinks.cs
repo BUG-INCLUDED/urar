@@ -23,5 +23,8 @@ public static class DiscoverLinks
 
     public static string Steam(string appId) => $"https://store.steampowered.com/app/{Uri.EscapeDataString(appId)}";
 
+    /// <summary>Epic's own store search for a game. A search, not a confirmed listing.</summary>
+    public static string EpicSearch(string name) => $"https://store.epicgames.com/en-US/browse?q={Uri.EscapeDataString(name)}&sortBy=relevancy&sortDir=DESC&category=Game&count=40";
+
     public static string Epic(string slug) => $"https://store.epicgames.com/en-US/p/{Uri.EscapeDataString(slug.Trim('/'))}";
 }

@@ -20,6 +20,9 @@ public sealed class SteamStoreCards(HttpClient http) : ISteamStoreCards
         }
     }
 
+    private static bool HasItems(JsonElement data, string property) =>
+        data.TryGetProperty(property, out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0;
+
     public static StoreCard? Parse(string json, string appId)
     {
         using var doc = JsonDocument.Parse(json);
@@ -57,6 +60,8 @@ public sealed class SteamStoreCards(HttpClient http) : ISteamStoreCards
         var fullGame = data.TryGetProperty("fullgame", out var fg) && fg.ValueKind == JsonValueKind.Object && fg.TryGetProperty("name", out var fgn) ? fgn.GetString() : null;
         var soon = data.TryGetProperty("release_date", out var rel) && rel.TryGetProperty("coming_soon", out var cs) && cs.ValueKind == JsonValueKind.True;
 
-        return new StoreCard(description, image, price, cents, released, name, type, fullGame, soon);
+        var canBuy = price is not null || HasItems(data, "packages") || HasItems(data, "package_groups");
+
+        return new StoreCard(description, image, price, cents, released, name, type, fullGame, soon, !canBuy);
     }
 }

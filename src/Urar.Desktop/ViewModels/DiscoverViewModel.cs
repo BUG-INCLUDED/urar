@@ -65,7 +65,7 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     public IBrush ArtBrush { get; }
     public IRelayCommand OpenCommand { get; }
     public bool HasImage => Image is not null;
-    public Stretch ImageStretch => _portrait ? Stretch.UniformToFill : Stretch.Uniform;
+    public Stretch ImageStretch => Stretch.UniformToFill;
 
     /// <summary>Under the cover: developer and genres, as on the card.</summary>
     public string GenresText => string.Join(", ", _item.Genres.Take(3).Select(Short));
@@ -86,6 +86,50 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     }
     public bool HasSteam => _item.SteamAppId is not null && StoreRules.ShowsButton(_item.SteamAvailability);
     public bool IsDlc => _item.Kind == ItemKind.Dlc;
+
+    /// <summary>GAME, DLC or EXPANSION, shown on the cover.</summary>
+    public string KindLabel => _item.Kind != ItemKind.Dlc ? "GAME"
+        : _item.Name.Contains("expansion", StringComparison.OrdinalIgnoreCase) ? "EXPANSION" : "DLC";
+
+    /// <summary>The year, with NEW for a release in the last 90 days and EARLY for one that is not out yet.</summary>
+    public string BadgeText
+    {
+        get
+        {
+            var year = _item.ReleaseDate?.Year ?? _item.Year;
+            if (year is null)
+            {
+                return string.Empty;
+            }
+
+            var tag = string.Empty;
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            if (_item.SteamAvailability == StoreAvailability.ComingSoon || _item.ReleaseDate > today)
+            {
+                tag = " · EARLY";
+            }
+            else if (_item.ReleaseDate is { } released && today.DayNumber - released.DayNumber <= 90)
+            {
+                tag = " · NEW";
+            }
+
+            return year.Value.ToString(CultureInfo.InvariantCulture) + tag;
+        }
+    }
+
+    public bool HasBadge => BadgeText.Length > 0;
+    public string TitleCaps => _item.Name.ToUpperInvariant();
+
+    /// <summary>"Strategy / RPG · $29.99" under the cover.</summary>
+    public string CardMeta => string.Join(" · ", new[] { string.Join(" / ", _item.Genres.Take(2).Select(Short)), Price }.Where(t => t.Length > 0));
+
+    /// <summary>"2025 · NEW · STRATEGY / RPG · $29.99" at the top of the pop-up.</summary>
+    public string PopupMeta => string.Join(" · ", new[] { BadgeText, string.Join(" / ", _item.Genres.Take(2).Select(Short)), Price }.Where(t => t.Length > 0)).ToUpperInvariant();
+    public string EpicSearchUrl => DiscoverLinks.EpicSearch(_item.Name);
+    public bool ShowEpicSearch => !HasEpic;
+
+    [RelayCommand]
+    private void SearchEpic() => _shell.OpenUrl(EpicSearchUrl);
     public string KindBadge => _item.BaseGame is { Length: > 0 } ? "DLC" : "Add-on";
     public string BaseGameLine => _item.BaseGame is { Length: > 0 } b ? $"Expansion of {b}" : "Expansion or add-on";
     public string EditionLine => _item.EditionName is { Length: > 0 } e ? $"Latest version: {e}" : string.Empty;
@@ -273,7 +317,8 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
         var age = DateTime.UtcNow - result.GeneratedAtUtc;
         var when = age.TotalHours < 1 ? "just now" : age.TotalDays < 1 ? "today" : $"{(int)age.TotalDays} days ago";
         var owned = result.LeftOutOwned > 0 ? $" Left out {result.LeftOutOwned} games you already have." : string.Empty;
-        Status = $"Updated {when}, based on your {result.SeedCount} most played games.{owned}";
+        var stats = string.IsNullOrEmpty(result.Stats) ? string.Empty : " " + result.Stats;
+        Status = $"Updated {when}, based on your {result.SeedCount} most played games.{owned}{stats}";
     }
 
     /// <summary>Lays the recommendations out in the chosen order, without asking any source again.</summary>

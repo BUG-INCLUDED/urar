@@ -21,7 +21,14 @@ public sealed class StoreLinks(HttpClient http) : IStoreLinks
     {
         var json = await GetAsync(
             $"https://catalog.gog.com/v1/catalog?limit=10&query=like%3A{Uri.EscapeDataString(name)}&order=desc%3Ascore&productType=in%3Agame%2Cpack&page=1&countryCode=US&locale=en-US&currencyCode=USD", ct);
-        return json is null ? null : Try(() => ParseGogCatalog(json, name));
+        if (json is not null && Try(() => ParseGogCatalog(json, name)) is { } slug)
+        {
+            return slug;
+        }
+
+        // GOG's older public search answers with the same shape and sometimes knows games the catalog search misses.
+        var older = await GetAsync($"https://embed.gog.com/games/ajax/filtered?mediaType=game&search={Uri.EscapeDataString(name)}&sort=popularity", ct);
+        return older is null ? null : Try(() => ParseGogCatalog(older, name));
     }
 
     /// <summary>Epic has no public lookup. This asks the same store-front feed its own website uses; where that refuses, there is simply no Epic link.</summary>
