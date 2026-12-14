@@ -97,7 +97,7 @@ public sealed class ReliabilityTests : IDisposable
     }
 
     [Fact]
-    public async Task Sessions_under_a_minute_are_ignored_and_a_minute_counts()
+    public async Task A_launch_under_a_minute_counts_as_a_launch_but_adds_no_time_and_a_minute_counts_as_play()
     {
         using var db = new TestDbFactory();
         var games = new GameRepository(db);
@@ -108,11 +108,15 @@ public sealed class ReliabilityTests : IDisposable
         var start = new DateTime(2026, 12, 8, 20, 0, 0, DateTimeKind.Utc);
 
         await launcher.RecordSessionAsync(game.Id, start, start.AddSeconds(59));
-        Assert.Equal(TimeSpan.Zero, (await games.GetAsync(game.Id))!.TotalPlaytime);
+        var afterShort = (await games.GetAsync(game.Id))!;
+        Assert.Equal(TimeSpan.Zero, afterShort.TotalPlaytime);
+        Assert.Equal(1, afterShort.LaunchCount);
         Assert.Empty(await sessions.ListAsync());
 
         await launcher.RecordSessionAsync(game.Id, start, start.AddSeconds(60));
-        Assert.Equal(TimeSpan.FromMinutes(1), (await games.GetAsync(game.Id))!.TotalPlaytime);
+        var afterLong = (await games.GetAsync(game.Id))!;
+        Assert.Equal(TimeSpan.FromMinutes(1), afterLong.TotalPlaytime);
+        Assert.Equal(2, afterLong.LaunchCount);
         Assert.Single(await sessions.ListAsync());
     }
 }

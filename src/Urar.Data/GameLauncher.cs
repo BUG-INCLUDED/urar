@@ -70,21 +70,23 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
         return Task.FromResult(new LaunchResult(true, null, TrackAsync(game.Id, process, WatchFolder(game), DateTime.UtcNow)));
     }
 
-    /// <summary>Sessions shorter than this are not recorded.</summary>
+    /// <summary>Sessions shorter than this count as a launch but add no play time.</summary>
     public static readonly TimeSpan MinimumSession = TimeSpan.FromMinutes(1);
 
     /// <summary>Adds one finished play session to the game's totals and keeps the session itself, for statistics.</summary>
     public async Task RecordSessionAsync(Guid gameId, DateTime startedUtc, DateTime endedUtc)
     {
-        // A game that closes within a minute was a misclick or a crash, not play.
-        if (endedUtc - startedUtc < MinimumSession)
+        var game = await games.GetAsync(gameId);
+        if (game is null)
         {
             return;
         }
 
-        var game = await games.GetAsync(gameId);
-        if (game is null)
+        // A game that closes within a minute was a misclick or a crash, not play: it counts as a launch, adds no time.
+        if (endedUtc - startedUtc < MinimumSession)
         {
+            game.RecordLaunch(endedUtc);
+            await games.UpdateAsync(game);
             return;
         }
 
@@ -129,9 +131,12 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
 
     private async Task TrackAsync(Guid gameId, Process? started, string? folder, DateTime startedUtc)
     {
-        var seen = started is not null;
+        var launched = started is not null;
+        var seenInFolder = false;
+        var ranLong = false;
         var lastActive = startedUtc;
         var notUnder = new HashSet<int>();
+        AppLog.Info($"Timing game {gameId}: own program {(launched ? "started" : "none (Steam starts it)")}, watching {folder ?? "nothing"}");
 
         try
         {
@@ -141,12 +146,16 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
                 if (started is not null && IsAlive(started, ref lastActive))
                 {
                     active = true;
+                    if (DateTime.UtcNow - startedUtc > Grace)
+                    {
+                        ranLong = true;
+                    }
                 }
 
                 if (!active && folder is not null && AnyRunningUnder(folder, notUnder))
                 {
                     active = true;
-                    seen = true;
+                    seenInFolder = true;
                 }
 
                 var now = DateTime.UtcNow;
@@ -154,9 +163,15 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
                 {
                     lastActive = now;
                 }
-                else if (seen ? now - lastActive > Grace : now - startedUtc > StartWait)
+                else
                 {
-                    break;
+                    // A program that started and quickly ended may be a launcher handing over to the game (or to Steam),
+                    // so until the game itself has shown up we keep waiting for it, up to StartWait.
+                    var settled = seenInFolder || ranLong;
+                    if (settled ? now - lastActive > Grace : now - startedUtc > StartWait)
+                    {
+                        break;
+                    }
                 }
 
                 await Task.Delay(Poll);
@@ -167,8 +182,10 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
             started?.Dispose();
         }
 
+        AppLog.Info($"Timing ended for {gameId}: game seen in its folder {seenInFolder}, own program ran long {ranLong}, lasted {(lastActive - startedUtc).TotalSeconds:0} s");
+
         // A game that never showed up leaves no session. One that did ends when its last program ended.
-        if (seen)
+        if (launched || seenInFolder)
         {
             await RecordSessionAsync(gameId, startedUtc, lastActive);
         }
@@ -209,8 +226,14 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
                     continue;
                 }
 
-                var path = p.MainModule?.FileName;
-                if (path is not null && IsUnder(path, folder))
+                var path = ProcessPaths.TryGet(p);
+                if (path is null)
+                {
+                    // Could not be read this time; try again on the next look instead of ruling it out for good.
+                    continue;
+                }
+
+                if (IsUnder(path, folder))
                 {
                     found = true;
                 }
@@ -219,10 +242,9 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
                     notUnder.Add(p.Id);
                 }
             }
-            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException)
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException or ArgumentException)
             {
-                // A protected process cannot be inspected; it is not the game.
-                notUnder.Add(p.Id);
+                // A process that ended while we looked is simply skipped.
             }
             finally
             {
