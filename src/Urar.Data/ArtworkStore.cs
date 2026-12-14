@@ -4,7 +4,7 @@ namespace Urar.Data;
 
 public sealed class ArtworkStore(string rootDirectory, HttpClient? http = null) : IArtworkStore
 {
-    private static readonly HttpClient SharedClient = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private static readonly HttpClient SharedClient = Network.CreateClient(TimeSpan.FromSeconds(30));
 
     public static string DefaultDirectory => Path.Combine(UrarDatabase.DefaultDirectory, "artwork");
 

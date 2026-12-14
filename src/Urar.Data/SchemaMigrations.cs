@@ -70,3 +70,11 @@ public sealed class DatabaseUpgradeException(string message, string? backupPath,
 {
     public string? BackupPath { get; } = backupPath;
 }
+
+/// <summary>The library file is damaged. URAR leaves it exactly as it is.</summary>
+public sealed class DatabaseDamagedException(string? backupDirectory, Exception? inner)
+    : Exception("Your library file looks damaged, so URAR did not open it and changed nothing. "
+        + "Copies made before upgrades may be in the backups folder inside URAR's data folder.", inner)
+{
+    public string? BackupDirectory { get; } = backupDirectory;
+}

@@ -39,7 +39,6 @@ public sealed class MetadataCredentialStore(string filePath) : IMetadataCredenti
             return;
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
-        File.WriteAllText(filePath, JsonSerializer.Serialize(credentials));
+        AtomicFile.WriteAllText(filePath, JsonSerializer.Serialize(credentials));
     }
 }

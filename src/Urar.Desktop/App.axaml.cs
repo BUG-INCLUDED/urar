@@ -23,7 +23,56 @@ public partial class App : Avalonia.Application
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
+    private bool _crashWindowOpen;
+
     public override void OnFrameworkInitializationCompleted()
+    {
+        AppLog.Info($"URAR {AppInfo.Version} starting");
+        Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            e.Handled = true;
+            AppLog.Error("Unhandled error in the interface", e.Exception);
+            ShowCrash(CrashReport.From(e.Exception, isFatal: false));
+        };
+
+        try
+        {
+            StartUp();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("URAR could not start", ex);
+            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime)
+            {
+                lifetime.MainWindow = new CrashWindow(CrashReport.From(ex, isFatal: true));
+            }
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private void ShowCrash(CrashReport report)
+    {
+        if (_crashWindowOpen)
+        {
+            return;
+        }
+
+        try
+        {
+            _crashWindowOpen = true;
+            var window = new CrashWindow(report);
+            window.Closed += (_, _) => _crashWindowOpen = false;
+            window.Show();
+        }
+        catch (Exception ex)
+        {
+            _crashWindowOpen = false;
+            AppLog.Error("Could not show the error window", ex);
+        }
+    }
+
+    private void StartUp()
     {
         var factory = UrarDatabase.CreateFactory(UrarDatabase.DefaultDatabasePath);
         UrarDatabase.InitializeAsync(factory, backupDirectory: UrarDatabase.DefaultBackupDirectory).GetAwaiter().GetResult();
@@ -39,8 +88,7 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IMetadataSnapshotStore, MetadataSnapshotStore>();
         services.AddSingleton(sp =>
         {
-            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("URAR (game library; open source)");
+            var http = Network.CreateClient();
             return new MetadataProviderCatalog(
                 [
                     new SteamStoreMetadataProvider(http),
@@ -65,8 +113,8 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IStoreSource, GogSource>(_ => new GogSource());
         services.AddSingleton<IStoreImporter, StoreImporter>();
         services.AddSingleton<ISteamAccountStore>(new SteamAccountStore(SteamAccountStore.DefaultPath));
-        services.AddSingleton<ISteamWebApi>(new SteamWebApi(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
-        services.AddSingleton<ISteamLogin>(new SteamOpenIdLogin(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
+        services.AddSingleton<ISteamWebApi>(new SteamWebApi(Network.CreateClient()));
+        services.AddSingleton<ISteamLogin>(new SteamOpenIdLogin(Network.CreateClient()));
         services.AddSingleton<SteamAchievementService>();
         services.AddSingleton<SteamAccountViewModel>();
         services.AddSingleton<ISessionStore, SessionStore>();
@@ -85,7 +133,5 @@ public partial class App : Avalonia.Application
             _ = vm.Library.ReloadAsync();
             _ = vm.Settings.StartupAsync();
         }
-
-        base.OnFrameworkInitializationCompleted();
     }
 }

@@ -156,28 +156,43 @@ public sealed partial class SettingsViewModel : ViewModelBase
         await ScanNowAsync();
     }
 
+    private CancellationTokenSource? _scanCancel;
+
+    [RelayCommand]
+    private void CancelScan() => _scanCancel?.Cancel();
+
     [RelayCommand(CanExecute = nameof(CanScan))]
     private async Task ScanNowAsync()
     {
+        _scanCancel = new CancellationTokenSource();
+        var ct = _scanCancel.Token;
         IsScanning = true;
         _library.IsScanning = true;
         StatusIsError = false;
         StatusText = "Scanning…";
         try
         {
-            var stores = ImportStores ? await _stores.ImportAsync() : new StoreImportResult(0, 0, 0);
-            var result = await _scanner.ScanAsync();
+            var stores = ImportStores ? await _stores.ImportAsync(ct) : new StoreImportResult(0, 0, 0);
+            var result = await _scanner.ScanAsync(ct);
             var fromStores = stores.Added + stores.Linked > 0 ? $" {stores.Added} from Steam, Epic or GOG, {stores.Linked} linked." : string.Empty;
             StatusText = $"Scan finished: {result.Added + stores.Added} added, {result.Restored} restored, {result.MarkedMissing} marked missing.{fromStores}";
             await _library.ReloadAsync();
         }
+        catch (OperationCanceledException)
+        {
+            StatusText = "Scan cancelled. Nothing was removed; games found so far were kept.";
+            await _library.ReloadAsync();
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            AppLog.Warn("The scan stopped", ex);
             StatusText = $"The scan stopped: {ex.Message}";
             StatusIsError = true;
         }
         finally
         {
+            _scanCancel?.Dispose();
+            _scanCancel = null;
             IsScanning = false;
             _library.IsScanning = false;
         }

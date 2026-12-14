@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Urar.Data;
@@ -27,7 +28,7 @@ public static class UrarDatabase
         }
 
         var options = new DbContextOptionsBuilder<UrarDbContext>()
-            .UseSqlite($"Data Source={databasePath}")
+            .UseSqlite($"Data Source={databasePath};Foreign Keys=True;Default Timeout=10")
             .Options;
         return new UrarDbContextFactory(options);
     }
@@ -39,17 +40,36 @@ public static class UrarDatabase
     public static async Task InitializeAsync(IDbContextFactory<UrarDbContext> factory, CancellationToken ct = default, string? backupDirectory = null)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        if (await HasGamesTableAsync(db, ct))
+        try
         {
-            await UpgradeAsync(factory, backupDirectory, ct);
+            if (await HasGamesTableAsync(db, ct))
+            {
+                await EnsureHealthyAsync(db, ct);
+                await UpgradeAsync(factory, backupDirectory, ct);
+            }
+            else
+            {
+                await db.Database.EnsureCreatedAsync(ct);
+                await SetVersionAsync(db, SchemaMigrations.Latest, ct);
+            }
         }
-        else
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 11 or 26)
         {
-            await db.Database.EnsureCreatedAsync(ct);
-            await SetVersionAsync(db, SchemaMigrations.Latest, ct);
+            // SQLITE_CORRUPT and SQLITE_NOTADB.
+            throw new DatabaseDamagedException(backupDirectory, ex);
         }
 
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
+    }
+
+    /// <summary>A fast check at start-up that the file is not damaged. A damaged library is never opened or changed.</summary>
+    private static async Task EnsureHealthyAsync(UrarDbContext db, CancellationToken ct)
+    {
+        var rows = await db.Database.SqlQueryRaw<string>("SELECT quick_check AS Value FROM pragma_quick_check").ToListAsync(ct);
+        if (rows.Count != 1 || rows[0] != "ok")
+        {
+            throw new DatabaseDamagedException(null, null);
+        }
     }
 
     /// <summary>Runs the upgrade steps an existing database has not seen. Safe to call again.</summary>

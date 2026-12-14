@@ -192,9 +192,18 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Backup is a `.urar` zip: manifest (format, app version, database version, date, game count), the library database and the artwork. Keys and settings are not included. Restore checks the manifest and the database, refuses newer or damaged backups, keeps a copy of the current library, keeps the old artwork folder as `artwork.before-restore-*`, and closes URAR; the next start upgrades an older restored library.
 - Backup and restore live in Settings, Maintenance.
 
+## Reliability (batch 3)
+- Log: one file per day in `UrarData\logs`, the last 14 kept (Serilog). Everything goes through `LogRedactor` first, so keys, secrets, client ids and tokens are written as `[hidden]`; `Network` also logs web addresses without their query string. Nothing is sent anywhere.
+- Crash screen: an error in the interface or at start-up opens a plain "Something went wrong" window (open log folder, copy details, continue or close) instead of closing silently. Damaged, too-new or failed-upgrade libraries get their own message. The window is built in code so it works even when the rest of the interface could not start.
+- One way to make web requests (`Network.CreateClient`): User-Agent `URAR/<version> (+repository)`, 15 second timeout (30 for artwork), 10 second connect timeout. Per-source on/off switches already exist in Settings, Game information.
+- Play sessions under one minute are not recorded.
+- The folder scan can be cancelled with a Cancel button; games found so far are kept and nothing is removed.
+- Only one URAR runs at a time (a second start does nothing).
+- Settings and key files are written to a temporary file and then moved over the real one, so a crash cannot leave half a file.
+- SQLite opens with foreign keys on and a 10 second busy wait; an existing library gets a quick integrity check at start-up and a damaged file is refused and left untouched.
+
 ## Backlog (open items)
 
-- Scan cancel.
 - No automated UI tests for the new screens.
 
 Earlier backlog: backup/restore (.urar), "Needs attention" collection, real EF migrations, Statistics habits grid and click-through, achievement icons, Inter font bundling, NU1903 SQLite warning, commit signing, virtualised list and grid, per-game preview before bulk metadata apply.

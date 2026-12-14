@@ -1,4 +1,5 @@
 using Avalonia;
+using Urar.Data;
 
 namespace Urar.Desktop;
 
@@ -7,18 +8,30 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // A window app has no console, so a crash at start-up would be silent. It is written to a file instead.
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log(e.ExceptionObject);
-        TaskScheduler.UnobservedTaskException += (_, e) => Log(e.Exception);
+        // Two copies would fight over the same library file, so a second start does nothing.
+        using var instance = new Mutex(true, @"Local\URAR-7c1f3a52-single-instance", out var isFirst);
+        if (!isFirst)
+        {
+            return 0;
+        }
+
+        AppLog.Initialize();
+
+        // A window app has no console, so a crash at start-up would be silent. It goes to the log instead.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Record(e.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, e) => Record(e.Exception);
         try
         {
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)
         {
-            Log(ex);
-            Console.Error.WriteLine(ex);
+            Record(ex);
             return 1;
+        }
+        finally
+        {
+            AppLog.Shutdown();
         }
     }
 
@@ -27,15 +40,18 @@ internal static class Program
             .UsePlatformDetect()
             .LogToTrace();
 
-    private static void Log(object? error)
+    private static void Record(object? error)
     {
+        AppLog.Error("Unhandled error", error as Exception);
+
+        // A second, plain copy for the case where the log itself could not be opened.
         try
         {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UrarData");
+            var dir = UrarDatabase.DefaultDirectory;
             Directory.CreateDirectory(dir);
-            File.AppendAllText(Path.Combine(dir, "crash.log"), $"{DateTime.Now:u}\n{error}\n\n");
+            File.AppendAllText(Path.Combine(dir, "crash.log"), LogRedactor.Redact($"{DateTime.Now:u}\n{error}\n\n"));
         }
-        catch (IOException)
+        catch (Exception)
         {
             // Nothing more can be done.
         }

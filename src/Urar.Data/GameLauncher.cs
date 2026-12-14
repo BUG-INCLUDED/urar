@@ -70,9 +70,18 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
         return Task.FromResult(new LaunchResult(true, null, TrackAsync(game.Id, process, WatchFolder(game), DateTime.UtcNow)));
     }
 
+    /// <summary>Sessions shorter than this are not recorded.</summary>
+    public static readonly TimeSpan MinimumSession = TimeSpan.FromMinutes(1);
+
     /// <summary>Adds one finished play session to the game's totals and keeps the session itself, for statistics.</summary>
     public async Task RecordSessionAsync(Guid gameId, DateTime startedUtc, DateTime endedUtc)
     {
+        // A game that closes within a minute was a misclick or a crash, not play.
+        if (endedUtc - startedUtc < MinimumSession)
+        {
+            return;
+        }
+
         var game = await games.GetAsync(gameId);
         if (game is null)
         {

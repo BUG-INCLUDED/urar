@@ -37,7 +37,6 @@ public sealed class SteamAccountStore(string filePath) : ISteamAccountStore
             return;
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
-        File.WriteAllText(filePath, JsonSerializer.Serialize(data));
+        AtomicFile.WriteAllText(filePath, JsonSerializer.Serialize(data));
     }
 }

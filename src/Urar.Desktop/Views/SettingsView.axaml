@@ -27,7 +27,10 @@
                 <TextBlock Text="URAR scans these folders every time it starts. A missing drive never deletes games." TextWrapping="Wrap"
                            Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
               </StackPanel>
-              <Button Grid.Column="1" Classes="seg" Content="Scan now" Command="{Binding ScanNowCommand}" Margin="12,0,8,0" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0,8,0" VerticalAlignment="Center">
+                <Button Classes="seg" Content="Scan now" Command="{Binding ScanNowCommand}" />
+                <Button Classes="seg" Content="Cancel" Command="{Binding CancelScanCommand}" IsVisible="{Binding IsScanning}" />
+              </StackPanel>
               <Button Grid.Column="2" Classes="seg" Content="+ Add folder" Command="{Binding AddFolderCommand}" Margin="0,0,8,0" VerticalAlignment="Center" />
               <Button Grid.Column="3" Classes="seg" Content="+ Add game" Command="{Binding AddGameCommand}" VerticalAlignment="Center" ToolTip.Tip="Add one game by choosing its program" />
             </Grid>

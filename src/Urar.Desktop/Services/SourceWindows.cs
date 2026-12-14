@@ -163,7 +163,7 @@ internal sealed class SourcesWindow : Window
 /// <summary>What each source said about one game, side by side. Pick one per detail.</summary>
 internal sealed class InformationWindow : Window
 {
-    private static readonly HttpClient Http = CreateHttp();
+    private static readonly HttpClient Http = Urar.Data.Network.CreateClient(TimeSpan.FromSeconds(20));
 
     private readonly MetadataService _service;
     private readonly Guid _gameId;
@@ -181,13 +181,6 @@ internal sealed class InformationWindow : Window
         Background = WindowParts.Page;
         Content = new ScrollViewer { Content = _body };
         Opened += async (_, _) => await ReloadAsync();
-    }
-
-    private static HttpClient CreateHttp()
-    {
-        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("URAR (game library; open source)");
-        return http;
     }
 
     private async Task ReloadAsync()

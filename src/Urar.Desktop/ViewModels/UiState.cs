@@ -85,8 +85,7 @@ public static class UiStateStore
     {
         try
         {
-            Directory.CreateDirectory(UrarDatabase.DefaultDirectory);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(state));
+            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(state));
         }
         catch (Exception)
         {
