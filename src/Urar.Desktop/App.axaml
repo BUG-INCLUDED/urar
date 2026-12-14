@@ -223,7 +223,6 @@
       <Setter Property="Height" Value="44" />
       <Setter Property="Padding" Value="18,0" />
       <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
