@@ -10,7 +10,11 @@ public sealed class SecurityTests : IDisposable
 {
     private readonly TempDir _dir = new();
 
-    public void Dispose() => _dir.Dispose();
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        _dir.Dispose();
+    }
 
     private string P(string name) => System.IO.Path.Combine(_dir.Path, name);
 
