@@ -3,13 +3,12 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Urar.Desktop.ViewModels;
 
-public enum AppSection { Library, Discover, Statistics, Settings }
+public enum AppSection { Library, Statistics, Settings }
 
 public sealed partial class MainWindowViewModel : ViewModelBase
 {
-    public MainWindowViewModel(LibraryViewModel library, SettingsViewModel settings, StatisticsViewModel statistics, DiscoverViewModel discover)
+    public MainWindowViewModel(LibraryViewModel library, SettingsViewModel settings, StatisticsViewModel statistics)
     {
-        Discover = discover;
         Statistics = statistics;
         Library = library;
         Settings = settings;
@@ -24,7 +23,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public LibraryViewModel Library { get; }
     public SettingsViewModel Settings { get; }
     public StatisticsViewModel Statistics { get; }
-    public DiscoverViewModel Discover { get; }
 
     partial void OnSectionChanged(AppSection value)
     {
@@ -32,23 +30,17 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         {
             _ = Statistics.LoadAsync();
         }
-        else if (value == AppSection.Discover)
-        {
-            _ = Discover.LoadAsync();
-        }
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLibrary), nameof(IsDiscover), nameof(IsStatistics), nameof(IsSettings))]
+    [NotifyPropertyChangedFor(nameof(IsLibrary), nameof(IsStatistics), nameof(IsSettings))]
     private AppSection _section = AppSection.Library;
 
     public bool IsLibrary => Section == AppSection.Library;
-    public bool IsDiscover => Section == AppSection.Discover;
     public bool IsStatistics => Section == AppSection.Statistics;
     public bool IsSettings => Section == AppSection.Settings;
 
     [RelayCommand] private void ShowLibrary() => Section = AppSection.Library;
-    [RelayCommand] private void ShowDiscover() => Section = AppSection.Discover;
     [RelayCommand] private void ShowStatistics() => Section = AppSection.Statistics;
     [RelayCommand] private void ShowSettings() => Section = AppSection.Settings;
 }

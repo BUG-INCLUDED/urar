@@ -50,7 +50,7 @@ public sealed partial class SteamAccountViewModel : ViewModelBase
 
     private static string Describe(SteamAccountData data) => data switch
     {
-        { IsConnected: true } => "Connected. Used for achievements, and to keep games you own out of Discover.",
+        { IsConnected: true } => "Connected. Used for achievements.",
         { SteamId.Length: > 0 } => "Signed in. Add your Steam Web API key to finish.",
         _ => "Not connected. Steam stays optional: nothing here is needed to use URAR.",
     };

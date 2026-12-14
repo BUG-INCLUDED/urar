@@ -32,13 +32,6 @@
               <TextBlock Text="Library" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-          <Button Classes="nav" Classes.on="{Binding IsDiscover}" Command="{Binding ShowDiscoverCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <Path Data="M12,3 a9,9 0 1 0 0.01,0 z M15.5,8.5 l-2,5 l-5,2 l2,-5 z"
-                    Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform" />
-              <TextBlock Text="Discover" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
           <Button Classes="nav" Classes.on="{Binding IsStatistics}" Command="{Binding ShowStatisticsCommand}">
             <StackPanel Orientation="Horizontal" Spacing="12">
               <Path Data="M5,20 V10 M12,20 V4 M19,20 V13"
@@ -114,9 +107,6 @@
       <Panel Grid.Row="1">
         <Panel IsVisible="{Binding IsLibrary}">
           <views:LibraryView DataContext="{Binding Library}" />
-        </Panel>
-        <Panel IsVisible="{Binding IsDiscover}">
-          <views:DiscoverView DataContext="{Binding Discover}" />
         </Panel>
         <Panel IsVisible="{Binding IsStatistics}">
           <views:StatisticsView DataContext="{Binding Statistics}" />

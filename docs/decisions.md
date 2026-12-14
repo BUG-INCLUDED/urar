@@ -180,13 +180,15 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Epic stays link-only. The lookup sends browser-like headers and Discover shows a note when Epic refuses.
 - Settings, Game information shows which sources will answer.
 
+## Discover removed (batch 1)
+- Discover (page, engine, store links, shared Steam catalog, rules engine, Wikidata client) is removed from URAR for now. It loaded the system and depended on endpoints we do not control. It is a "to be added later" feature; the last commit that has it is tagged `discover-v1`.
+- Epic is local-only: URAR reads installed Epic games and makes no web calls to Epic.
+- Metadata fetches one Steam game directly again; no shared catalog or app list is downloaded.
+- Parking lot after 1.0: Discover (from `discover-v1`), PCGamingWiki, IGDB external_games, IsThereAnyDeal.
+
 ## Backlog (open items)
 
-- PCGamingWiki as an optional second source after Steam (Epic fields unverified), IGDB external_games and IsThereAnyDeal as optional keyed upgrades.
-- Priority queue for the Steam details fetch (library first, Discover after).
-- Discover cached-banner note, scan cancel, mono font fallback.
-- Cached Discover results keep wide banners until Refresh.
-- Subtitle-only name matching is not used (too many wrong sequels); revisit with confidence scoring.
+- Scan cancel.
 - No automated UI tests for the new screens.
 
 Earlier backlog: backup/restore (.urar), "Needs attention" collection, real EF migrations, Statistics habits grid and click-through, achievement icons, Inter font bundling, NU1903 SQLite warning, commit signing, virtualised list and grid, per-game preview before bulk metadata apply.

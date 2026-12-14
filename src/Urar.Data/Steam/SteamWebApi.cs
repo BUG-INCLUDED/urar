@@ -18,33 +18,6 @@ public sealed class SteamWebApi(HttpClient http) : ISteamWebApi
         return ParseOwnedGames(json);
     }
 
-    public async Task<string?> GetCountryAsync(string apiKey, string steamId, CancellationToken ct = default)
-    {
-        var url = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/"
-            + $"?key={Uri.EscapeDataString(apiKey)}&steamids={Uri.EscapeDataString(steamId)}&format=json";
-        return ParseCountry(await GetAsync(url, ct));
-    }
-
-    public static string? ParseCountry(string json)
-    {
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("response", out var response)
-                && response.TryGetProperty("players", out var players) && players.ValueKind == JsonValueKind.Array
-                && players.GetArrayLength() > 0 && players[0].TryGetProperty("loccountrycode", out var code))
-            {
-                return code.GetString();
-            }
-        }
-        catch (JsonException)
-        {
-            // Not shown, or not understood: the computer's region is used instead.
-        }
-
-        return null;
-    }
-
     public async Task<IReadOnlyList<SteamAchievement>> GetAchievementsAsync(string apiKey, string steamId, string appId, CancellationToken ct = default)
     {
         var url = "https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v1/"

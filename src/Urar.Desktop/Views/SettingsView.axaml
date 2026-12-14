@@ -56,7 +56,6 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Finding games" FontSize="16" FontWeight="SemiBold" />
             <CheckBox Content="Also find games installed through Steam, Epic Games and GOG" IsChecked="{Binding ImportStores}" />
-            <CheckBox Content="Keep Discover up to date in the background (a minute after URAR starts)" IsChecked="{Binding Options.DiscoverInBackground}" />
           <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <TextBlock Text="{Binding StatusText}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
             <Button Grid.Column="1" Content="✕" Command="{Binding DismissStatusCommand}" Width="28" Height="28" Padding="0"

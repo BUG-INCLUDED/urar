@@ -46,8 +46,6 @@ public sealed class ViewOptionsData
     public bool DetailsAbout { get; set; } = true;
     public bool DetailsScreenshots { get; set; } = true;
 
-    public bool DiscoverInBackground { get; set; } = true;
-    public bool HideDlc { get; set; }
 
     /// <summary>carbon, oled, graphite or light.</summary>
     public string Theme { get; set; } = "carbon";

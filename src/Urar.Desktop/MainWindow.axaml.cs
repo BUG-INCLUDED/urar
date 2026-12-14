@@ -101,12 +101,7 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.Escape)
         {
-            if (vm.IsDiscover && vm.Discover.IsDetailsOpen)
-            {
-                vm.Discover.CloseDetailsCommand.Execute(null);
-                e.Handled = true;
-            }
-            else if (e.Source is not TextBox && library.HasSelection && vm.IsLibrary)
+            if (e.Source is not TextBox && library.HasSelection && vm.IsLibrary)
             {
                 library.CloseDetails();
                 e.Handled = true;

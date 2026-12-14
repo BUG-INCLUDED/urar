@@ -8,7 +8,7 @@
     <StackPanel Spacing="12">
       <StackPanel>
         <TextBlock Text="Steam account" FontSize="16" FontWeight="SemiBold" />
-        <TextBlock Text="Optional. Used only for achievements, and to keep games you own on Steam out of Discover. Playtime and game information always stay local. Your key and ID stay on this computer."
+        <TextBlock Text="Optional. Used only for achievements. Playtime and game information always stay local. Your key and ID stay on this computer."
                    TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
       </StackPanel>
 

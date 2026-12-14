@@ -2,14 +2,12 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Urar.Application.Artwork;
-using Urar.Application.Discover;
 using Urar.Application.Games;
 using Urar.Application.Library;
 using Urar.Application.Metadata;
 using Urar.Application.Statistics;
 using Urar.Application.Steam;
 using Urar.Data;
-using Urar.Data.Discover;
 using Urar.Data.Igdb;
 using Urar.Data.Stores;
 using Urar.Data.Steam;
@@ -45,7 +43,7 @@ public partial class App : Avalonia.Application
             http.DefaultRequestHeaders.UserAgent.ParseAdd("URAR (game library; open source)");
             return new MetadataProviderCatalog(
                 [
-                    new SteamStoreMetadataProvider(http, sp.GetRequiredService<ISteamCatalog>()),
+                    new SteamStoreMetadataProvider(http),
                     new GogMetadataProvider(http),
                     new IgdbMetadataProvider(http, sp.GetRequiredService<IMetadataCredentialStore>()),
                 ],
@@ -64,16 +62,6 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IStoreSource, EpicSource>(_ => new EpicSource());
         services.AddSingleton<IStoreSource, GogSource>(_ => new GogSource());
         services.AddSingleton<IStoreImporter, StoreImporter>();
-        services.AddSingleton<IWikidataClient>(new WikidataClient(new HttpClient { Timeout = TimeSpan.FromSeconds(70) }));
-        services.AddSingleton<IStoreRegion>(sp => new StoreRegion(sp.GetRequiredService<ISteamAccountStore>(), sp.GetRequiredService<ISteamWebApi>()));
-        services.AddSingleton(sp => new SteamCatalog(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, sp.GetRequiredService<IStoreRegion>(), SteamCatalog.DefaultDirectory));
-        services.AddSingleton<ISteamCatalog>(sp => sp.GetRequiredService<SteamCatalog>());
-        services.AddSingleton<ISteamStoreCards>(sp => sp.GetRequiredService<SteamCatalog>());
-        services.AddSingleton<IStoreLinks>(new StoreLinks(new HttpClient { Timeout = TimeSpan.FromSeconds(20) }));
-        services.AddSingleton<IDiscoverStore>(new DiscoverStore(DiscoverStore.DefaultDirectory));
-        services.AddSingleton<IDiscoverImages>(new DiscoverImages(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, DiscoverImages.DefaultDirectory));
-        services.AddSingleton<DiscoverService>();
-        services.AddSingleton<DiscoverViewModel>();
         services.AddSingleton<ISteamAccountStore>(new SteamAccountStore(SteamAccountStore.DefaultPath));
         services.AddSingleton<ISteamWebApi>(new SteamWebApi(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
         services.AddSingleton<ISteamLogin>(new SteamOpenIdLogin(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }));
@@ -93,15 +81,7 @@ public partial class App : Avalonia.Application
             var vm = Services.GetRequiredService<MainWindowViewModel>();
             desktop.MainWindow = new MainWindow { DataContext = vm };
             _ = vm.Library.ReloadAsync();
-            vm.Discover.ShowCached();
             _ = vm.Settings.StartupAsync();
-
-            // Discover refreshes quietly a minute after start, so it never slows the launcher down.
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay(TimeSpan.FromSeconds(60));
-                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => vm.Discover.StartInBackgroundAsync());
-            });
         }
 
         base.OnFrameworkInitializationCompleted();

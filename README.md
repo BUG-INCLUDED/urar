@@ -1,6 +1,6 @@
 # URAR (ⵓⵔⴰⵔ)
 
-A minimalist, monochrome Windows game library, discovery and metadata app. Free and open source (GPL-3.0). Early alpha.
+A minimalist, monochrome Windows game library and metadata app. Free and open source (GPL-3.0). Early alpha.
 
 ## Build and run
 
