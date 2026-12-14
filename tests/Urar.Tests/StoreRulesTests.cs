@@ -118,6 +118,25 @@ public class StoreRulesTests
     }
 
     [Fact]
+    public void The_mix_branches_out_of_the_top_genre()
+    {
+        var shooters = Enumerable.Range(0, 20).Select(i => new DiscoverItem { Key = "s" + i, Name = "S" + i, Genres = ["Shooter"], Score = 100 - i });
+        var others = Enumerable.Range(0, 6).Select(i => new DiscoverItem { Key = "r" + i, Name = "R" + i, Genres = [i % 2 == 0 ? "RPG" : "Strategy"], Score = 10 - i });
+        var mixed = StoreRules.Mix(shooters.Concat(others).ToList(), "Shooter", 12);
+        Assert.Equal(12, mixed.Count);
+        Assert.True(mixed.Take(8).Count(i => i.Genres[0] != "Shooter") >= 3);
+    }
+
+    [Fact]
+    public void Steam_page_facts_are_read()
+    {
+        var card = SteamStoreCards.Parse("""{"3":{"success":true,"data":{"name":"G","developers":["Rockstar North"],"publishers":["Rockstar Games"],"genres":[{"id":"1","description":"Action"}]}}}""", "3");
+        Assert.Equal("Rockstar North", card?.Developers?[0]);
+        Assert.Equal("Rockstar Games", card?.Publishers?[0]);
+        Assert.Equal("Action", card?.Genres?[0]);
+    }
+
+    [Fact]
     public void Steam_app_list_is_parsed_and_indexed()
     {
         var apps = SteamCatalog.ParseAppList("""{"applist":{"apps":[{"appid":1,"name":"Metro: Last Light Redux"},{"appid":2,"name":""},{"appid":3,"name":"Portal"}]}}""");

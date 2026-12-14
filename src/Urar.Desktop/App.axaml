@@ -231,6 +231,12 @@
       <Setter Property="Padding" Value="18,0" />
       <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     </Style>
+    <Style Selector="Button.dismiss">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Border.tile:pointerover Button.dismiss, Button.dismiss:focus">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
     <Style Selector="Button.pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />

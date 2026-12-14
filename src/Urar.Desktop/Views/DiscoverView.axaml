@@ -20,7 +20,7 @@
             </ComboBox>
             <CheckBox Content="Hide DLC and expansions" IsChecked="{Binding Options.HideDlc}" Click="OnHideDlcClick" />
             <Button Classes="seg" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
-            <Button Classes="seg" Content="Refresh" Command="{Binding RefreshCommand}" />
+            <Button Classes="seg" Content="Refresh" Command="{Binding RefreshCommand}" ToolTip.Tip="{Binding RefreshTip}" />
           </StackPanel>
         </Grid>
 
@@ -56,12 +56,11 @@
                     </Grid>
                   </Border>
                   <StackPanel Spacing="6" Margin="16,14,16,16">
-                    <TextBlock Classes="mono" Text="{Binding CardMeta}" FontSize="12" Foreground="{DynamicResource Text3Brush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    <TextBlock Classes="mono" Text="{Binding CardMeta}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
                     <TextBlock Text="{Binding TitleCaps}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" MinHeight="44" />
-                    <TextBlock Text="{Binding Why}" Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" MinHeight="40" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,8,0,0">
                       <Button Classes="primary" Content="Inspect &amp; Stores" Command="{Binding OpenCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-                      <Button Grid.Column="1" Classes="pill" Padding="0" Width="44" Content="✕" Command="{Binding NotInterestedCommand}" ToolTip.Tip="Not interested" />
+                      <Button Grid.Column="1" Classes="pill dismiss" Padding="0" Width="44" Content="✕" Command="{Binding NotInterestedCommand}" ToolTip.Tip="Not interested" />
                     </Grid>
                   </StackPanel>
                 </StackPanel>
@@ -89,27 +88,20 @@
 
             <TextBlock Text="{Binding TitleCaps}" FontSize="28" FontWeight="Bold" TextWrapping="Wrap" Margin="0,-6,0,0" />
 
-            <Border Background="{DynamicResource BgBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="8" Padding="16,14"
-                    IsVisible="{Binding Why, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-              <TextBlock Text="{Binding Why}" TextWrapping="Wrap" LineHeight="22" />
-            </Border>
-
             <TextBlock Text="{Binding BaseGameLine}" IsVisible="{Binding IsDlc}" Foreground="{DynamicResource Text2Brush}" />
             <TextBlock Text="{Binding EditionLine}" IsVisible="{Binding HasEditionLine}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding SteamStatus}" IsVisible="{Binding SteamStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource Text2Brush}" />
 
             <TextBlock Text="{Binding Description}" IsVisible="{Binding HasDescription}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" LineHeight="24" FontSize="16" />
 
-            <TextBlock Classes="mono" Text="AVAILABLE STORES (SHOWN ONLY WHERE SOLD)" FontSize="13" Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,-6" TextWrapping="Wrap" />
             <WrapPanel>
               <Button Classes="primary" Content="Open on Steam ↗" Command="{Binding OpenSteamCommand}" IsVisible="{Binding HasSteam}" Margin="0,0,10,10" Padding="20,0" />
               <Button Classes="primary" Content="Open on GOG ↗" Command="{Binding OpenGogCommand}" IsVisible="{Binding HasGog}" Margin="0,0,10,10" Padding="20,0" />
               <Button Classes="primary" Content="Open on Epic ↗" Command="{Binding OpenEpicCommand}" IsVisible="{Binding HasEpic}" Margin="0,0,10,10" Padding="20,0" />
-              <Button Classes="pill" Content="Search on Epic ↗" Command="{Binding SearchEpicCommand}" IsVisible="{Binding ShowEpicSearch}" Margin="0,0,10,10" Padding="20,0"
-                      ToolTip.Tip="Opens Epic's own search. Epic cannot be checked from here, so this is a search, not a confirmed listing." />
+              <Button Classes="pill" Content="Search on Steam ↗" Command="{Binding SearchSteamCommand}" IsVisible="{Binding ShowSteamSearch}" Margin="0,0,10,10" Padding="20,0" />
+              <Button Classes="pill" Content="Search on GOG ↗" Command="{Binding SearchGogCommand}" IsVisible="{Binding ShowGogSearch}" Margin="0,0,10,10" Padding="20,0" />
+              <Button Classes="pill" Content="Search on Epic ↗" Command="{Binding SearchEpicCommand}" IsVisible="{Binding ShowEpicSearch}" Margin="0,0,10,10" Padding="20,0" />
             </WrapPanel>
-            <TextBlock Text="Not for sale on Steam or GOG as far as URAR can tell." FontSize="12" Foreground="{DynamicResource Text3Brush}"
-                       IsVisible="{Binding HasNoStore}" />
             <Button Content="Not interested" Command="{Binding NotInterestedCommand}" Height="40" Padding="0" HorizontalAlignment="Left"
                     Background="Transparent" Foreground="{DynamicResource Text3Brush}" VerticalContentAlignment="Center" />
           </StackPanel>

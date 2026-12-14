@@ -176,23 +176,66 @@ public static partial class StoreRules
     public static bool ShowsButton(StoreAvailability availability) => availability != StoreAvailability.NotForSale;
 
     /// <summary>
+    /// The final list: every other place is one of your best matches, the others branch out to games outside your top
+    /// genre. Then no genre may hold more than a quarter of the list.
+    /// </summary>
+    public static List<DiscoverItem> Mix(IReadOnlyList<DiscoverItem> ranked, string? topGenre, int take)
+    {
+        var best = ranked.OrderByDescending(i => i.Score).ToList();
+        var branch = topGenre is null
+            ? []
+            : best.Where(i => i.Genres.Count > 0 && !i.Genres.Contains(topGenre, StringComparer.OrdinalIgnoreCase)).ToList();
+
+        var mixed = new List<DiscoverItem>();
+        var used = new HashSet<string>();
+        int m = 0, b = 0;
+        while (mixed.Count < take && (m < best.Count || b < branch.Count))
+        {
+            while (m < best.Count && used.Contains(best[m].Key))
+            {
+                m++;
+            }
+
+            if (m < best.Count)
+            {
+                used.Add(best[m].Key);
+                mixed.Add(best[m]);
+            }
+
+            while (b < branch.Count && used.Contains(branch[b].Key))
+            {
+                b++;
+            }
+
+            if (mixed.Count < take && b < branch.Count)
+            {
+                used.Add(branch[b].Key);
+                mixed.Add(branch[b]);
+            }
+        }
+
+        return LimitPerGenre(mixed, take, 4.0);
+    }
+
+    /// <summary>
     /// Keeps one genre from filling the list: at most a third of the places go to any one first genre. The rest
     /// follow after the others, so nothing is lost when the list would otherwise be short.
     /// </summary>
-    public static List<DiscoverItem> LimitPerGenre(IReadOnlyList<DiscoverItem> ordered, int take)
+    public static List<DiscoverItem> LimitPerGenre(IReadOnlyList<DiscoverItem> ordered, int take, double divisor = 3.0)
     {
-        var cap = Math.Max(3, (int)Math.Ceiling(take / 3.0));
+        var cap = Math.Max(3, (int)Math.Ceiling(take / divisor));
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var chosen = new List<DiscoverItem>();
         var later = new List<DiscoverItem>();
         foreach (var item in ordered)
         {
-            var genre = item.Genres.FirstOrDefault();
-            if (genre is null || counts.GetValueOrDefault(genre) < cap)
+            // An item counts against each of its first two genres, so "Action, Shooter" cannot sneak past a Shooter limit.
+            var genres = item.Genres.Take(2).ToList();
+            if (genres.All(g => counts.GetValueOrDefault(g) < cap))
             {
-                if (genre is not null)
+                foreach (var g in genres)
                 {
-                    counts[genre] = counts.GetValueOrDefault(genre) + 1;
+                    counts[g] = counts.GetValueOrDefault(g) + 1;
                 }
 
                 chosen.Add(item);

@@ -25,7 +25,8 @@ public sealed class DiscoverService(
     private const int SeedsByName = 20;
     private const int RelativesKept = 400;
     private const int Recommendations = 80;
-    private const int Enriched = Recommendations;
+    private const int Pool = 120;
+    private const int Enriched = Pool;
 
     private readonly HashSet<string> _dismissed = store.LoadDismissed();
 
@@ -137,7 +138,7 @@ public sealed class DiscoverService(
             notes.Add(ex.Message);
         }
 
-        var ranked = DiscoverRanker.Rank(kept, facts, weights, Recommendations);
+        var ranked = DiscoverRanker.Rank(kept, facts, weights, Pool);
         early?.Invoke(new DiscoverResult { GeneratedAtUtc = DateTime.UtcNow, SeedCount = seeds.Count, LeftOutOwned = leftOut, Items = ranked.ToList() });
 
         // Six at a time: several times faster than one by one, and still gentle on the stores.
@@ -158,10 +159,9 @@ public sealed class DiscoverService(
             }
         }));
 
-        if (links.EpicProblem is { } epic)
-        {
-            notes.Add(epic);
-        }
+        // Steam's own genres are known now, so the final list can be mixed: your best matches and some that branch out.
+        var topGenre = weights.Count > 0 ? weights.OrderByDescending(w => w.Value).First().Key : null;
+        var mixed = StoreRules.Mix(ranked, topGenre, Recommendations);
 
         return Finish(new DiscoverResult
         {
@@ -169,8 +169,8 @@ public sealed class DiscoverService(
             SeedCount = seeds.Count,
             LeftOutOwned = leftOut,
             Note = notes.Count > 0 ? string.Join(" ", notes) : null,
-            Stats = LinkStats(ranked),
-            Items = ranked,
+            Stats = LinkStats(mixed),
+            Items = mixed,
         });
     }
 
@@ -248,7 +248,25 @@ public sealed class DiscoverService(
                 portrait = file is not null;
             }
 
-            return item with { Kind = kind, BaseGame = baseGame, EditionName = edition, SteamAvailability = StoreRules.Availability(card), Description = card.Description, Price = card.Price, PriceCents = card.PriceCents, ReleaseDate = item.ReleaseDate ?? card.Released, ImageFile = file, Portrait = portrait };
+            // For a game Steam sells, Steam's page is the truth about who made it, when it came out on PC and what it is.
+            var steamGenres = card.Genres is { Count: > 0 } g ? DiscoverGenres.Map(g).ToList() : null;
+            return item with
+            {
+                Kind = kind,
+                BaseGame = baseGame,
+                EditionName = edition,
+                SteamAvailability = StoreRules.Availability(card),
+                Description = card.Description,
+                Price = card.Price,
+                PriceCents = card.PriceCents,
+                Developer = card.Developers?.FirstOrDefault() ?? item.Developer,
+                Publisher = card.Publishers?.FirstOrDefault() ?? item.Publisher,
+                Genres = steamGenres is { Count: > 0 } ? steamGenres : item.Genres,
+                ReleaseDate = card.Released ?? item.ReleaseDate,
+                Year = card.Released?.Year ?? item.Year,
+                ImageFile = file,
+                Portrait = portrait,
+            };
         }
         catch (DiscoverException)
         {

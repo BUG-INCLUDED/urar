@@ -14,7 +14,8 @@ public sealed record WikidataFacts(string QId, IReadOnlyList<string> Genres, str
 /// <summary>What Steam's store says about a game: a line about it, its picture and its price.</summary>
 public sealed record StoreCard(
     string? Description, string? ImageUrl, string? Price, int? PriceCents = null, DateOnly? Released = null,
-    string? Name = null, string? Type = null, string? FullGameName = null, bool ComingSoon = false, bool NoPurchaseOption = false);
+    string? Name = null, string? Type = null, string? FullGameName = null, bool ComingSoon = false, bool NoPurchaseOption = false,
+    IReadOnlyList<string>? Developers = null, IReadOnlyList<string>? Publishers = null, IReadOnlyList<string>? Genres = null);
 
 public sealed class DiscoverException(string message) : Exception(message);
 

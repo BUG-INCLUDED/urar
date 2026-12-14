@@ -20,6 +20,16 @@ public sealed class SteamStoreCards(HttpClient http) : ISteamStoreCards
         }
     }
 
+    private static List<string>? Names(JsonElement data, string property) =>
+        data.TryGetProperty(property, out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Select(e => e.GetString()).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!).ToList()
+            : null;
+
+    private static List<string>? GenreNames(JsonElement data) =>
+        data.TryGetProperty("genres", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Select(e => e.TryGetProperty("description", out var d) ? d.GetString() : null).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!).ToList()
+            : null;
+
     private static bool HasItems(JsonElement data, string property) =>
         data.TryGetProperty(property, out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0;
 
@@ -62,6 +72,6 @@ public sealed class SteamStoreCards(HttpClient http) : ISteamStoreCards
 
         var canBuy = price is not null || HasItems(data, "packages") || HasItems(data, "package_groups");
 
-        return new StoreCard(description, image, price, cents, released, name, type, fullGame, soon, !canBuy);
+        return new StoreCard(description, image, price, cents, released, name, type, fullGame, soon, !canBuy, Names(data, "developers"), Names(data, "publishers"), GenreNames(data));
     }
 }

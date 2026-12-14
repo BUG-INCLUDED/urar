@@ -121,12 +121,26 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
     public string TitleCaps => _item.Name.ToUpperInvariant();
 
     /// <summary>"Strategy / RPG · $29.99" under the cover.</summary>
-    public string CardMeta => string.Join(" · ", new[] { string.Join(" / ", _item.Genres.Take(2).Select(Short)), Price }.Where(t => t.Length > 0));
+    public string PriceLine =>
+        _item.PriceCents == 0 ? "FREE"
+        : Price.Length > 0 ? Price
+        : _item.SteamAvailability == StoreAvailability.ComingSoon ? "COMING SOON"
+        : "Price unknown";
+
+    public string CardMeta => PriceLine;
 
     /// <summary>"2025 · NEW · STRATEGY / RPG · $29.99" at the top of the pop-up.</summary>
-    public string PopupMeta => string.Join(" · ", new[] { BadgeText, string.Join(" / ", _item.Genres.Take(2).Select(Short)), Price }.Where(t => t.Length > 0)).ToUpperInvariant();
+    public string PopupMeta => string.Join(" · ", new[] { BadgeText, PriceLine }.Where(t => t.Length > 0)).ToUpperInvariant();
     public string EpicSearchUrl => DiscoverLinks.EpicSearch(_item.Name);
     public bool ShowEpicSearch => !HasEpic;
+    public bool ShowSteamSearch => !HasSteam;
+    public bool ShowGogSearch => !HasGog;
+
+    [RelayCommand]
+    private void SearchSteam() => _shell.OpenUrl($"https://store.steampowered.com/search/?term={Uri.EscapeDataString(_item.Name)}");
+
+    [RelayCommand]
+    private void SearchGog() => _shell.OpenUrl($"https://www.gog.com/en/games?query={Uri.EscapeDataString(_item.Name)}");
 
     [RelayCommand]
     private void SearchEpic() => _shell.OpenUrl(EpicSearchUrl);
@@ -245,6 +259,9 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
     private string _note = string.Empty;
 
     [ObservableProperty]
+    private string _refreshTip = "Look for new games";
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowEmpty))]
     private bool _hasItems;
 
@@ -293,6 +310,7 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
             var progress = new Progress<string>(text => Status = text);
             var token = _cancel.Token;
             Show(await Task.Run(() => service.BuildAsync(progress, token, early => Avalonia.Threading.Dispatcher.UIThread.Post(() => Show(early)))));
+            Status = string.Empty;
         }
         catch (OperationCanceledException)
         {
@@ -318,7 +336,9 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
         var when = age.TotalHours < 1 ? "just now" : age.TotalDays < 1 ? "today" : $"{(int)age.TotalDays} days ago";
         var owned = result.LeftOutOwned > 0 ? $" Left out {result.LeftOutOwned} games you already have." : string.Empty;
         var stats = string.IsNullOrEmpty(result.Stats) ? string.Empty : " " + result.Stats;
-        Status = $"Updated {when}, based on your {result.SeedCount} most played games.{owned}{stats}";
+
+        // Nothing stays on the page once the search is over; the details live in the Refresh button's tooltip.
+        RefreshTip = $"Updated {when}, based on your {result.SeedCount} most played games.{owned}{stats}";
     }
 
     /// <summary>Lays the recommendations out in the chosen order, without asking any source again.</summary>
