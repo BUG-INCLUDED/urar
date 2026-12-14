@@ -18,6 +18,7 @@
                 <DataTemplate x:DataType="vm:SortChoice"><TextBlock Text="{Binding Name}" /></DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
+            <CheckBox Content="Hide DLC and expansions" IsChecked="{Binding Options.HideDlc}" Click="OnHideDlcClick" />
             <Button Classes="seg" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
             <Button Classes="seg" Content="Refresh" Command="{Binding RefreshCommand}" />
           </StackPanel>
@@ -50,6 +51,9 @@
                         <Border Classes="badge" IsVisible="{Binding ReleaseText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                 HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
                           <TextBlock Text="{Binding ReleaseText}" />
+                        </Border>
+                        <Border Classes="badge" IsVisible="{Binding IsDlc}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
+                          <TextBlock Text="{Binding KindBadge}" />
                         </Border>
                       </Grid>
                     </Border>
@@ -91,6 +95,10 @@
                         VerticalAlignment="Top" Background="Transparent" BorderThickness="0" FontSize="15"
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Close (Esc)" />
               </Grid>
+
+              <TextBlock Text="{Binding BaseGameLine}" IsVisible="{Binding IsDlc}" Foreground="{DynamicResource Text2Brush}" />
+              <TextBlock Text="{Binding EditionLine}" IsVisible="{Binding HasEditionLine}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SteamStatus}" IsVisible="{Binding SteamStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource Text2Brush}" />
 
               <StackPanel Orientation="Horizontal" Spacing="22">
                 <StackPanel Spacing="4" IsVisible="{Binding HasPrice}">

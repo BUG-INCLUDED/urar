@@ -169,12 +169,24 @@ A running record of what was decided and why. Newer decisions replace older ones
 - Four themes: Carbon (the original), Pitch OLED, Graphite, Light (warm paper white). Chosen in Settings → Appearance and applied at once. The small dialog windows (confirm, match, information sources) stay dark in every theme for now.
 - Settings is split into pages on the left: Library, Appearance, Game information, Steam account, Maintenance.
 
+## Store rules, shared Steam catalog and visual round two
+- Playing and Abandoned need at least 5 minutes of play (`StatusRules.MinPlaytime`); a shorter launch shows "Started" and "< 1 min". "Reset play time…" in the ••• menu clears total, launches, last played and saved sessions.
+- Details panel: genre, publisher and platform are chips under the title; screenshots keep a fixed 150x84 size and wrap; a Fetch information button sits under About. Library tiles have equal heights. Dialogs follow the theme. Discover pop-up is 560 wide with a small cover.
+- `StoreRules` (Application, pure and tested) holds the rules as data: name keys, edition rank (Redux/Remastered/Definitive above Complete/GOTY/Deluxe above the plain game), remakes are different games, add-on words (Expansion, DLC, Season Pass, Soundtrack, Demo, Mod), owned-prefix rule, availability, and a one-third cap per first genre.
+- DLC and expansions are marked (badge and "Expansion of X"), never removed; the switch "Hide DLC and expansions" in Discover is off by default.
+- Store buttons show unless the page says the game is not for sale. When Steam could not be asked (unknown), the button still shows.
+- `SteamCatalog` is the one shared copy of Steam data: the app list (weekly, indexed by name keys, store search as fallback if the list is unavailable) and each app's store page (14 days, per country, one rate gate for everyone). Metadata, Discover and prices read from it.
+- Prices use the country of the linked Steam account (GetPlayerSummaries), else the Windows region, else US.
+- Epic stays link-only. The lookup sends browser-like headers and Discover shows a note when Epic refuses.
+- Settings, Game information shows which sources will answer.
+
 ## Backlog (open items)
 
-From the visual round, not done yet:
-- The small dialog windows (confirm, match, information sources) stay dark in the Light theme.
-- Discover's Epic lookup is untested and may find no links.
+- PCGamingWiki as an optional second source after Steam (Epic fields unverified), IGDB external_games and IsThereAnyDeal as optional keyed upgrades.
+- Priority queue for the Steam details fetch (library first, Discover after).
+- Discover cached-banner note, scan cancel, mono font fallback.
 - Cached Discover results keep wide banners until Refresh.
-- No automated tests cover the new Library, Discover and theme screens.
+- Subtitle-only name matching is not used (too many wrong sequels); revisit with confidence scoring.
+- No automated UI tests for the new screens.
 
 Earlier backlog: backup/restore (.urar), "Needs attention" collection, real EF migrations, Statistics habits grid and click-through, achievement icons, Inter font bundling, NU1903 SQLite warning, commit signing, virtualised list and grid, per-game preview before bulk metadata apply.

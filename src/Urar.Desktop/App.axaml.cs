@@ -45,7 +45,7 @@ public partial class App : Avalonia.Application
             http.DefaultRequestHeaders.UserAgent.ParseAdd("URAR (game library; open source)");
             return new MetadataProviderCatalog(
                 [
-                    new SteamStoreMetadataProvider(http),
+                    new SteamStoreMetadataProvider(http, sp.GetRequiredService<ISteamCatalog>()),
                     new GogMetadataProvider(http),
                     new IgdbMetadataProvider(http, sp.GetRequiredService<IMetadataCredentialStore>()),
                 ],
@@ -65,7 +65,10 @@ public partial class App : Avalonia.Application
         services.AddSingleton<IStoreSource, GogSource>(_ => new GogSource());
         services.AddSingleton<IStoreImporter, StoreImporter>();
         services.AddSingleton<IWikidataClient>(new WikidataClient(new HttpClient { Timeout = TimeSpan.FromSeconds(70) }));
-        services.AddSingleton<ISteamStoreCards>(new SteamStoreCards(new HttpClient { Timeout = TimeSpan.FromSeconds(20) }));
+        services.AddSingleton<IStoreRegion>(sp => new StoreRegion(sp.GetRequiredService<ISteamAccountStore>(), sp.GetRequiredService<ISteamWebApi>()));
+        services.AddSingleton(sp => new SteamCatalog(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, sp.GetRequiredService<IStoreRegion>(), SteamCatalog.DefaultDirectory));
+        services.AddSingleton<ISteamCatalog>(sp => sp.GetRequiredService<SteamCatalog>());
+        services.AddSingleton<ISteamStoreCards>(sp => sp.GetRequiredService<SteamCatalog>());
         services.AddSingleton<IStoreLinks>(new StoreLinks(new HttpClient { Timeout = TimeSpan.FromSeconds(20) }));
         services.AddSingleton<IDiscoverStore>(new DiscoverStore(DiscoverStore.DefaultDirectory));
         services.AddSingleton<IDiscoverImages>(new DiscoverImages(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, DiscoverImages.DefaultDirectory));

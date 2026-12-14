@@ -12,7 +12,9 @@ public sealed record WikidataHit(string QId, string Name, string? SteamAppId, st
 public sealed record WikidataFacts(string QId, IReadOnlyList<string> Genres, string? Developer, string? Publisher, string? Series, int? Year, DateOnly? Released = null);
 
 /// <summary>What Steam's store says about a game: a line about it, its picture and its price.</summary>
-public sealed record StoreCard(string? Description, string? ImageUrl, string? Price, int? PriceCents = null, DateOnly? Released = null);
+public sealed record StoreCard(
+    string? Description, string? ImageUrl, string? Price, int? PriceCents = null, DateOnly? Released = null,
+    string? Name = null, string? Type = null, string? FullGameName = null, bool ComingSoon = false);
 
 public sealed class DiscoverException(string message) : Exception(message);
 
@@ -39,6 +41,17 @@ public sealed record DiscoverItem
     /// <summary>True when the picture is the tall store cover; false for a wide store banner.</summary>
     public bool Portrait { get; init; }
     public string? Price { get; init; }
+
+    /// <summary>A game, or an add-on (DLC, expansion, soundtrack) that is marked rather than hidden.</summary>
+    public ItemKind Kind { get; init; }
+
+    /// <summary>The game an add-on belongs to, when known.</summary>
+    public string? BaseGame { get; init; }
+
+    /// <summary>The latest edition's own name when it differs from the name above ("Metro: Last Light Redux").</summary>
+    public string? EditionName { get; init; }
+
+    public StoreAvailability SteamAvailability { get; init; }
 }
 
 public sealed record DiscoverResult
@@ -80,6 +93,9 @@ public interface IStoreLinks
     Task<string?> FindSteamAppIdAsync(string name, CancellationToken ct = default);
     Task<string?> FindGogSlugAsync(string name, CancellationToken ct = default);
     Task<string?> FindEpicSlugAsync(string name, CancellationToken ct = default);
+
+    /// <summary>Why the last Epic lookup failed, or null when it did not.</summary>
+    string? EpicProblem => null;
 }
 
 public interface IDiscoverImages

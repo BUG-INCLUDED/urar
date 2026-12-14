@@ -13,6 +13,14 @@ public partial class DiscoverView : UserControl
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
+    private void OnHideDlcClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is DiscoverViewModel vm)
+        {
+            vm.Rearrange();
+        }
+    }
+
     private void Close()
     {
         if (DataContext is DiscoverViewModel vm)

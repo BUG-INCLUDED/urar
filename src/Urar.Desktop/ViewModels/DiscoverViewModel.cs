@@ -84,7 +84,13 @@ public sealed partial class DiscoverCardViewModel : ObservableObject
         var bitmap = await Task.Run(() => ImageLoader.Load(file, 420));
         Image = bitmap;
     }
-    public bool HasSteam => _item.SteamAppId is not null;
+    public bool HasSteam => _item.SteamAppId is not null && StoreRules.ShowsButton(_item.SteamAvailability);
+    public bool IsDlc => _item.Kind == ItemKind.Dlc;
+    public string KindBadge => _item.BaseGame is { Length: > 0 } ? "DLC" : "Add-on";
+    public string BaseGameLine => _item.BaseGame is { Length: > 0 } b ? $"Expansion of {b}" : "Expansion or add-on";
+    public string EditionLine => _item.EditionName is { Length: > 0 } e ? $"Latest version: {e}" : string.Empty;
+    public bool HasEditionLine => EditionLine.Length > 0;
+    public string SteamStatus => _item.SteamAvailability == StoreAvailability.ComingSoon ? "Coming soon on Steam" : string.Empty;
     public bool HasGog => DiscoverLinks.GogSlug(_item.GogSlug) is not null;
     public bool HasEpic => _item.EpicSlug is { Length: > 0 };
     public bool HasNoImage => Image is null;
@@ -144,11 +150,15 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
     ];
 
     public IReadOnlyList<SortChoice> Sorts => SortList;
+    public ViewOptions Options => options;
 
     [ObservableProperty]
     private SortChoice _selectedSort = SortList[0];
 
     partial void OnSelectedSortChanged(SortChoice value) => Arrange();
+
+    /// <summary>Applies the "Hide DLC and expansions" switch without asking any store again.</summary>
+    public void Rearrange() => Arrange();
 
     private CancellationTokenSource? _cancel;
     private bool _shown;
@@ -272,6 +282,11 @@ public sealed partial class DiscoverViewModel(DiscoverService service, IShell sh
         Items.Clear();
         foreach (var item in DiscoverSorting.Apply(_visible, SelectedSort.Sort))
         {
+            if (options.HideDlc && item.Kind == ItemKind.Dlc)
+            {
+                continue;
+            }
+
             Items.Add(new DiscoverCardViewModel(item, shell, Dismiss, Open));
         }
 

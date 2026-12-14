@@ -6,7 +6,7 @@ using Urar.Domain.Games;
 namespace Urar.Data.Steam;
 
 /// <summary>The Steam Store's public pages as a metadata source. No key, no account, works for any game that is sold on Steam.</summary>
-public sealed class SteamStoreMetadataProvider(HttpClient http) : IMetadataProvider
+public sealed class SteamStoreMetadataProvider(HttpClient http, Urar.Application.Discover.ISteamCatalog? catalog = null) : IMetadataProvider
 {
     // Steam throttles busy clients. A steady pace keeps a whole-library fetch from being blocked.
     private static readonly TimeSpan MinimumGap = TimeSpan.FromMilliseconds(400);
@@ -53,8 +53,9 @@ public sealed class SteamStoreMetadataProvider(HttpClient http) : IMetadataProvi
             return null;
         }
 
-        var url = $"https://store.steampowered.com/api/appdetails?appids={externalId}&l=english&cc=us";
-        var json = await FetchAsync(url, ct);
+        // The shared catalog keeps one copy of every store page, so Discover and metadata never fetch the same game twice.
+        var json = catalog is not null ? await catalog.DetailsJsonAsync(externalId, ct) : null;
+        json ??= await FetchAsync($"https://store.steampowered.com/api/appdetails?appids={externalId}&l=english&cc=us", ct);
         try
         {
             return SteamStoreParser.ParseDetails(json, externalId);

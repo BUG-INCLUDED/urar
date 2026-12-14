@@ -242,6 +242,18 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _metadataIsError;
 
+    /// <summary>Which sources will answer a lookup right now, in order.</summary>
+    public string ReadyText
+    {
+        get
+        {
+            var names = _catalog.Enabled.Where(p => p.IsConfigured).Select(p => p.Name).ToList();
+            return names.Count == 0 ? "No source is ready: lookups will not run." : "Ready: " + string.Join(", then ", names) + ".";
+        }
+    }
+
+    partial void OnMetadataStatusChanged(string value) => OnPropertyChanged(nameof(ReadyText));
+
     [ObservableProperty]
     private string _metadataStatus = "Not connected. Game information stays local until you add a key.";
 

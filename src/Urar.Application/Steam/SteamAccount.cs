@@ -28,6 +28,9 @@ public interface ISteamWebApi
     Task<IReadOnlyList<SteamAchievement>> GetAchievementsAsync(string apiKey, string steamId, string appId, CancellationToken ct = default);
 
     Task<IReadOnlyList<SteamOwnedGame>> GetOwnedGamesAsync(string apiKey, string steamId, CancellationToken ct = default);
+
+    /// <summary>The country on the player's Steam profile (two letters), or null when it is not shown.</summary>
+    Task<string?> GetCountryAsync(string apiKey, string steamId, CancellationToken ct = default) => Task.FromResult<string?>(null);
 }
 
 public interface ISteamLogin

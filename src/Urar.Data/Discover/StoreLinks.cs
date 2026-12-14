@@ -9,6 +9,8 @@ public sealed class StoreLinks(HttpClient http) : IStoreLinks
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(350);
 
+    public string? EpicProblem { get; private set; }
+
     public async Task<string?> FindSteamAppIdAsync(string name, CancellationToken ct = default)
     {
         var json = await GetAsync($"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(name)}&l=english&cc=us", ct);
@@ -34,18 +36,26 @@ public sealed class StoreLinks(HttpClient http) : IStoreLinks
                 variables = new { keywords = name, country = "US", locale = "en-US" },
             });
             using var request = new HttpRequestMessage(HttpMethod.Post, "https://store.epicgames.com/graphql") { Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json") };
-            request.Headers.UserAgent.ParseAdd("Mozilla/5.0 (compatible; URAR)");
+            request.Headers.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
+            request.Headers.Accept.ParseAdd("application/json, text/plain, */*");
+            request.Headers.AcceptLanguage.ParseAdd("en-US,en;q=0.9");
+            request.Headers.Referrer = new Uri("https://store.epicgames.com/en-US/browse");
+            request.Headers.TryAddWithoutValidation("Origin", "https://store.epicgames.com");
             using var response = await http.SendAsync(request, ct);
             if (!response.IsSuccessStatusCode)
             {
+                EpicProblem = $"Epic refused the lookup ({(int)response.StatusCode}), so Epic links may be missing.";
                 return null;
             }
+
+            EpicProblem = null;
 
             var json = await response.Content.ReadAsStringAsync(ct);
             return Try(() => ParseEpicSearch(json, name));
         }
         catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
+            EpicProblem = "Could not reach Epic, so Epic links may be missing.";
             return null;
         }
     }

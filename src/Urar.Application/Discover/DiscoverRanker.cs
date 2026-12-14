@@ -76,7 +76,7 @@ public static class DiscoverRanker
         }
 
         // Editions and re-releases of one game come up as separate entries. Keep the best-ranked one.
-        return items
+        var best = items
             .OrderByDescending(i => i.Score)
             .ThenByDescending(i => i.SteamAppId is not null)
             .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
@@ -84,8 +84,10 @@ public static class DiscoverRanker
             .Select(g => g.First())
             .OrderByDescending(i => i.Score)
             .ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
-            .Take(take)
             .ToList();
+
+        // One genre (Shooter, say) must not fill the page.
+        return StoreRules.LimitPerGenre(best, take);
     }
 
     private static void AddReason(IEnumerable<WikidataHit> group, string relation, string text, double points, ref double bonus, List<string> reasons)

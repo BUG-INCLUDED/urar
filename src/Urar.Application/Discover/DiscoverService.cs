@@ -17,7 +17,8 @@ public sealed class DiscoverService(
     ISteamStoreCards cards,
     IStoreLinks links,
     IDiscoverStore store,
-    IDiscoverImages images)
+    IDiscoverImages images,
+    ISteamCatalog? catalog = null)
 {
     public static readonly TimeSpan MaxAge = TimeSpan.FromDays(7);
     private const int SeedsWithId = 40;
@@ -108,6 +109,8 @@ public sealed class DiscoverService(
             notes.Add(ex.Message);
         }
 
+        var ownedKeys = library.Select(g => g.Name).Concat(ownedSteam.Values.Select(o => o.Name))
+            .Select(Metadata.MetadataMatcher.BaseKey).Where(k => k.Length > 0).ToHashSet();
         var (kept, leftOut) = LeaveOutOwned(hits, library, ownedSteam.Values);
         if (kept.Count == 0)
         {
@@ -146,7 +149,7 @@ public sealed class DiscoverService(
             await gate.WaitAsync(ct);
             try
             {
-                ranked[i] = await EnrichAsync(ranked[i], ct);
+                ranked[i] = await EnrichAsync(ranked[i], ownedKeys, ct);
             }
             finally
             {
@@ -154,6 +157,11 @@ public sealed class DiscoverService(
                 progress?.Report($"Getting pictures and prices… {Interlocked.Increment(ref done)} of {count}");
             }
         }));
+
+        if (links.EpicProblem is { } epic)
+        {
+            notes.Add(epic);
+        }
 
         return Finish(new DiscoverResult
         {
@@ -171,15 +179,30 @@ public sealed class DiscoverService(
         return result;
     }
 
-    private async Task<DiscoverItem> EnrichAsync(DiscoverItem item, CancellationToken ct)
+    private async Task<DiscoverItem> EnrichAsync(DiscoverItem item, ISet<string> ownedKeys, CancellationToken ct)
     {
         try
         {
             // A link exists only for a store that really has the game, found by its exact name.
-            var steamId = item.SteamAppId ?? await links.FindSteamAppIdAsync(item.Name, ct);
+            // The shared Steam list is asked first and picks the latest edition; the store search is the fallback.
+            string? edition = null;
+            var steamId = item.SteamAppId;
+            if (catalog is not null)
+            {
+                var pick = StoreRules.PickLatest(item.Name, await catalog.FindAsync(item.Name, ct));
+                if (pick is not null && (steamId is null || StoreRules.EditionRank(pick.Name) > 0))
+                {
+                    steamId = pick.Id;
+                    edition = string.Equals(pick.Name, item.Name, StringComparison.OrdinalIgnoreCase) ? null : pick.Name;
+                }
+            }
+
+            steamId ??= await links.FindSteamAppIdAsync(item.Name, ct);
             var gogSlug = DiscoverLinks.GogSlug(item.GogSlug) ?? await links.FindGogSlugAsync(item.Name, ct);
             var epicSlug = item.EpicSlug ?? await links.FindEpicSlugAsync(item.Name, ct);
-            item = item with { SteamAppId = steamId, GogSlug = gogSlug, EpicSlug = epicSlug };
+            item = item with { SteamAppId = steamId, GogSlug = gogSlug, EpicSlug = epicSlug, EditionName = edition };
+            var (kind, baseGame) = StoreRules.Classify(item.Name, null, null, ownedKeys);
+            item = item with { Kind = kind, BaseGame = baseGame };
 
             if (steamId is null)
             {
@@ -191,7 +214,14 @@ public sealed class DiscoverService(
             var portrait = file is not null;
             if (await cards.GetAsync(steamId, ct) is not { } card)
             {
-                return item with { ImageFile = file, Portrait = portrait };
+                return item with { ImageFile = file, Portrait = portrait, SteamAvailability = StoreAvailability.Unknown };
+            }
+
+            (kind, baseGame) = StoreRules.Classify(item.Name, card.Type, card.FullGameName, ownedKeys);
+            if (edition is null && card.Name is { Length: > 0 } cardName && StoreRules.Confidence(item.Name, cardName) >= StoreRules.Accepted
+                && !string.Equals(cardName, item.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                edition = cardName;
             }
 
             if (file is null && card.ImageUrl is { Length: > 0 } url)
@@ -199,7 +229,7 @@ public sealed class DiscoverService(
                 file = await images.DownloadAsync(item.Key, url, ct);
             }
 
-            return item with { Description = card.Description, Price = card.Price, PriceCents = card.PriceCents, ReleaseDate = item.ReleaseDate ?? card.Released, ImageFile = file, Portrait = portrait };
+            return item with { Kind = kind, BaseGame = baseGame, EditionName = edition, SteamAvailability = StoreRules.Availability(card), Description = card.Description, Price = card.Price, PriceCents = card.PriceCents, ReleaseDate = item.ReleaseDate ?? card.Released, ImageFile = file, Portrait = portrait };
         }
         catch (DiscoverException)
         {

@@ -167,6 +167,7 @@
               </ComboBox.ItemTemplate>
             </ComboBox>
           </StackPanel>
+          <TextBlock Text="{Binding ReadyText}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
           <TextBlock Text="IGDB key (optional)" FontSize="12" Foreground="{DynamicResource Text3Brush}" Margin="0,6,0,0" />
           <TextBox Text="{Binding ClientId}" PlaceholderText="Client ID" />
           <TextBox Text="{Binding ClientSecret}" PlaceholderText="Client secret" PasswordChar="●" />

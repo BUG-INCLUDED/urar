@@ -52,6 +52,11 @@ public sealed class SteamStoreCards(HttpClient http) : ISteamStoreCards
             released = DateOnly.FromDateTime(parsed);
         }
 
-        return new StoreCard(description, image, price, cents, released);
+        var name = data.TryGetProperty("name", out var nm) ? nm.GetString() : null;
+        var type = data.TryGetProperty("type", out var ty) ? ty.GetString() : null;
+        var fullGame = data.TryGetProperty("fullgame", out var fg) && fg.ValueKind == JsonValueKind.Object && fg.TryGetProperty("name", out var fgn) ? fgn.GetString() : null;
+        var soon = data.TryGetProperty("release_date", out var rel) && rel.TryGetProperty("coming_soon", out var cs) && cs.ValueKind == JsonValueKind.True;
+
+        return new StoreCard(description, image, price, cents, released, name, type, fullGame, soon);
     }
 }
