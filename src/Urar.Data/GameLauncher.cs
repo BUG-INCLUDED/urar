@@ -187,7 +187,16 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
         // A game that never showed up leaves no session. One that did ends when its last program ended.
         if (launched || seenInFolder)
         {
-            await RecordSessionAsync(gameId, startedUtc, lastActive);
+            try
+            {
+                await RecordSessionAsync(gameId, startedUtc, lastActive);
+                AppLog.Info($"Saved the session for {gameId}");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error($"Could not save the session for {gameId}", ex);
+                throw;
+            }
         }
     }
 
