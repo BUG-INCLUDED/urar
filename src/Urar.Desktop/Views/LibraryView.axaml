@@ -89,13 +89,22 @@
         </Grid>
       </Border>
 
-      <ScrollViewer x:Name="GamesScroll" Grid.Row="2">
+      <Panel x:Name="GamesScroll" Grid.Row="2">
         <Panel>
-          <ItemsRepeater ItemsSource="{Binding GameRows}" IsVisible="{Binding !IsList}" ContextRequested="OnCardContextRequested">
-            <ItemsRepeater.Layout>
-              <StackLayout Spacing="0" />
-            </ItemsRepeater.Layout>
-            <ItemsRepeater.ItemTemplate>
+          <ItemsControl ItemsSource="{Binding GameRows}" IsVisible="{Binding !IsList}" ContextRequested="OnCardContextRequested">
+            <ItemsControl.Template>
+              <ControlTemplate>
+                <ScrollViewer>
+                  <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ScrollViewer>
+              </ControlTemplate>
+            </ItemsControl.Template>
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:GameRowViewModel">
                 <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}">
                   <ItemsControl.ItemsPanel>
@@ -105,14 +114,23 @@
                   </ItemsControl.ItemsPanel>
                 </ItemsControl>
               </DataTemplate>
-            </ItemsRepeater.ItemTemplate>
-          </ItemsRepeater>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
-          <ItemsRepeater ItemsSource="{Binding Games}" IsVisible="{Binding IsList}" ContextRequested="OnCardContextRequested">
-            <ItemsRepeater.Layout>
-              <StackLayout Spacing="0" />
-            </ItemsRepeater.Layout>
-            <ItemsRepeater.ItemTemplate>
+          <ItemsControl ItemsSource="{Binding Games}" IsVisible="{Binding IsList}" ContextRequested="OnCardContextRequested">
+            <ItemsControl.Template>
+              <ControlTemplate>
+                <ScrollViewer>
+                  <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+                </ScrollViewer>
+              </ControlTemplate>
+            </ItemsControl.Template>
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:GameCardViewModel">
                 <Button Classes="card" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,8" ToolTip.Tip="{Binding Name}">
                   <Border Classes="tile" Classes.selected="{Binding IsSelected}" Padding="16,12">
@@ -150,13 +168,13 @@
                   </Border>
                 </Button>
               </DataTemplate>
-            </ItemsRepeater.ItemTemplate>
-          </ItemsRepeater>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
           <TextBlock Text="No games here." IsVisible="{Binding ShowEmptyHint}" Foreground="{DynamicResource Text3Brush}"
                      HorizontalAlignment="Center" Margin="0,64,0,0" />
         </Panel>
-      </ScrollViewer>
+      </Panel>
     </Grid>
 
     <Border Grid.Column="2" IsVisible="{Binding HasSelection}" Background="{DynamicResource Surface1Brush}"
