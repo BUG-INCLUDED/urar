@@ -146,4 +146,60 @@ public class StatisticsTests
         Assert.Equal(2, all.Chart[0].Hours);
         Assert.Empty(StatisticsCalculator.Compute([g], [], Now, StatsRange.All).Chart);
     }
+
+    [Fact]
+    public void Compare_genres_shows_hours_share_and_the_period_before()
+    {
+        var a = G("A", 100, null, "Action");
+        var b = G("B", 100, null, "Puzzle");
+        var sessions = new[]
+        {
+            S(a, 2, 3), S(a, 3, 1),   // Action: 4 h this week
+            S(b, 4, 4),               // Puzzle: 4 h this week
+            S(a, 9, 1),               // Action: 1 h the week before
+        };
+
+        var s = StatisticsCalculator.Compute([a, b], sessions, Now, StatsRange.Week);
+
+        var action = s.GenreCompare!.Single(r => r.Label == "Action");
+        var puzzle = s.GenreCompare!.Single(r => r.Label == "Puzzle");
+        Assert.Equal(4, action.Hours, 3);
+        Assert.Equal(0.5, action.Share, 3);
+        Assert.Equal(1, action.PreviousHours!.Value, 3);
+        Assert.Equal(0, puzzle.PreviousHours!.Value, 3);
+        Assert.Equal(1, action.Fraction, 3);
+    }
+
+    [Fact]
+    public void Compare_genres_has_no_previous_period_for_all_time()
+    {
+        var s = StatisticsCalculator.Compute([G("A", 10, null, "Action")], [], Now);
+
+        Assert.All(s.GenreCompare!, r => Assert.Null(r.PreviousHours));
+        Assert.Equal("Action", s.GenreCompare![0].Label);
+    }
+
+    [Fact]
+    public void A_game_with_two_genres_splits_its_hours_between_them()
+    {
+        var s = StatisticsCalculator.Compute([G("A", 10, null, "Action", "Puzzle")], [], Now);
+
+        Assert.All(s.GenreCompare!, r => Assert.Equal(5, r.Hours, 3));
+    }
+
+    [Fact]
+    public void Session_tiles_show_average_and_longest_and_the_data_note_counts_what_was_recorded()
+    {
+        var a = G("A", 100);
+        var sessions = new[] { S(a, 1, 1), S(a, 2, 3), S(a, 40, 2) };
+
+        var week = StatisticsCalculator.Compute([a], sessions, Now, StatsRange.Week);
+        var all = StatisticsCalculator.Compute([a], sessions, Now);
+
+        Assert.Equal(TimeSpan.FromHours(2), week.AverageSession);
+        Assert.Equal(TimeSpan.FromHours(3), week.LongestSession);
+        Assert.Equal(3, week.RecordedSessions);
+        Assert.Equal(Now.AddDays(-40), week.FirstSessionUtc);
+        Assert.Equal(TimeSpan.FromHours(2), all.AverageSession);
+    }
 }

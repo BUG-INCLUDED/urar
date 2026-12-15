@@ -3,6 +3,31 @@
              xmlns:vm="using:Urar.Desktop.ViewModels"
              x:Class="Urar.Desktop.Views.StatisticsView"
              x:DataType="vm:StatisticsViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="BarRow" x:DataType="vm:StatBarViewModel">
+      <StackPanel Margin="0,0,0,8" Spacing="3">
+        <Button Command="{Binding OpenCommand}" Background="Transparent" BorderThickness="0" Padding="0,2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" />
+          </Grid>
+        </Button>
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="CompareRow" x:DataType="vm:CompareRowViewModel">
+      <StackPanel Margin="0,0,0,8" Spacing="3">
+        <Button Command="{Binding OpenCommand}" Background="Transparent" BorderThickness="0" Padding="0,2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" />
+            <TextBlock Grid.Column="2" Width="170" Text="{Binding Change}" FontSize="12" Foreground="{DynamicResource Text3Brush}" TextAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+        </Button>
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="Border.card">
       <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
@@ -26,22 +51,27 @@
             <DataTemplate x:DataType="vm:RangeOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <TextBlock Grid.Column="1" Text="{Binding ChartNote}" Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="{Binding DataNote}" Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" VerticalAlignment="Center" />
       </Grid>
 
-      <UniformGrid Columns="3">
+      <UniformGrid Columns="4">
         <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
           <TextBlock Text="{Binding TotalLabel}" Foreground="{DynamicResource Text3Brush}" />
           <TextBlock Text="{Binding TotalHours}" FontSize="24" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding TotalChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" /></StackPanel></Border>
+          <TextBlock Text="{Binding TotalChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" /></StackPanel></Border>
         <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
           <TextBlock Text="Games played" Foreground="{DynamicResource Text3Brush}" />
           <TextBlock Text="{Binding GamesPlayed}" FontSize="24" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding GamesChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" /></StackPanel></Border>
-        <Border Classes="card"><StackPanel Spacing="4">
+          <TextBlock Text="{Binding GamesChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" /></StackPanel></Border>
+        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
           <TextBlock Text="Launches" Foreground="{DynamicResource Text3Brush}" />
           <TextBlock Text="{Binding Launches}" FontSize="24" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding LaunchesChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" /></StackPanel></Border>
+          <TextBlock Text="{Binding LaunchesChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" /></StackPanel></Border>
+        <Border Classes="card"><StackPanel Spacing="4">
+          <TextBlock Text="Average session" Foreground="{DynamicResource Text3Brush}" />
+          <TextBlock Text="{Binding AverageSession}" FontSize="24" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding AverageSessionChange}" FontSize="12" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding LongestSession}" FontSize="12" Foreground="{DynamicResource Text3Brush}" /></StackPanel></Border>
       </UniformGrid>
 
       <Border Classes="card" IsVisible="{Binding ShowChart}">
@@ -87,44 +117,27 @@
       <TextBlock Text="{Binding EmptyText}"
                  IsVisible="{Binding ShowEmpty}" Foreground="{DynamicResource Text2Brush}" />
 
+      <Border Classes="card" IsVisible="{Binding HasPlaytime}"><StackPanel Spacing="10">
+        <TextBlock Text="Compare genres" FontSize="16" FontWeight="SemiBold" />
+        <TextBlock Text="Hours per genre and how each changed against the period before. Click a genre to see its games." FontSize="12" Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding GenreCompare}" ItemTemplate="{StaticResource CompareRow}" />
+      </StackPanel></Border>
+
       <UniformGrid Columns="2" IsVisible="{Binding HasPlaytime}">
         <Border Classes="card" Margin="0,0,8,16"><StackPanel Spacing="10">
           <TextBlock Text="Most played games" FontSize="16" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding TopGames}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
-            <StackPanel Margin="0,0,0,8" Spacing="3">
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
-              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
-            </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+          <ItemsControl ItemsSource="{Binding TopGames}" ItemTemplate="{StaticResource BarRow}" /></StackPanel></Border>
         <Border Classes="card" Margin="0,0,0,16"><StackPanel Spacing="10">
-          <TextBlock Text="Genres by hours" FontSize="16" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding GenresByHours}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
-            <StackPanel Margin="0,0,0,8" Spacing="3">
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
-              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
-            </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
-        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="10">
           <TextBlock Text="Favourite studios by hours" FontSize="16" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding StudiosByHours}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
-            <StackPanel Margin="0,0,0,8" Spacing="3">
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
-              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
-            </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
-        <Border Classes="card"><StackPanel Spacing="10">
+          <ItemsControl ItemsSource="{Binding StudiosByHours}" ItemTemplate="{StaticResource BarRow}" /></StackPanel></Border>
+        <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="10">
           <TextBlock Text="Library by status" FontSize="16" FontWeight="SemiBold" />
-          <ItemsControl ItemsSource="{Binding StatusMakeup}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
-            <StackPanel Margin="0,0,0,8" Spacing="3">
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
-              <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
-            </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+          <ItemsControl ItemsSource="{Binding StatusMakeup}" ItemTemplate="{StaticResource BarRow}" /></StackPanel></Border>
       </UniformGrid>
 
       <Border Classes="card"><StackPanel Spacing="10">
         <TextBlock Text="Library by genre" FontSize="16" FontWeight="SemiBold" />
-        <ItemsControl ItemsSource="{Binding GenreMakeup}"><ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:StatBarViewModel">
-          <StackPanel Margin="0,0,0,8" Spacing="3">
-            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" /></Grid>
-            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
-          </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel></Border>
+        <ItemsControl ItemsSource="{Binding GenreMakeup}" ItemTemplate="{StaticResource BarRow}" /></StackPanel></Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

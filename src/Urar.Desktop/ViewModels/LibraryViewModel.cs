@@ -659,8 +659,47 @@ public sealed partial class LibraryViewModel : ViewModelBase
     [RelayCommand]
     private void ShowList() => ViewMode = LibraryViewMode.List;
 
+    private string? _linkGenre;
+    private string? _linkDeveloper;
+
+    public bool HasLinkFilter => _linkGenre is not null || _linkDeveloper is not null;
+    public string LinkFilterText => _linkGenre is not null ? $"Genre: {_linkGenre}" : _linkDeveloper is not null ? $"Studio: {_linkDeveloper}" : string.Empty;
+
+    private void SetLinkFilter(string? genre, string? developer)
+    {
+        _linkGenre = genre;
+        _linkDeveloper = developer;
+        OnPropertyChanged(nameof(HasLinkFilter));
+        OnPropertyChanged(nameof(LinkFilterText));
+    }
+
+    [RelayCommand]
+    private void ClearLinkFilter()
+    {
+        SetLinkFilter(null, null);
+        _ = ReloadAsync();
+    }
+
+    /// <summary>Opens the Library showing one genre, one studio or one game, as asked by a click in Statistics.</summary>
+    public async Task ShowLinkAsync(LibraryLink link)
+    {
+        SetLinkFilter(link.Genre, link.Developer);
+        SearchText = string.Empty;
+        foreach (var i in Collections.Concat(Tags))
+        {
+            i.IsSelected = i.Tag is null && i.Filter == LibraryFilter.All;
+        }
+
+        await ReloadAsync();
+        if (link.GameId is { } id && Games.FirstOrDefault(g => g.Id == id) is { } card)
+        {
+            await SelectCardAsync(card);
+        }
+    }
+
     private void SelectItem(SidebarItemViewModel item)
     {
+        SetLinkFilter(null, null);
         foreach (var i in Collections.Concat(Tags))
         {
             i.IsSelected = ReferenceEquals(i, item);
@@ -717,7 +756,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         try
         {
             var active = Collections.Concat(Tags).FirstOrDefault(i => i.IsSelected);
-            var query = new GameQuery(SearchText, active?.Filter ?? LibraryFilter.All, SelectedSort.Sort, active?.Tag);
+            var query = new GameQuery(SearchText, active?.Filter ?? LibraryFilter.All, SelectedSort.Sort, active?.Tag, Genre: _linkGenre, Developer: _linkDeveloper);
 
             var games = await _repository.ListAsync(query, cts.Token);
             var counts = await _repository.GetCountsAsync(cts.Token);

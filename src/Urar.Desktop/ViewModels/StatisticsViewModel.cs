@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Urar.Application.Games;
 using Urar.Application.Statistics;
 using Urar.Desktop.Services;
@@ -9,7 +10,26 @@ using Urar.Domain.Games;
 
 namespace Urar.Desktop.ViewModels;
 
-public sealed record StatBarViewModel(string Label, string Value, double Fraction);
+/// <summary>Where a click on a statistic should lead in the Library.</summary>
+public sealed record LibraryLink(string? Genre = null, string? Developer = null, Guid? GameId = null);
+
+public sealed class StatBarViewModel(string label, string value, double fraction, Action? open = null)
+{
+    public string Label { get; } = label;
+    public string Value { get; } = value;
+    public double Fraction { get; } = fraction;
+    public IRelayCommand OpenCommand { get; } = new RelayCommand(() => open?.Invoke());
+}
+
+/// <summary>One genre in the comparison: bar, hours and share, and how it changed against the period before.</summary>
+public sealed class CompareRowViewModel(string label, string value, string change, double fraction, Action? open)
+{
+    public string Label { get; } = label;
+    public string Value { get; } = value;
+    public string Change { get; } = change;
+    public double Fraction { get; } = fraction;
+    public IRelayCommand OpenCommand { get; } = new RelayCommand(() => open?.Invoke());
+}
 
 public sealed record RangeOption(string Name, StatsRange Range);
 
@@ -50,7 +70,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
     private RangeOption _selectedRange;
 
     public ObservableCollection<StatBarViewModel> TopGames { get; } = [];
-    public ObservableCollection<StatBarViewModel> GenresByHours { get; } = [];
+    public ObservableCollection<CompareRowViewModel> GenreCompare { get; } = [];
     public ObservableCollection<StatBarViewModel> StudiosByHours { get; } = [];
     public ObservableCollection<StatBarViewModel> GenreMakeup { get; } = [];
     public ObservableCollection<StatBarViewModel> StatusMakeup { get; } = [];
@@ -63,7 +83,13 @@ public sealed partial class StatisticsViewModel : ViewModelBase
     [ObservableProperty] private string _gamesChange = string.Empty;
     [ObservableProperty] private string _launches = "0";
     [ObservableProperty] private string _launchesChange = string.Empty;
-    [ObservableProperty] private string _chartNote = string.Empty;
+    [ObservableProperty] private string _averageSession = "—";
+    [ObservableProperty] private string _averageSessionChange = string.Empty;
+    [ObservableProperty] private string _longestSession = string.Empty;
+    [ObservableProperty] private string _dataNote = string.Empty;
+
+    /// <summary>Set by the main window: opens the Library filtered to what was clicked.</summary>
+    public Action<LibraryLink>? OpenInLibrary { get; set; }
     [ObservableProperty] private string _totalLabel = "Played";
     [ObservableProperty] private string _emptyText = string.Empty;
 
@@ -118,16 +144,53 @@ public sealed partial class StatisticsViewModel : ViewModelBase
             ? $"You played {s.GamesPlayed} game(s) in this range, but URAR has no hours for it. Hours are recorded when you start a game from URAR."
             : "Nothing played in this range. Start a game from URAR and this page fills in.";
 
-        Fill(TopGames, s.TopGames, hours: true);
-        Fill(GenresByHours, s.GenresByHours, hours: true);
-        Fill(StudiosByHours, s.StudiosByHours, hours: true);
-        Fill(GenreMakeup, s.GenreMakeup, hours: false);
+        AverageSession = s.AverageSession > TimeSpan.Zero ? Hours(s.AverageSession) : "—";
+        AverageSessionChange = Change(s.AverageSessionChange, period, hours: true);
+        LongestSession = s.LongestSession > TimeSpan.Zero ? $"Longest {Hours(s.LongestSession)}" : string.Empty;
+        DataNote = DataNoteFor(s, range);
+
+        Fill(TopGames, s.TopGames, hours: true, row => ToGame(row.Label));
+        FillCompare(s, period);
+        Fill(StudiosByHours, s.StudiosByHours, hours: true, row => new LibraryLink(Developer: row.Label));
+        Fill(GenreMakeup, s.GenreMakeup, hours: false, row => new LibraryLink(Genre: row.Label));
         Fill(StatusMakeup, s.StatusMakeup, hours: false);
         BuildChart(s);
+    }
 
-        ChartNote = range == StatsRange.All
-            ? "Time URAR recorded from the games you started in it. The chart covers the same sessions."
-            : "Counted from sessions URAR recorded. Time played outside URAR is not included.";
+    /// <summary>A plain statement of how much data this page rests on, so thin numbers are not mistaken for the whole story.</summary>
+    private static string DataNoteFor(LibraryStatistics s, StatsRange range)
+    {
+        var recorded = s.RecordedSessions == 0
+            ? "URAR has not recorded any sessions yet."
+            : $"URAR has recorded {s.RecordedSessions} session(s) since {s.FirstSessionUtc!.Value.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}.";
+        return range == StatsRange.All
+            ? $"{recorded} All time uses each game's total, including hours imported from Steam."
+            : $"{recorded} This range counts only those sessions; time played outside URAR is not included.";
+    }
+
+    private LibraryLink? ToGame(string name) =>
+        _library.FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) is { } game ? new LibraryLink(GameId: game.Id) : null;
+
+    private void FillCompare(LibraryStatistics s, string period)
+    {
+        GenreCompare.Clear();
+        foreach (var r in s.GenreCompare ?? [])
+        {
+            var change = string.Empty;
+            if (r.PreviousHours is { } previous)
+            {
+                var d = r.Hours - previous;
+                change = Math.Abs(d) < 0.05 ? "no change" : $"{(d > 0 ? "+" : "−")}{Hours(TimeSpan.FromHours(Math.Abs(d)))} vs {period}";
+            }
+
+            var link = new LibraryLink(Genre: r.Label);
+            GenreCompare.Add(new CompareRowViewModel(
+                r.Label,
+                $"{Hours(TimeSpan.FromHours(r.Hours))} · {r.Share * 100:0}%",
+                change,
+                r.Fraction,
+                () => OpenInLibrary?.Invoke(link)));
+        }
     }
 
     private void BuildChart(LibraryStatistics s)
@@ -183,14 +246,16 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         ? $"{Math.Max(1, (int)time.TotalMinutes)} min"
         : $"{time.TotalHours.ToString("0.#", CultureInfo.InvariantCulture)} h";
 
-    private static void Fill(ObservableCollection<StatBarViewModel> target, IReadOnlyList<StatRow> rows, bool hours)
+    private void Fill(ObservableCollection<StatBarViewModel> target, IReadOnlyList<StatRow> rows, bool hours, Func<StatRow, LibraryLink?>? link = null)
     {
         target.Clear();
         foreach (var r in rows)
         {
             var share = r.Share > 0 ? $" · {r.Share * 100:0}%" : string.Empty;
             var value = hours ? Hours(TimeSpan.FromHours(r.Amount)) : r.Amount.ToString("0", CultureInfo.InvariantCulture);
-            target.Add(new StatBarViewModel(r.Label, value + share, r.Fraction));
+            // "Other" and "No genre" are not one thing to open, so only real names lead somewhere.
+            var destination = r.Label is StatisticsCalculator.Other ? null : link?.Invoke(r);
+            target.Add(new StatBarViewModel(r.Label, value + share, r.Fraction, destination is null ? null : () => OpenInLibrary?.Invoke(destination)));
         }
     }
 }

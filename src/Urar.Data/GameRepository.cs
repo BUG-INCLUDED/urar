@@ -54,6 +54,18 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         };
 
         var games = await q.ToListAsync(ct);
+        if (!string.IsNullOrWhiteSpace(query.Genre))
+        {
+            var genre = query.Genre;
+            games = games.Where(g => HasGenre(g, genre)).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Developer))
+        {
+            var developer = query.Developer;
+            games = games.Where(g => IsDeveloper(g, developer)).ToList();
+        }
+
         if (string.IsNullOrWhiteSpace(query.Text))
         {
             return games;
@@ -63,6 +75,17 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         var text = query.Text.Trim();
         return games.Where(g => Matches(g, text)).ToList();
     }
+
+    /// <summary>The label "No genre" (used by Statistics) matches games that have no genre at all.</summary>
+    private static bool HasGenre(Game g, string genre) =>
+        string.Equals(genre, Urar.Application.Statistics.StatisticsCalculator.NoGenre, StringComparison.Ordinal)
+            ? g.Genres.All(string.IsNullOrWhiteSpace)
+            : g.Genres.Any(x => string.Equals(x, genre, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsDeveloper(Game g, string developer) =>
+        string.Equals(developer, Urar.Application.Statistics.StatisticsCalculator.UnknownDeveloper, StringComparison.Ordinal)
+            ? string.IsNullOrWhiteSpace(g.Developer)
+            : string.Equals(g.Developer, developer, StringComparison.OrdinalIgnoreCase);
 
     private static bool Matches(Game g, string text)
     {

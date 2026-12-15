@@ -48,7 +48,16 @@ public sealed record LibraryStatistics(
     IReadOnlyList<StatRow> GenreMakeup,
     IReadOnlyList<StatRow> StatusMakeup,
     IReadOnlyList<string> ChartGenres,
-    IReadOnlyList<TimeBucket> Chart);
+    IReadOnlyList<TimeBucket> Chart,
+    IReadOnlyList<CompareRow>? GenreCompare = null,
+    TimeSpan AverageSession = default,
+    TimeSpan LongestSession = default,
+    PeriodChange? AverageSessionChange = null,
+    int RecordedSessions = 0,
+    DateTime? FirstSessionUtc = null);
+
+/// <summary>One genre in the comparison: hours now, share of all hours, and hours in the period before (null for all time).</summary>
+public sealed record CompareRow(string Label, double Hours, double Fraction, double Share, double? PreviousHours);
 
 /// <summary>
 /// All statistics come from what URAR itself saw: the library and the sessions it recorded, plus the lifetime
@@ -59,6 +68,7 @@ public static class StatisticsCalculator
 {
     public const string NoGenre = "No genre";
     public const string Other = "Other";
+    public const string UnknownDeveloper = "Unknown developer";
 
     /// <summary>How many calendar days a range covers, today included. Zero for all time.</summary>
     public static int Days(StatsRange range) => range switch
@@ -104,7 +114,7 @@ public static class StatisticsCalculator
         }
 
         var genreHours = hours.SelectMany(h => GenresOf(h.Key).Select(g => (g, h.Value / GenresOf(h.Key).Count)));
-        var studioHours = hours.Select(h => (string.IsNullOrWhiteSpace(h.Key.Developer) ? "Unknown developer" : h.Key.Developer!, h.Value));
+        var studioHours = hours.Select(h => (string.IsNullOrWhiteSpace(h.Key.Developer) ? UnknownDeveloper : h.Key.Developer!, h.Value));
 
         var statusRows = games
             .GroupBy(g => StatusRules.Of(g, nowUtc))
@@ -119,6 +129,41 @@ public static class StatisticsCalculator
         var genreCounts = games.SelectMany(g => g.Genres.Distinct()).Select(x => (x, 1.0));
 
         var (chartGenres, chart) = BuildChart(sessions, byId, nowUtc, range);
+
+        // Compare genres: hours per genre now and, for a dated range, in the period before.
+        var genreNow = genreHours.GroupBy(x => x.Item1, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(x => x.Key, x => x.Sum(y => y.Item2), StringComparer.OrdinalIgnoreCase);
+        var genreBefore = before
+            .Where(s => byId.ContainsKey(s.GameId))
+            .SelectMany(s =>
+            {
+                var genres = GenresOf(byId[s.GameId]);
+                return genres.Select(g => (g, s.Duration.TotalHours / genres.Count));
+            })
+            .GroupBy(x => x.g, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(x => x.Key, x => x.Sum(y => y.Item2), StringComparer.OrdinalIgnoreCase);
+        var mostGenreHours = genreNow.Count == 0 ? 0 : genreNow.Values.Max();
+        var compare = genreNow
+            .OrderByDescending(x => x.Value)
+            .ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+            .Take(8)
+            .Select(x => new CompareRow(
+                x.Key,
+                x.Value,
+                mostGenreHours > 0 ? x.Value / mostGenreHours : 0,
+                total > 0 ? x.Value / total : 0,
+                windowed ? genreBefore.GetValueOrDefault(x.Key) : (double?)null))
+            .ToList();
+
+        // Sessions URAR recorded, for the session tiles and the honest "how much data is this" note.
+        var shown = windowed ? inRange : sessions.ToList();
+        var average = shown.Count == 0 ? TimeSpan.Zero : TimeSpan.FromTicks((long)shown.Average(s => s.Duration.Ticks));
+        var longest = shown.Count == 0 ? TimeSpan.Zero : shown.Max(s => s.Duration);
+        PeriodChange? averageChange = null;
+        if (windowed && shown.Count > 0 && before.Count > 0)
+        {
+            averageChange = new PeriodChange(average.TotalHours, TimeSpan.FromTicks((long)before.Average(s => s.Duration.Ticks)).TotalHours);
+        }
 
         return new LibraryStatistics(
             range,
@@ -135,7 +180,13 @@ public static class StatisticsCalculator
             Rows(genreCounts, top + 2, games.Count),
             Rows(statusRows, 5, statusRows.Sum(r => r.Count)),
             chartGenres,
-            chart);
+            chart,
+            compare,
+            average,
+            longest,
+            averageChange,
+            sessions.Count,
+            sessions.Count == 0 ? null : sessions.Min(s => s.StartedAtUtc));
     }
 
     private static List<string> GenresOf(Game game)

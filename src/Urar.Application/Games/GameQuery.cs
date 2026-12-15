@@ -9,7 +9,9 @@ public sealed record GameQuery(
     LibraryFilter Filter = LibraryFilter.All,
     LibrarySort Sort = LibrarySort.Name,
     string? Tag = null,
-    bool IncludeAll = false);
+    bool IncludeAll = false,
+    string? Genre = null,
+    string? Developer = null);
 
 public sealed record LibraryCounts(int All, int Installed, int Favorites, int Playing, int Completed, int Backlog, int Missing, int Hidden, int Abandoned = 0, int NotInstalled = 0);
 

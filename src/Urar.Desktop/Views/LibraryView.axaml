@@ -61,6 +61,13 @@
         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
           <TextBlock Text="Library" FontSize="28" FontWeight="SemiBold" />
           <TextBlock Classes="mono" Text="{Binding CountText}" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+          <Button Classes="seg" Command="{Binding ClearLinkFilterCommand}" IsVisible="{Binding HasLinkFilter}" VerticalAlignment="Bottom" Margin="0,0,0,2"
+                  ToolTip.Tip="Show all games again">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding LinkFilterText}" />
+              <TextBlock Text="✕" />
+            </StackPanel>
+          </Button>
           <TextBlock Text="Scanning your folders…" IsVisible="{Binding IsScanning}" Foreground="{DynamicResource Text3Brush}"
                      VerticalAlignment="Bottom" Margin="0,0,0,4" />
         </StackPanel>

@@ -18,6 +18,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         // Picking a collection or tag in the sidebar always brings the Library forward.
         library.FilterSelected += () => Section = AppSection.Library;
+
+        // A click on a game, genre or studio in Statistics opens the Library showing just that.
+        statistics.OpenInLibrary = link =>
+        {
+            Section = AppSection.Library;
+            _ = library.ShowLinkAsync(link);
+        };
     }
 
     public LibraryViewModel Library { get; }
