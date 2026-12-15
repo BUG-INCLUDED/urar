@@ -280,7 +280,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private void Relayout()
     {
         UpdateListColumns();
-        const double gap = 14;
+        const double gap = 16;
         const double scrollbar = 18;
         var usable = _availableWidth - scrollbar;
         if (usable < 100)

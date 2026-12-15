@@ -215,6 +215,13 @@ A running record of what was decided and why. Newer decisions replace older ones
 - When the last program of a game closes, the session is saved at once and the Library refreshes. If the game comes back within 20 seconds (a restart or a launcher hand-over) the same session is extended, not duplicated.
 - The Library is virtualised: the list uses an `ItemsRepeater`, and the grid is cut into rows (`GameRowViewModel`) that an `ItemsRepeater` draws only when visible. Covers load when a card is first drawn and only the most recent 150 stay in memory (`CoverCache`).
 
+## Settings and type scale (batch 7)
+- Type scale: five sizes (12 caption, 14 body, 16 subtitle, 20 title, 28 display) and two weights (Normal, Bold). The sizes are resources in `App.axaml` (`FontSizeCaption` and so on) and constants in `TypeScale` for windows built in code. Everything that was 11, 13, 15, 18, 22, 24 or 32 moved to the nearest size; SemiBold became Bold and Medium became Normal. Statistics figures are 20, page titles 28.
+- Spacing sits on a 4 and 8 point grid (0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64). Odd values moved to the nearest step. The grid gap between Library cards is now 16 (view and view model agree).
+- `TypeScaleTests` reads every `.axaml` file and fails when a size, weight or spacing value is off the scale, so it cannot drift back.
+- Settings, Maintenance gained "Data and logs" (open the data or log folder) and an About row (version, licence, source code and licences links). Game information got a label above the bulk fetch buttons.
+- Monospace is used only for figures (counts, times); nothing is set in capitals except the cover title of a game that has no cover.
+
 ## Backlog (open items)
 
 - No automated UI tests for the new screens.

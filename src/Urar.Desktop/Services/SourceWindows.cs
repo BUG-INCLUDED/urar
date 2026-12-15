@@ -20,7 +20,7 @@ internal static class WindowParts
 
     private static IBrush Brush(string hex) => new SolidColorBrush(Color.Parse(hex));
 
-    public static TextBlock Muted(string text, double size = 12) =>
+    public static TextBlock Muted(string text, double size = TypeScale.Caption) =>
         new() { Text = text, FontSize = size, Foreground = Grey, TextWrapping = TextWrapping.Wrap };
 
     public static Button Action(string text)
@@ -117,7 +117,7 @@ internal sealed class SourcesWindow : Window
                 Spacing = 14,
                 Children =
                 {
-                    new TextBlock { Text = "Information sources", FontSize = 22, FontWeight = FontWeight.Bold },
+                    new TextBlock { Text = "Information sources", FontSize = TypeScale.Title, FontWeight = FontWeight.Bold },
                     autoNote,
                     WindowParts.Muted("Every game is looked up at each source you switch on. With one source on, only that one is asked. With several on, URAR asks them all and picks each detail from the best one."),
                     list,
@@ -221,7 +221,7 @@ internal sealed class InformationWindow : Window
             await ReloadAsync();
         };
 
-        _body.Children.Add(new TextBlock { Text = info.GameName, FontSize = 22, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap });
+        _body.Children.Add(new TextBlock { Text = info.GameName, FontSize = TypeScale.Title, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap });
         var summary = string.Join(", ", info.Sources.Select(s => s.Answered ? $"{s.Name} answered" : $"{s.Name} has nothing yet"));
         _body.Children.Add(WindowParts.Muted(summary + ". Pick a source for any detail. A detail you edited by hand shows as locked."));
         _body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { refresh } });
@@ -242,11 +242,11 @@ internal sealed class InformationWindow : Window
     {
         var rows = new StackPanel { Spacing = 4 };
         var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        heading.Children.Add(new TextBlock { Text = field.Label, FontWeight = FontWeight.SemiBold });
+        heading.Children.Add(new TextBlock { Text = field.Label, FontWeight = FontWeight.Bold });
         heading.Children.Add(WindowParts.Muted(SourceNote(field.Locked, field.CurrentSourceId, field.PinnedSourceId)));
         if (field.Locked || field.PinnedSourceId is not null)
         {
-            var reset = new Button { Content = "Reset to automatic", Padding = new Thickness(10, 0), Height = 26, FontSize = 12 };
+            var reset = new Button { Content = "Reset to automatic", Padding = new Thickness(8, 0), Height = 26, FontSize = TypeScale.Caption };
             reset.Click += async (_, _) => await RunAsync(() => _service.ResetFieldAsync(_gameId, field.Field));
             heading.Children.Add(reset);
         }
@@ -270,18 +270,18 @@ internal sealed class InformationWindow : Window
             rows.Children.Add(radio);
         }
 
-        return new Border { Background = WindowParts.Panel, BorderBrush = WindowParts.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14), Child = rows };
+        return new Border { Background = WindowParts.Panel, BorderBrush = WindowParts.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16), Child = rows };
     }
 
     private Control ArtworkRow(ArtworkGroup group)
     {
         var rows = new StackPanel { Spacing = 8 };
         var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        heading.Children.Add(new TextBlock { Text = group.Label, FontWeight = FontWeight.SemiBold });
+        heading.Children.Add(new TextBlock { Text = group.Label, FontWeight = FontWeight.Bold });
         heading.Children.Add(WindowParts.Muted(SourceNote(group.Locked, group.CurrentSourceId, group.PinnedSourceId)));
         if (group.Locked || group.PinnedSourceId is not null)
         {
-            var reset = new Button { Content = "Reset to automatic", Padding = new Thickness(10, 0), Height = 26, FontSize = 12 };
+            var reset = new Button { Content = "Reset to automatic", Padding = new Thickness(8, 0), Height = 26, FontSize = TypeScale.Caption };
             reset.Click += async (_, _) => await RunAsync(() => _service.ResetFieldAsync(_gameId, group.Field));
             heading.Children.Add(reset);
         }
@@ -300,14 +300,14 @@ internal sealed class InformationWindow : Window
             var strip = new WrapPanel { Orientation = Orientation.Horizontal };
             foreach (var url in option.Urls)
             {
-                var image = new Image { Height = height, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 6, 6) };
+                var image = new Image { Height = height, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 8, 8) };
                 strip.Children.Add(image);
                 _ = LoadAsync(image, url);
             }
 
             var card = new Border
             {
-                BorderThickness = new Thickness(2),
+                BorderThickness = new Thickness(4),
                 BorderBrush = option.SourceId == selected ? WindowParts.Chosen : WindowParts.Line,
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(8),
@@ -318,7 +318,7 @@ internal sealed class InformationWindow : Window
             rows.Children.Add(card);
         }
 
-        return new Border { Background = WindowParts.Panel, BorderBrush = WindowParts.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14), Child = rows };
+        return new Border { Background = WindowParts.Panel, BorderBrush = WindowParts.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16), Child = rows };
     }
 
     private async Task RunAsync(Func<Task> action)

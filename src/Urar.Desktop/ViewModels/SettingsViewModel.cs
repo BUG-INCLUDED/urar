@@ -356,6 +356,26 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void OpenDataFolder()
+    {
+        Directory.CreateDirectory(UrarDatabase.DefaultDirectory);
+        _shell.OpenFolder(UrarDatabase.DefaultDirectory);
+    }
+
+    [RelayCommand]
+    private void OpenLogFolder()
+    {
+        Directory.CreateDirectory(AppLog.DefaultDirectory);
+        _shell.OpenFolder(AppLog.DefaultDirectory);
+    }
+
+    [RelayCommand]
+    private void OpenSourceCode() => _shell.OpenUrl(AppInfo.Repository);
+
+    [RelayCommand]
+    private void OpenLicences() => _shell.OpenUrl(AppInfo.Repository + "/blob/main/THIRD-PARTY-NOTICES.md");
+
+    [RelayCommand]
     private void OpenTwitchConsole() => _shell.OpenUrl("https://dev.twitch.tv/console/apps");
 
     [RelayCommand(CanExecute = nameof(CanUseMetadata))]

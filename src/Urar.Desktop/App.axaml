@@ -21,6 +21,12 @@
     <SolidColorBrush x:Key="ErrorBgBrush">#2A1512</SolidColorBrush>
     <SolidColorBrush x:Key="ErrorLineBrush">#5C2B22</SolidColorBrush>
     <SolidColorBrush x:Key="ErrorTextBrush">#E98468</SolidColorBrush>
+    <!-- The type scale: five sizes and two weights (Normal and Bold). Nothing else is used. -->
+    <x:Double x:Key="FontSizeCaption">12</x:Double>
+    <x:Double x:Key="FontSizeBody">14</x:Double>
+    <x:Double x:Key="FontSizeSubtitle">16</x:Double>
+    <x:Double x:Key="FontSizeTitle">20</x:Double>
+    <x:Double x:Key="FontSizeDisplay">28</x:Double>
   </Application.Resources>
 
   <Application.Styles>
@@ -39,7 +45,7 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Padding" Value="12,0" />
       <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="FontWeight" Value="Normal" />
     </Style>
     <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
@@ -52,7 +58,7 @@
 
     <Style Selector="Button.nav.sub">
       <Setter Property="Height" Value="34" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
       <Setter Property="FontWeight" Value="Normal" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
@@ -65,8 +71,8 @@
       <Setter Property="CornerRadius" Value="14" />
       <Setter Property="Height" Value="28" />
       <Setter Property="Padding" Value="12,0" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+      <Setter Property="FontWeight" Value="Normal" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -150,9 +156,9 @@
       <Setter Property="Background" Value="{DynamicResource TextBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource BgBrush}" />
       <Setter Property="Height" Value="44" />
-      <Setter Property="Padding" Value="28,0" />
+      <Setter Property="Padding" Value="32,0" />
       <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -201,7 +207,7 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Height" Value="40" />
-      <Setter Property="Padding" Value="18,0" />
+      <Setter Property="Padding" Value="16,0" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.seg:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -216,8 +222,8 @@
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="12" />
-      <Setter Property="Padding" Value="10,3" />
-      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Margin" Value="0,0,8,8" />
     </Style>
     <Style Selector="Button.pill">
       <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -228,7 +234,7 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Height" Value="44" />
-      <Setter Property="Padding" Value="18,0" />
+      <Setter Property="Padding" Value="16,0" />
       <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     </Style>
     <Style Selector="Button.dismiss">
@@ -260,12 +266,12 @@
     <Style Selector="Border.badge">
       <Setter Property="Background" Value="#CC101012" />
       <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="9,4" />
+      <Setter Property="Padding" Value="8,4" />
     </Style>
     <Style Selector="Border.badge TextBlock">
       <Setter Property="Foreground" Value="#F4F4F5" />
       <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
     </Style>
     <Style Selector="TextBlock.mono">
       <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
@@ -297,7 +303,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
       <Setter Property="CornerRadius" Value="10" />
       <Setter Property="Height" Value="40" />
-      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="Padding" Value="16,0" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
   </Application.Styles>

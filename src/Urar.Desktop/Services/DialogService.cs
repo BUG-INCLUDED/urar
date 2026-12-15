@@ -81,12 +81,12 @@ internal sealed class ReviewWindow : Window
     private readonly Func<string, Task<IReadOnlyList<MetadataMatch>>> _search;
     private readonly Func<Guid, MetadataMatch, Task> _apply;
 
-    private readonly TextBlock _progress = new() { FontSize = 12, Foreground = Grey };
-    private readonly TextBlock _name = new() { FontSize = 22, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly TextBlock _folder = new() { FontSize = 12, Foreground = Grey, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock _progress = new() { FontSize = TypeScale.Caption, Foreground = Grey };
+    private readonly TextBlock _name = new() { FontSize = TypeScale.Title, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock _folder = new() { FontSize = TypeScale.Caption, Foreground = Grey, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBox _query = new() { PlaceholderText = "Search by name", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ListBox _results = new() { Height = 240 };
-    private readonly TextBlock _status = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = new() { FontSize = TypeScale.Caption, TextWrapping = TextWrapping.Wrap };
     private readonly Button _use = new() { Content = "Use this match", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = false };
     private readonly Button _skip = new() { Content = "Skip", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
     private readonly Button _stop = new() { Content = "Stop", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
@@ -109,7 +109,7 @@ internal sealed class ReviewWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = WindowParts.Page;
 
-        var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(18, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(16, 0), VerticalContentAlignment = VerticalAlignment.Center };
         find.Click += async (_, _) => await RunSearchAsync();
         _query.KeyDown += async (_, e) =>
         {
@@ -140,7 +140,7 @@ internal sealed class ReviewWindow : Window
                 _progress,
                 _name,
                 _folder,
-                new TextBlock { Text = "Pick what this game really is, or skip it. You can match it later from the ••• menu.", TextWrapping = TextWrapping.Wrap, FontSize = 13, Foreground = Grey },
+                new TextBlock { Text = "Pick what this game really is, or skip it. You can match it later from the ••• menu.", TextWrapping = TextWrapping.Wrap, FontSize = TypeScale.Body, Foreground = Grey },
                 searchRow,
                 _results,
                 _status,
@@ -243,7 +243,7 @@ internal sealed class MatchWindow : Window
     private readonly ComboBox _source = new() { MinWidth = 200 };
     private readonly TextBox _query = new() { PlaceholderText = "Game name", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ListBox _results = new() { Height = 260 };
-    private readonly TextBlock _status = new() { FontSize = 12, Foreground = WindowParts.Grey, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = new() { FontSize = TypeScale.Caption, Foreground = WindowParts.Grey, TextWrapping = TextWrapping.Wrap };
     private readonly Button _use = new() { Content = "Use this match", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = false };
     private IReadOnlyList<MetadataMatch> _found = [];
 
@@ -262,7 +262,7 @@ internal sealed class MatchWindow : Window
         Background = WindowParts.Page;
         _query.Text = gameName;
 
-        var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(18, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(16, 0), VerticalContentAlignment = VerticalAlignment.Center };
         find.Click += async (_, _) => await RunSearchAsync();
         _query.KeyDown += async (_, e) =>
         {
@@ -297,7 +297,7 @@ internal sealed class MatchWindow : Window
             Spacing = 14,
             Children =
             {
-                new TextBlock { Text = "Pick the game this really is. Anything you edited by hand is kept.", TextWrapping = TextWrapping.Wrap, FontSize = 14 },
+                new TextBlock { Text = "Pick the game this really is. Anything you edited by hand is kept.", TextWrapping = TextWrapping.Wrap, FontSize = TypeScale.Body },
                 new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
@@ -375,7 +375,7 @@ internal sealed class ConfirmWindow : Window
             Spacing = 22,
             Children =
             {
-                new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, FontSize = 14 },
+                new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, FontSize = TypeScale.Body },
                 new StackPanel
                 {
                     Orientation = Orientation.Horizontal,

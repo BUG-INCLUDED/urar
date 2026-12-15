@@ -4,12 +4,12 @@
              x:Class="Urar.Desktop.Views.SteamAccountView"
              x:DataType="vm:SteamAccountViewModel">
   <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource Surface3Brush}"
-          BorderThickness="1" CornerRadius="12" Padding="18">
+          BorderThickness="1" CornerRadius="12" Padding="16">
     <StackPanel Spacing="12">
       <StackPanel>
-        <TextBlock Text="Steam account" FontSize="16" FontWeight="SemiBold" />
+        <TextBlock Text="Steam account" FontSize="{DynamicResource FontSizeSubtitle}" FontWeight="Bold" />
         <TextBlock Text="Optional. Used only for achievements. Playtime and game information always stay local. Your key and ID stay on this computer."
-                   TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+                   TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" />
       </StackPanel>
 
       <TextBlock Text="{Binding SignedInText}" Foreground="{DynamicResource Text2Brush}" />
@@ -29,7 +29,7 @@
       <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <TextBlock Text="{Binding Status}" Classes.error="{Binding IsError}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
         <Button Grid.Column="1" Content="✕" Command="{Binding DismissCommand}" Width="28" Height="28" Padding="0"
-                FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
+                FontSize="{DynamicResource FontSizeCaption}" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
       </Grid>
     </StackPanel>

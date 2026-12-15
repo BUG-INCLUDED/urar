@@ -32,7 +32,7 @@ internal sealed class CrashWindow : Window
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
             FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"),
-            FontSize = 12,
+            FontSize = TypeScale.Caption,
             Background = new SolidColorBrush(Color.Parse("#1C1C1C")),
             Foreground = muted,
             Height = 190,
@@ -57,14 +57,14 @@ internal sealed class CrashWindow : Window
             Spacing = 12,
             Children =
             {
-                new TextBlock { Text = report.Title, FontSize = 20, FontWeight = FontWeight.Bold, Foreground = text },
+                new TextBlock { Text = report.Title, FontSize = TypeScale.Title, FontWeight = FontWeight.Bold, Foreground = text },
                 new TextBlock { Text = report.Message, TextWrapping = TextWrapping.Wrap, Foreground = text },
                 new TextBlock
                 {
                     Text = "Nothing is sent anywhere. The details below are only for you, or for a bug report if you choose to make one.",
                     TextWrapping = TextWrapping.Wrap,
                     Foreground = muted,
-                    FontSize = 12,
+                    FontSize = TypeScale.Caption,
                 },
                 details,
                 new StackPanel

@@ -7,14 +7,14 @@
              x:DataType="vm:LibraryViewModel">
   <UserControl.Resources>
     <DataTemplate x:Key="CardTemplate" x:DataType="vm:GameCardViewModel">
-                <Button Classes="card" Command="{Binding SelectCommand}" Width="{Binding CardWidth}" Margin="0,0,14,16" ToolTip.Tip="{Binding Name}">
+                <Button Classes="card" Command="{Binding SelectCommand}" Width="{Binding CardWidth}" Margin="0,0,16,16" ToolTip.Tip="{Binding Name}">
                   <Border Classes="tile" Classes.selected="{Binding IsSelected}">
                     <StackPanel>
                       <Border Height="{Binding CoverHeight}" ClipToBounds="True" Background="{Binding FrameBrush}">
                         <Grid>
                           <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
-                          <TextBlock Text="{Binding CoverTitle}" IsVisible="{Binding !HasCover}" VerticalAlignment="Bottom" Margin="10"
-                                     FontSize="14" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="#F4F4F5" />
+                          <TextBlock Text="{Binding CoverTitle}" IsVisible="{Binding !HasCover}" VerticalAlignment="Bottom" Margin="8"
+                                     FontSize="{DynamicResource FontSizeBody}" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="#F4F4F5" />
                           <Border Classes="badge" IsVisible="{Binding HasBadge}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
                             <TextBlock Text="{Binding BadgeText}" />
                           </Border>
@@ -31,12 +31,12 @@
                           </Button>
                         </Grid>
                       </Border>
-                      <StackPanel Spacing="3" Margin="12,10,12,12">
-                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding Options.GridShowTitle}" MinHeight="38"
+                      <StackPanel Spacing="4" Margin="12,8,12,12">
+                        <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSizeBody}" FontWeight="Bold" IsVisible="{Binding Options.GridShowTitle}" MinHeight="38"
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding DeveloperText}" FontSize="13" Foreground="{DynamicResource Text3Brush}"
+                        <TextBlock Text="{Binding DeveloperText}" FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource Text3Brush}"
                                    IsVisible="{Binding Options.GridShowDeveloper}" MinHeight="18" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                        <TextBlock Classes="mono" Text="{Binding PlaytimeText}" FontSize="12" Foreground="{DynamicResource Text3Brush}"
+                        <TextBlock Classes="mono" Text="{Binding PlaytimeText}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}"
                                    IsVisible="{Binding Options.GridShowPlaytime}" />
                       </StackPanel>
                     </StackPanel>
@@ -59,9 +59,9 @@
 
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,20">
         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
-          <TextBlock Text="Library" FontSize="28" FontWeight="SemiBold" />
+          <TextBlock Text="Library" FontSize="{DynamicResource FontSizeDisplay}" FontWeight="Bold" />
           <TextBlock Classes="mono" Text="{Binding CountText}" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
-          <Button Classes="seg" Command="{Binding ClearLinkFilterCommand}" IsVisible="{Binding HasLinkFilter}" VerticalAlignment="Bottom" Margin="0,0,0,2"
+          <Button Classes="seg" Command="{Binding ClearLinkFilterCommand}" IsVisible="{Binding HasLinkFilter}" VerticalAlignment="Bottom" Margin="0,0,0,4"
                   ToolTip.Tip="Show all games again">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBlock Text="{Binding LinkFilterText}" />
@@ -84,7 +84,7 @@
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="{Binding NoticeText}" TextWrapping="Wrap" VerticalAlignment="Center" />
           <Button Grid.Column="1" Content="✕" Command="{Binding DismissNoticeCommand}" Width="28" Height="28" Padding="0"
-                  FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0"
+                  FontSize="{DynamicResource FontSizeCaption}" Margin="12,0,0,0" Background="Transparent" BorderThickness="0"
                   HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
         </Grid>
       </Border>
@@ -114,15 +114,15 @@
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
               <DataTemplate x:DataType="vm:GameCardViewModel">
-                <Button Classes="card" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,10" ToolTip.Tip="{Binding Name}">
-                  <Border Classes="tile" Classes.selected="{Binding IsSelected}" Padding="14,12">
+                <Button Classes="card" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,8" ToolTip.Tip="{Binding Name}">
+                  <Border Classes="tile" Classes.selected="{Binding IsSelected}" Padding="16,12">
                     <Grid ColumnDefinitions="56,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,36">
                       <Border Grid.Column="0" Width="56" Height="84" CornerRadius="6" ClipToBounds="True" Background="{Binding FrameBrush}">
                         <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
                       </Border>
 
-                      <StackPanel Grid.Column="1" Margin="16,0,8,0" VerticalAlignment="Center" Spacing="2">
-                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                      <StackPanel Grid.Column="1" Margin="16,0,8,0" VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSizeSubtitle}" FontWeight="Bold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding DeveloperText}" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowDeveloper}"
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
@@ -154,7 +154,7 @@
           </ItemsRepeater>
 
           <TextBlock Text="No games here." IsVisible="{Binding ShowEmptyHint}" Foreground="{DynamicResource Text3Brush}"
-                     HorizontalAlignment="Center" Margin="0,60,0,0" />
+                     HorizontalAlignment="Center" Margin="0,64,0,0" />
         </Panel>
       </ScrollViewer>
     </Grid>
@@ -166,14 +166,14 @@
   </Grid>
 
   <Panel IsVisible="{Binding ShowWelcome}" Background="{DynamicResource BgBrush}">
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18" Width="460">
-      <TextBlock Text="Welcome to URAR" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" />
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" Width="460">
+      <TextBlock Text="Welcome to URAR" FontSize="{DynamicResource FontSizeDisplay}" FontWeight="Bold" HorizontalAlignment="Center" />
       <TextBlock Text="URAR finds games installed through Steam, Epic Games and GOG, and any folder you point it at. Your game files are never changed."
                  TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
       <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
         <Button Classes="primary" Content="Find my games" Command="{Binding FindGamesCommand}" />
-        <Button Content="Add a games folder" Command="{Binding AddFolderCommand}" Height="44" Padding="18,0" VerticalContentAlignment="Center" />
-        <Button Content="Add a game manually" Command="{Binding AddGameCommand}" Height="44" Padding="18,0" VerticalContentAlignment="Center" />
+        <Button Content="Add a games folder" Command="{Binding AddFolderCommand}" Height="44" Padding="16,0" VerticalContentAlignment="Center" />
+        <Button Content="Add a game manually" Command="{Binding AddGameCommand}" Height="44" Padding="16,0" VerticalContentAlignment="Center" />
       </StackPanel>
     </StackPanel>
   </Panel>
@@ -183,7 +183,7 @@
   </Panel>
 
   <Grid IsVisible="{Binding Viewer.IsOpen}" Background="#F2000000" PointerPressed="OnViewerBackdropPressed">
-    <Image Source="{Binding Viewer.CurrentImage}" Stretch="Uniform" Margin="84,64" />
+    <Image Source="{Binding Viewer.CurrentImage}" Stretch="Uniform" Margin="88,64" />
     <Button Classes="iconbtn" Command="{Binding Viewer.PreviousCommand}" IsVisible="{Binding Viewer.HasMany}"
             HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0,0,0" ToolTip.Tip="Previous (←)">
       <Path Data="M15,4 L7,12 L15,20" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" Width="18" Height="18" Stretch="Uniform" />

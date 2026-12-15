@@ -6,8 +6,8 @@
              x:DataType="vm:SettingsViewModel">
   <Grid ColumnDefinitions="220,*">
     <Border BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,1,0" Padding="12,24">
-      <StackPanel Spacing="2">
-        <TextBlock Text="Settings" FontSize="22" FontWeight="SemiBold" Margin="12,0,0,16" />
+      <StackPanel Spacing="4">
+        <TextBlock Text="Settings" FontSize="{DynamicResource FontSizeTitle}" FontWeight="Bold" Margin="12,0,0,16" />
         <Button Classes="nav" Classes.on="{Binding IsLibraryTab}" Command="{Binding ShowTabCommand}" CommandParameter="Library" Content="Library" />
         <Button Classes="nav" Classes.on="{Binding IsAppearanceTab}" Command="{Binding ShowTabCommand}" CommandParameter="Appearance" Content="Appearance" />
         <Button Classes="nav" Classes.on="{Binding IsInformationTab}" Command="{Binding ShowTabCommand}" CommandParameter="Information" Content="Game information" />
@@ -20,12 +20,12 @@
       <StackPanel Margin="32,24,32,32" MaxWidth="820" HorizontalAlignment="Left">
       <StackPanel Spacing="16" IsVisible="{Binding IsLibraryTab}">
         <Border Classes="group">
-          <StackPanel Spacing="14">
+          <StackPanel Spacing="16">
             <Grid ColumnDefinitions="*,Auto,Auto,Auto">
               <StackPanel>
-                <TextBlock Text="Scan locations" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Scan locations" FontSize="{DynamicResource FontSizeSubtitle}" FontWeight="Bold" />
                 <TextBlock Text="URAR scans these folders every time it starts. A missing drive never deletes games." TextWrapping="Wrap"
-                           Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+                           Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" />
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0,8,0" VerticalAlignment="Center">
                 <Button Classes="seg" Content="Scan now" Command="{Binding ScanNowCommand}" />
@@ -40,7 +40,7 @@
           <ItemsControl ItemsSource="{Binding Locations}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ScanLocationItemViewModel">
-                <Border BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,0,1" Padding="0,10">
+                <Border BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,0,1" Padding="0,8">
                   <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="16">
                     <TextBlock Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     <CheckBox Grid.Column="1" Content="Include subfolders" IsChecked="{Binding IncludeSubfolders}" />
@@ -57,12 +57,12 @@
 
         <Border Classes="group">
           <StackPanel Spacing="12">
-            <TextBlock Text="Finding games" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="Finding games" FontSize="{DynamicResource FontSizeSubtitle}" FontWeight="Bold" />
             <CheckBox Content="Also find games installed through Steam, Epic Games and GOG" IsChecked="{Binding ImportStores}" />
           <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <TextBlock Text="{Binding StatusText}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
             <Button Grid.Column="1" Content="✕" Command="{Binding DismissStatusCommand}" Width="28" Height="28" Padding="0"
-                    FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
+                    FontSize="{DynamicResource FontSizeCaption}" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
           </Grid>
           </StackPanel>
@@ -72,10 +72,10 @@
         <TextBlock Text="Tip: hold Ctrl and turn the mouse wheel over the Library to make the game cards bigger or smaller."
                    Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" />
         <Border Classes="group">
-          <StackPanel Spacing="14">
+          <StackPanel Spacing="16">
             <StackPanel>
-              <TextBlock Text="Theme" FontSize="16" FontWeight="SemiBold" />
-              <TextBlock Text="Changes apply at once." Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+              <TextBlock Text="Theme" FontSize="{DynamicResource FontSizeSubtitle}" FontWeight="Bold" />
+              <TextBlock Text="Changes apply at once." Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" />
             </StackPanel>
             <ItemsControl ItemsSource="{Binding Themes}">
               <ItemsControl.ItemsPanel>
@@ -83,13 +83,13 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ThemeChoiceViewModel">
-                  <Button Classes="themecard" Margin="0,0,14,14" Click="OnThemeClick" ToolTip.Tip="{Binding Name}">
+                  <Button Classes="themecard" Margin="0,0,16,16" Click="OnThemeClick" ToolTip.Tip="{Binding Name}">
                     <StackPanel Spacing="8" Width="150">
-                      <Border Height="96" CornerRadius="10" Background="{Binding Bg}" BorderBrush="{Binding Line}" BorderThickness="1" Padding="10"
+                      <Border Height="96" CornerRadius="10" Background="{Binding Bg}" BorderBrush="{Binding Line}" BorderThickness="1" Padding="8"
                               Classes="swatch" Classes.on="{Binding IsSelected}">
                         <Grid ColumnDefinitions="26,*" ColumnSpacing="8">
                           <Border Background="{Binding Panel}" BorderBrush="{Binding Line}" BorderThickness="1" CornerRadius="4" />
-                          <StackPanel Grid.Column="1" Spacing="6">
+                          <StackPanel Grid.Column="1" Spacing="8">
                             <Border Height="26" CornerRadius="4" Background="{Binding Panel}" BorderBrush="{Binding Line}" BorderThickness="1" />
                             <Border Height="6" Width="70" HorizontalAlignment="Left" CornerRadius="3" Background="{Binding Text}" />
                             <Border Height="6" Width="44" HorizontalAlignment="Left" CornerRadius="3" Background="{Binding Muted}" />
@@ -97,7 +97,7 @@
                           </StackPanel>
                         </Grid>
                       </Border>
-                      <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" FontWeight="Bold" />
                     </StackPanel>
                   </Button>
                 </DataTemplate>
@@ -106,13 +106,13 @@
           </StackPanel>
         </Border>
         <Border Classes="group">
-          <StackPanel Spacing="14">
+          <StackPanel Spacing="16">
             <StackPanel>
-              <TextBlock Text="Views" FontSize="16" FontWeight="SemiBold" />
-              <TextBlock Text="Choose what each view shows. Columns that do not fit the window are left out, starting with the least useful." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+              <TextBlock Text="Views" FontSize="{DynamicResource FontSizeSubtitle}" FontWeight="Bold" />
+              <TextBlock Text="Choose what each view shows. Columns that do not fit the window are left out, starting with the least useful." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" />
             </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="List view columns" FontWeight="SemiBold" />
+            <TextBlock Text="List view columns" FontWeight="Bold" />
             <WrapPanel>
               <CheckBox Content="Developer (under the name)" IsChecked="{Binding Options.ListDeveloper}" />
               <CheckBox Content="Publisher" IsChecked="{Binding Options.ListPublisher}" />
@@ -126,7 +126,7 @@
           </StackPanel>
 
           <StackPanel Spacing="4">
-            <TextBlock Text="Grid view" FontWeight="SemiBold" />
+            <TextBlock Text="Grid view" FontWeight="Bold" />
             <WrapPanel>
               <CheckBox Content="Title" IsChecked="{Binding Options.GridShowTitle}" />
               <CheckBox Content="Time played" IsChecked="{Binding Options.GridShowPlaytime}" />
@@ -135,12 +135,12 @@
             <StackPanel Orientation="Horizontal" Spacing="12">
               <TextBlock Text="Game size" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
               <Slider Minimum="100" Maximum="240" Value="{Binding Library.CardWidth}" Width="220" VerticalAlignment="Center" />
-              <TextBlock Text="Also Ctrl + mouse wheel over the games" FontSize="12" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
+              <TextBlock Text="Also Ctrl + mouse wheel over the games" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
             </StackPanel>
           </StackPanel>
 
           <StackPanel Spacing="4">
-            <TextBlock Text="Details view" FontWeight="SemiBold" />
+            <TextBlock Text="Details view" FontWeight="Bold" />
             <WrapPanel>
               <CheckBox Content="Banner" IsChecked="{Binding Options.DetailsBanner}" />
               <CheckBox Content="Developer, date and genres" IsChecked="{Binding Options.DetailsInfoLine}" />
@@ -154,13 +154,13 @@
       </StackPanel>
       <StackPanel Spacing="16" IsVisible="{Binding IsInformationTab}">
         <Border Classes="group">
-          <StackPanel Spacing="14">
+          <StackPanel Spacing="16">
             <StackPanel>
-              <TextBlock Text="Game information" FontSize="16" FontWeight="SemiBold" />
-              <TextBlock Text="Covers, logos, screenshots, descriptions and release dates. Steam Store needs nothing. IGDB is richer but needs your own free Twitch developer key, which is stored only on this computer." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+              <TextBlock Text="Game information" FontSize="{DynamicResource FontSizeSubtitle}" FontWeight="Bold" />
+              <TextBlock Text="Covers, logos, screenshots, descriptions and release dates. Steam Store needs nothing. IGDB is richer but needs your own free Twitch developer key, which is stored only on this computer." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" />
             </StackPanel>
-          <StackPanel Spacing="6">
-            <TextBlock Text="Default source" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+          <StackPanel Spacing="8">
+            <TextBlock Text="Default source" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}" />
             <ComboBox ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}" MinWidth="320">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:SourceOption">
@@ -170,7 +170,7 @@
             </ComboBox>
           </StackPanel>
           <TextBlock Text="{Binding ReadyText}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" />
-          <TextBlock Text="IGDB key (optional)" FontSize="12" Foreground="{DynamicResource Text3Brush}" Margin="0,6,0,0" />
+          <TextBlock Text="IGDB key (optional)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}" Margin="0,8,0,0" />
           <TextBox Text="{Binding ClientId}" PlaceholderText="Client ID" />
           <TextBox Text="{Binding ClientSecret}" PlaceholderText="Client secret" PasswordChar="●" />
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -178,6 +178,7 @@
             <Button Content="Get a free key" Command="{Binding OpenTwitchConsoleCommand}" />
             <Button Content="Sources and priorities…" Command="{Binding ShowSourcesCommand}" />
           </StackPanel>
+          <TextBlock Text="Fetch information for many games at once" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}" Margin="0,8,0,0" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Fetch for games without information" Command="{Binding FetchAllCommand}" />
             <Button Content="Refresh every game" Command="{Binding RefreshAllCommand}" />
@@ -191,7 +192,7 @@
           <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding MetadataStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <TextBlock Text="{Binding MetadataStatus}" Classes.error="{Binding MetadataIsError}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" />
             <Button Grid.Column="1" Content="✕" Command="{Binding DismissMetadataStatusCommand}" Width="28" Height="28" Padding="0"
-                    FontSize="12" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
+                    FontSize="{DynamicResource FontSizeCaption}" Margin="12,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Dismiss" />
           </Grid>
           </StackPanel>
@@ -202,15 +203,15 @@
       </StackPanel>
       <StackPanel Spacing="16" IsVisible="{Binding IsMaintenanceTab}">
         <Border Classes="group">
-          <StackPanel Spacing="14">
+          <StackPanel Spacing="16">
             <StackPanel>
-              <TextBlock Text="Library maintenance" FontSize="16" FontWeight="SemiBold" />
-              <TextBlock Text="Your game files are never touched by anything here." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" />
+              <TextBlock Text="Library maintenance" FontSize="{DynamicResource FontSizeSubtitle}" FontWeight="Bold" />
+              <TextBlock Text="Your game files are never touched by anything here." TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" Margin="0,4,0,0" />
             </StackPanel>
           <Grid ColumnDefinitions="*,Auto,Auto">
             <StackPanel>
               <TextBlock Text="Backup" />
-              <TextBlock Text="Saves your library and artwork in one .urar file. Keys and settings are not included. Keep it somewhere safe." FontSize="12" TextWrapping="Wrap"
+              <TextBlock Text="Saves your library and artwork in one .urar file. Keys and settings are not included. Keep it somewhere safe." FontSize="{DynamicResource FontSizeCaption}" TextWrapping="Wrap"
                          Foreground="{DynamicResource Text3Brush}" />
             </StackPanel>
             <Button Grid.Column="1" Content="Back up…" Command="{Binding BackUpLibraryCommand}" VerticalAlignment="Center" Margin="12,0,8,0" />
@@ -220,7 +221,7 @@
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel>
               <TextBlock Text="Restore removed games" />
-              <TextBlock Text="Brings back games you removed from the library after a scan." FontSize="12"
+              <TextBlock Text="Brings back games you removed from the library after a scan." FontSize="{DynamicResource FontSizeCaption}"
                          Foreground="{DynamicResource Text3Brush}" />
             </StackPanel>
             <Button Grid.Column="1" Content="Restore" Command="{Binding RestoreRemovedCommand}" VerticalAlignment="Center" />
@@ -229,16 +230,34 @@
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel>
               <TextBlock Text="Clear library" />
-              <TextBlock Text="Removes every game and the artwork you added. A scan can find your games again." FontSize="12"
+              <TextBlock Text="Removes every game and the artwork you added. A scan can find your games again." FontSize="{DynamicResource FontSizeCaption}"
                          Foreground="{DynamicResource Text3Brush}" />
             </StackPanel>
             <Button Grid.Column="1" Content="Clear library…" Command="{Binding ClearLibraryCommand}" VerticalAlignment="Center" />
           </Grid>
 
-          <TextBlock Text="{Binding VersionText}" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel>
+              <TextBlock Text="Data and logs" />
+              <TextBlock Text="Where URAR keeps your library, artwork, backups and log files. Useful when reporting a problem." FontSize="{DynamicResource FontSizeCaption}" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Text3Brush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Data folder" Command="{Binding OpenDataFolderCommand}" VerticalAlignment="Center" Margin="16,0,8,0" />
+            <Button Grid.Column="2" Content="Log folder" Command="{Binding OpenLogFolderCommand}" VerticalAlignment="Center" />
+          </Grid>
 
-          <StackPanel Spacing="10" IsVisible="{Binding ShowDevTools}">
-            <TextBlock Text="Developer tools (debug builds only)" FontSize="12" Foreground="{DynamicResource Text3Brush}" />
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel>
+              <TextBlock Text="{Binding VersionText}" />
+              <TextBlock Text="Free and open source, released under the GPL-3.0 licence." FontSize="{DynamicResource FontSizeCaption}" TextWrapping="Wrap"
+                         Foreground="{DynamicResource Text3Brush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Source code" Command="{Binding OpenSourceCodeCommand}" VerticalAlignment="Center" Margin="16,0,8,0" />
+            <Button Grid.Column="2" Content="Licences" Command="{Binding OpenLicencesCommand}" VerticalAlignment="Center" />
+          </Grid>
+
+          <StackPanel Spacing="8" IsVisible="{Binding ShowDevTools}">
+            <TextBlock Text="Developer tools (debug builds only)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Button Content="Add sample games" Command="{Binding AddSampleGamesCommand}" />
               <Button Content="Remove sample games" Command="{Binding RemoveSampleGamesCommand}" />

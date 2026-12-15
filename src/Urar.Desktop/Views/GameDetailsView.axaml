@@ -5,14 +5,14 @@
              x:Class="Urar.Desktop.Views.GameDetailsView"
              x:DataType="vm:GameDetailsViewModel">
   <ScrollViewer>
-    <StackPanel Margin="24,24,24,28" Spacing="18">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
 
       <c:AspectFrame Ratio="{Binding HeroRatio}" IsVisible="{Binding Options.DetailsBanner}">
         <Border Background="{Binding HeroBrush}" CornerRadius="12" ClipToBounds="True"
                 BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
           <Grid>
             <Image Source="{Binding HeroImage}" Stretch="UniformToFill" />
-            <TextBlock Text="{Binding Name}" FontSize="32" FontWeight="Bold" Opacity="0.85" IsVisible="{Binding ShowHeroTitle}"
+            <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSizeDisplay}" FontWeight="Bold" Opacity="0.85" IsVisible="{Binding ShowHeroTitle}"
                        TextWrapping="Wrap" MaxLines="2" VerticalAlignment="Bottom" Margin="24,0,24,20" Foreground="#F4F4F5" />
             <Image Source="{Binding LogoImage}" IsVisible="{Binding HasLogo}" MaxHeight="100" MaxWidth="380"
                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="24,0,24,20" />
@@ -21,13 +21,13 @@
       </c:AspectFrame>
 
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="{Binding Name}" FontSize="28" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="{Binding Name}" FontSize="{DynamicResource FontSizeDisplay}" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
         <Button Grid.Column="1" Content="✕" Command="{Binding CloseCommand}" Width="34" Height="34" Padding="0" Margin="12,0,0,0"
-                VerticalAlignment="Top" Background="Transparent" BorderThickness="0" FontSize="15"
+                VerticalAlignment="Top" Background="Transparent" BorderThickness="0" FontSize="{DynamicResource FontSizeSubtitle}"
                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Close (Esc)" />
       </Grid>
 
-      <TextBlock Text="{Binding InfoLine}" Foreground="{DynamicResource Text2Brush}" FontSize="16" Margin="0,-8,0,0"
+      <TextBlock Text="{Binding InfoLine}" Foreground="{DynamicResource Text2Brush}" FontSize="{DynamicResource FontSizeSubtitle}" Margin="0,-8,0,0"
                  IsVisible="{Binding Options.DetailsInfoLine}" TextWrapping="Wrap" />
 
       <ItemsControl ItemsSource="{Binding Chips}" Margin="0,-6,0,0" IsVisible="{Binding Options.DetailsInfoLine}">
@@ -39,13 +39,13 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="x:String">
             <Border Classes="chip">
-              <TextBlock Text="{Binding}" FontSize="13" Foreground="{DynamicResource Text2Brush}" />
+              <TextBlock Text="{Binding}" FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource Text2Brush}" />
             </Border>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <StackPanel Orientation="Horizontal" Spacing="10">
+      <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Classes="primary" Command="{Binding PlayCommand}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Path Data="M7,4 L20,12 L7,20 Z" Fill="{DynamicResource BgBrush}" Width="14" Height="14" Stretch="Uniform" />
@@ -77,15 +77,15 @@
 
           <Border BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,1" Padding="0,16" IsVisible="{Binding Options.DetailsStats}">
             <Grid ColumnDefinitions="*,*,*">
-              <StackPanel Grid.Column="0" Spacing="6">
+              <StackPanel Grid.Column="0" Spacing="8">
                 <TextBlock Text="Played" Foreground="{DynamicResource Text3Brush}" />
                 <TextBlock Classes="mono" Text="{Binding PlayedText}" FontWeight="Bold" />
               </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="6">
+              <StackPanel Grid.Column="1" Spacing="8">
                 <TextBlock Text="Last played" Foreground="{DynamicResource Text3Brush}" />
                 <TextBlock Classes="mono" Text="{Binding LastPlayedText}" FontWeight="Bold" />
               </StackPanel>
-              <StackPanel Grid.Column="2" Spacing="6">
+              <StackPanel Grid.Column="2" Spacing="8">
                 <TextBlock Text="Launches" Foreground="{DynamicResource Text3Brush}" />
                 <TextBlock Classes="mono" Text="{Binding LaunchesText}" FontWeight="Bold" />
               </StackPanel>
@@ -93,15 +93,15 @@
           </Border>
 
           <StackPanel Spacing="8" IsVisible="{Binding Options.DetailsAbout}">
-            <TextBlock Text="About" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Text="About" FontSize="{DynamicResource FontSizeTitle}" FontWeight="Bold" />
             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" LineHeight="22" />
-            <Button Classes="pill" Height="34" Padding="14,0" HorizontalAlignment="Left" Content="Fetch information"
+            <Button Classes="pill" Height="34" Padding="16,0" HorizontalAlignment="Left" Content="Fetch information"
                     Command="{Binding FetchInfoCommand}" ToolTip.Tip="Look this game up in your information sources" />
           </StackPanel>
 
-          <StackPanel Spacing="10" IsVisible="{Binding ShowAchievements}">
+          <StackPanel Spacing="8" IsVisible="{Binding ShowAchievements}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-              <TextBlock Text="Achievements" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Text="Achievements" FontSize="{DynamicResource FontSizeTitle}" FontWeight="Bold" />
               <TextBlock Grid.Column="1" Text="{Binding AchievementsSummary}" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom" />
             </Grid>
             <TextBlock Text="{Binding AchievementsProblem}" IsVisible="{Binding AchievementsProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -109,13 +109,13 @@
             <ItemsControl ItemsSource="{Binding AchievementItems}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:AchievementItem">
-                  <Grid ColumnDefinitions="28,*" Margin="0,0,0,10" Opacity="{Binding Opacity}">
-                    <TextBlock Text="{Binding Mark}" FontSize="16" VerticalAlignment="Top" />
-                    <StackPanel Grid.Column="1" Spacing="1">
-                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <Grid ColumnDefinitions="28,*" Margin="0,0,0,8" Opacity="{Binding Opacity}">
+                    <TextBlock Text="{Binding Mark}" FontSize="{DynamicResource FontSizeSubtitle}" VerticalAlignment="Top" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                      <TextBlock Text="{Binding Name}" FontWeight="Bold" TextWrapping="Wrap" />
                       <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap"
                                  IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                      <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Text3Brush}" FontSize="12" />
+                      <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Text3Brush}" FontSize="{DynamicResource FontSizeCaption}" />
                     </StackPanel>
                   </Grid>
                 </DataTemplate>
@@ -125,8 +125,8 @@
                        IsVisible="{Binding AchievementsMore, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
 
-          <StackPanel Spacing="10" IsVisible="{Binding Options.DetailsScreenshots}">
-            <TextBlock Text="Screenshots" FontSize="18" FontWeight="SemiBold" />
+          <StackPanel Spacing="8" IsVisible="{Binding Options.DetailsScreenshots}">
+            <TextBlock Text="Screenshots" FontSize="{DynamicResource FontSizeTitle}" FontWeight="Bold" />
             <TextBlock Text="No screenshots yet. Use ••• → Fetch information to get some." IsVisible="{Binding !HasShots}"
                        Foreground="{DynamicResource Text3Brush}" />
             <ItemsControl ItemsSource="{Binding ShotItems}" IsVisible="{Binding HasShots}">

@@ -12,6 +12,8 @@ All notable changes to URAR are written here. The format follows [Keep a Changel
 - Automatic builds, tests and security scans on GitHub.
 
 ### Changed
+- One type scale (five sizes, two weights) and one spacing grid across the whole app.
+- Settings, Maintenance now has links to the data and log folders, the source code and the licences.
 - Discover is removed for now and may come back later.
 - Epic Games is read from installed games only, with no web calls.
 - Every play session is saved; only sessions of a minute or more are shown and counted.

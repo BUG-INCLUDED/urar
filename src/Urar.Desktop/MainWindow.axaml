@@ -16,15 +16,15 @@
             BorderBrush="{DynamicResource Surface3Brush}" BorderThickness="0,0,1,0" Padding="12,20">
       <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="8,0,0,18">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="8,0,0,16">
           <Border Width="28" Height="28" CornerRadius="8" BorderBrush="{DynamicResource TextBrush}" BorderThickness="1.5">
-            <TextBlock Text="ⵓⵔ" FontFamily="Ebrima, Segoe UI Historic" FontSize="12"
+            <TextBlock Text="ⵓⵔ" FontFamily="Ebrima, Segoe UI Historic" FontSize="{DynamicResource FontSizeCaption}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
-          <TextBlock Text="URAR" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+          <TextBlock Text="URAR" FontSize="{DynamicResource FontSizeTitle}" FontWeight="Bold" VerticalAlignment="Center" />
         </StackPanel>
 
-        <StackPanel Grid.Row="1" Spacing="2">
+        <StackPanel Grid.Row="1" Spacing="4">
           <Button Classes="nav" Classes.on="{Binding IsLibrary}" Command="{Binding ShowLibraryCommand}">
             <StackPanel Orientation="Horizontal" Spacing="12">
               <Path Data="M3,3 h7 v7 h-7 z M14,3 h7 v7 h-7 z M3,14 h7 v7 h-7 z M14,14 h7 v7 h-7 z"
@@ -43,15 +43,15 @@
 
         <ScrollViewer Grid.Row="2" Margin="0,8,0,8">
           <StackPanel>
-            <TextBlock Text="My collection" FontSize="13" FontWeight="Medium"
-                       Foreground="{DynamicResource Text3Brush}" Margin="12,14,0,6" />
+            <TextBlock Text="My collection" FontSize="{DynamicResource FontSizeBody}" FontWeight="Normal"
+                       Foreground="{DynamicResource Text3Brush}" Margin="12,16,0,8" />
             <ItemsControl ItemsSource="{Binding Library.Collections}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SidebarItemViewModel">
                   <Button Classes="nav sub" Classes.on="{Binding IsSelected}" Command="{Binding SelectCommand}">
                     <Grid ColumnDefinitions="*,Auto">
                       <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="12"
+                      <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="{DynamicResource FontSizeCaption}"
                                  Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
                     </Grid>
                   </Button>
@@ -59,15 +59,15 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <TextBlock Text="Tags" FontSize="13" FontWeight="Medium" IsVisible="{Binding Library.HasTags}"
-                       Foreground="{DynamicResource Text3Brush}" Margin="12,18,0,6" />
+            <TextBlock Text="Tags" FontSize="{DynamicResource FontSizeBody}" FontWeight="Normal" IsVisible="{Binding Library.HasTags}"
+                       Foreground="{DynamicResource Text3Brush}" Margin="12,16,0,8" />
             <ItemsControl ItemsSource="{Binding Library.Tags}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SidebarItemViewModel">
                   <Button Classes="nav sub" Classes.on="{Binding IsSelected}" Command="{Binding SelectCommand}">
                     <Grid ColumnDefinitions="*,Auto">
                       <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="12"
+                      <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="{DynamicResource FontSizeCaption}"
                                  Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Center" />
                     </Grid>
                   </Button>
@@ -94,7 +94,7 @@
                    Text="{Binding Library.SearchText}">
             <TextBox.InnerRightContent>
               <Button Content="✕" Command="{Binding Library.ClearSearchCommand}" IsVisible="{Binding Library.HasSearchText}"
-                      Background="Transparent" BorderThickness="0" Padding="10,4" />
+                      Background="Transparent" BorderThickness="0" Padding="8,4" />
             </TextBox.InnerRightContent>
           </TextBox>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding IsLibrary}">
