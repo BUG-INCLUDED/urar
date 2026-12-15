@@ -13,7 +13,7 @@
     <SolidColorBrush x:Key="Text2Brush">#B4B4BA</SolidColorBrush>
     <SolidColorBrush x:Key="Text3Brush">#8A8A92</SolidColorBrush>
     <SolidColorBrush x:Key="PrimaryHoverBrush">#DADADE</SolidColorBrush>
-    <!-- One sans for text and one mono for figures and labels, both bundled so every PC looks the same. -->
+    <!-- One sans for all text and one mono for numbers and times only, both bundled so every PC looks the same. -->
     <FontFamily x:Key="UiFont">avares://Urar.Desktop/Assets/Fonts#Inter, Segoe UI, sans-serif</FontFamily>
     <FontFamily x:Key="MonoFont">avares://Urar.Desktop/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas, monospace</FontFamily>
     <FontFamily x:Key="ContentControlThemeFontFamily">avares://Urar.Desktop/Assets/Fonts#Inter, Segoe UI, sans-serif</FontFamily>
@@ -262,7 +262,6 @@
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Height" Value="44" />
       <Setter Property="Padding" Value="16,0" />
-      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     </Style>
     <Style Selector="Button.dismiss">
       <Setter Property="Opacity" Value="0" />
@@ -297,7 +296,6 @@
     </Style>
     <Style Selector="Border.badge TextBlock">
       <Setter Property="Foreground" Value="#F4F4F5" />
-      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
     </Style>
     <Style Selector="TextBlock.mono">
