@@ -2,6 +2,12 @@ namespace Urar.Domain.Sessions;
 
 public class PlaySession
 {
+    /// <summary>
+    /// Every session is saved as it happened. Only ones at least this long are shown and counted
+    /// (play time, launches, last played, statistics), so the limit can change without losing data.
+    /// </summary>
+    public static readonly TimeSpan MinimumShown = TimeSpan.FromMinutes(1);
+
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid GameId { get; set; }
     public DateTime StartedAtUtc { get; set; }

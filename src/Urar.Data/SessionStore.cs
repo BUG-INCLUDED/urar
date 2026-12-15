@@ -18,6 +18,13 @@ public sealed class SessionStore(IDbContextFactory<UrarDbContext> factory) : ISe
         await db.PlaySessions.Where(s => s.GameId == gameId).ExecuteDeleteAsync(ct);
     }
 
+    public async Task UpdateAsync(Urar.Domain.Sessions.PlaySession session, CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        db.PlaySessions.Update(session);
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task AddAsync(IReadOnlyList<Urar.Domain.Sessions.PlaySession> sessions, CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct);

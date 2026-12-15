@@ -21,9 +21,10 @@ public sealed partial class GameCardViewModel : ObservableObject
         HasPlaytime = game.TotalPlaytime > TimeSpan.Zero;
         PlaytimeText = HasPlaytime ? Formatting.Playtime(game.TotalPlaytime) : "Never played";
         CoverBrush = PlaceholderArt.Brush(game.Name);
-        CoverImage = ImageLoader.Load(game.CoverPath, 360);
+        _coverPath = game.CoverPath;
+        HasCover = !string.IsNullOrWhiteSpace(game.CoverPath) && File.Exists(game.CoverPath);
         CoverStretch = Stretch.UniformToFill;  // A wide cover fills the frame instead of leaving black bars.
-        FrameBrush = CoverImage is null ? CoverBrush : new SolidColorBrush(Color.Parse("#1A1A1C"));
+        FrameBrush = HasCover ? new SolidColorBrush(Color.Parse("#1A1A1C")) : CoverBrush;
         IsFavorite = game.IsFavorite;
         DeveloperText = string.IsNullOrWhiteSpace(game.Developer) ? string.Empty : game.Developer;
         LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
@@ -46,8 +47,11 @@ public sealed partial class GameCardViewModel : ObservableObject
     public bool IsMissing { get; }
     public bool IsHidden { get; }
     public IBrush CoverBrush { get; }
-    public Bitmap? CoverImage { get; }
-    public bool HasCover => CoverImage is not null;
+    private readonly string? _coverPath;
+
+    /// <summary>Loaded the first time the card is drawn, from a small cache.</summary>
+    public Bitmap? CoverImage => CoverCache.Get(_coverPath, 360);
+    public bool HasCover { get; }
     public Stretch CoverStretch { get; }
 
     /// <summary>Behind a cover that does not fill its frame: plain dark, not the placeholder gradient.</summary>

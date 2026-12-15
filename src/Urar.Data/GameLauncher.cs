@@ -70,33 +70,73 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
         return Task.FromResult(new LaunchResult(true, null, TrackAsync(game.Id, process, WatchFolder(game), DateTime.UtcNow)));
     }
 
-    /// <summary>Sessions shorter than this count as a launch but add no play time.</summary>
-    public static readonly TimeSpan MinimumSession = TimeSpan.FromMinutes(1);
+    public event EventHandler<Guid>? SessionSaved;
 
-    /// <summary>Adds one finished play session to the game's totals and keeps the session itself, for statistics.</summary>
-    public async Task RecordSessionAsync(Guid gameId, DateTime startedUtc, DateTime endedUtc)
+    /// <summary>Saves one finished play session. Used for sessions that are already over.</summary>
+    public async Task RecordSessionAsync(Guid gameId, DateTime startedUtc, DateTime endedUtc) =>
+        await SaveSessionAsync(gameId, null, startedUtc, endedUtc);
+
+    /// <summary>
+    /// Saves a session exactly as it happened, short or long. Only a session of at least
+    /// <see cref="PlaySession.MinimumShown"/> adds play time, a launch and "last played" to the game. Passing the session
+    /// saved earlier extends it (a game that restarted a moment later) instead of making a second one.
+    /// </summary>
+    public async Task<PlaySession?> SaveSessionAsync(Guid gameId, PlaySession? existing, DateTime startedUtc, DateTime endedUtc)
     {
         var game = await games.GetAsync(gameId);
         if (game is null)
         {
-            return;
+            return existing;
         }
 
-        // A game that closes within a minute was a misclick or a crash, not play: it counts as a launch, adds no time.
-        if (endedUtc - startedUtc < MinimumSession)
-        {
-            game.RecordLaunch(endedUtc);
-            await games.UpdateAsync(game);
-            return;
-        }
+        var minimum = PlaySession.MinimumShown;
+        var wasCounted = existing is not null && existing.Duration >= minimum;
+        var before = wasCounted ? existing!.Duration : TimeSpan.Zero;
 
-        var session = PlaySession.Start(gameId, startedUtc);
+        var session = existing ?? PlaySession.Start(gameId, startedUtc);
         session.End(endedUtc);
-        game.RecordSession(session);
+        var counted = session.Duration >= minimum;
+
+        game.TotalPlaytime += (counted ? session.Duration : TimeSpan.Zero) - before;
+        if (counted && !wasCounted)
+        {
+            game.LaunchCount++;
+        }
+
+        if (counted && (game.LastPlayedAtUtc is null || endedUtc > game.LastPlayedAtUtc))
+        {
+            game.LastPlayedAtUtc = endedUtc;
+        }
+
         await games.UpdateAsync(game);
         if (sessions is not null)
         {
-            await sessions.AddAsync([session]);
+            if (existing is null)
+            {
+                await sessions.AddAsync([session]);
+            }
+            else
+            {
+                await sessions.UpdateAsync(session);
+            }
+        }
+
+        return session;
+    }
+
+    private async Task<PlaySession?> SaveAndAnnounceAsync(Guid gameId, PlaySession? existing, DateTime startedUtc, DateTime endedUtc)
+    {
+        try
+        {
+            var saved = await SaveSessionAsync(gameId, existing, startedUtc, endedUtc);
+            AppLog.Info($"Saved the session for {gameId} ({(endedUtc - startedUtc).TotalSeconds:0} s)");
+            SessionSaved?.Invoke(this, gameId);
+            return saved;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Could not save the session for {gameId}", ex);
+            throw;
         }
     }
 
@@ -136,6 +176,8 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
         var ranLong = false;
         var lastActive = startedUtc;
         var notUnder = new HashSet<int>();
+        PlaySession? saved = null;
+        var savedSinceLastActive = false;
         AppLog.Info($"Timing game {gameId}: own program {(launched ? "started" : "none (Steam starts it)")}, watching {folder ?? "nothing"}");
 
         try
@@ -162,12 +204,21 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
                 if (active)
                 {
                     lastActive = now;
+                    savedSinceLastActive = false;
                 }
                 else
                 {
-                    // A program that started and quickly ended may be a launcher handing over to the game (or to Steam),
-                    // so until the game itself has shown up we keep waiting for it, up to StartWait.
+                    // Until the game itself has shown up, a program that started and quickly ended may be a launcher
+                    // handing over, so we keep waiting for it, up to StartWait.
                     var settled = seenInFolder || ranLong;
+                    if (settled && !savedSinceLastActive)
+                    {
+                        // The game has closed: save now so the numbers update at once. If it comes back within the
+                        // grace time (a restart), the same session is extended.
+                        saved = await SaveAndAnnounceAsync(gameId, saved, startedUtc, lastActive);
+                        savedSinceLastActive = true;
+                    }
+
                     if (settled ? now - lastActive > Grace : now - startedUtc > StartWait)
                     {
                         break;
@@ -184,19 +235,10 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
 
         AppLog.Info($"Timing ended for {gameId}: game seen in its folder {seenInFolder}, own program ran long {ranLong}, lasted {(lastActive - startedUtc).TotalSeconds:0} s");
 
-        // A game that never showed up leaves no session. One that did ends when its last program ended.
-        if (launched || seenInFolder)
+        // A program that started but never turned into a running game still leaves a (short) session.
+        if ((launched || seenInFolder) && !savedSinceLastActive)
         {
-            try
-            {
-                await RecordSessionAsync(gameId, startedUtc, lastActive);
-                AppLog.Info($"Saved the session for {gameId}");
-            }
-            catch (Exception ex)
-            {
-                AppLog.Error($"Could not save the session for {gameId}", ex);
-                throw;
-            }
+            await SaveAndAnnounceAsync(gameId, saved, startedUtc, lastActive);
         }
     }
 

@@ -136,4 +136,21 @@ public sealed class LibraryScannerTests : IDisposable
         var flagged = (await _games.ListAsync(new GameQuery())).Where(g => g.NeedsExecutableCheck).Select(g => g.Name);
         Assert.Equal(["Muddled"], flagged);
     }
+
+    [Fact]
+    public async Task A_cancelled_scan_stops_and_removes_nothing()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"AshenRoad\ashen.exe");
+        await _locations.AddAsync(dir.Path);
+        await _scanner.ScanAsync();
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _scanner.ScanAsync(cancelled.Token));
+
+        var all = await _games.ListAsync(new GameQuery(IncludeAll: true));
+        Assert.Single(all);
+        Assert.False(all[0].IsMissing);
+    }
 }

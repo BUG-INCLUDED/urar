@@ -12,6 +12,9 @@ public interface ISessionStore
     /// <summary>Saves finished sessions, for sample games.</summary>
     Task AddAsync(IReadOnlyList<Urar.Domain.Sessions.PlaySession> sessions, CancellationToken ct = default);
 
+    /// <summary>Saves the new end of a session that is still being timed (a game that restarted within a few seconds).</summary>
+    Task UpdateAsync(Urar.Domain.Sessions.PlaySession session, CancellationToken ct = default) => Task.CompletedTask;
+
     /// <summary>Deletes every saved session of one game.</summary>
     Task RemoveForGameAsync(Guid gameId, CancellationToken ct = default) => Task.CompletedTask;
 }
@@ -68,6 +71,8 @@ public static class StatisticsCalculator
 
     public static LibraryStatistics Compute(IReadOnlyList<Game> games, IReadOnlyList<SessionSlice> sessions, DateTime nowUtc, StatsRange range = StatsRange.All, int top = 6)
     {
+        // Every session is saved, but only ones of a minute or more are shown and counted.
+        sessions = sessions.Where(s => s.Duration >= Urar.Domain.Sessions.PlaySession.MinimumShown).ToList();
         var byId = games.ToDictionary(g => g.Id);
         var days = Days(range);
         var windowed = days > 0;

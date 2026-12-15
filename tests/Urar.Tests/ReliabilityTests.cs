@@ -97,7 +97,7 @@ public sealed class ReliabilityTests : IDisposable
     }
 
     [Fact]
-    public async Task A_launch_under_a_minute_counts_as_a_launch_but_adds_no_time_and_a_minute_counts_as_play()
+    public async Task A_session_under_a_minute_is_saved_but_not_counted_and_a_minute_counts()
     {
         using var db = new TestDbFactory();
         var games = new GameRepository(db);
@@ -110,13 +110,80 @@ public sealed class ReliabilityTests : IDisposable
         await launcher.RecordSessionAsync(game.Id, start, start.AddSeconds(59));
         var afterShort = (await games.GetAsync(game.Id))!;
         Assert.Equal(TimeSpan.Zero, afterShort.TotalPlaytime);
-        Assert.Equal(1, afterShort.LaunchCount);
-        Assert.Empty(await sessions.ListAsync());
+        Assert.Equal(0, afterShort.LaunchCount);
+        Assert.Null(afterShort.LastPlayedAtUtc);
+        Assert.Single(await sessions.ListAsync());
 
-        await launcher.RecordSessionAsync(game.Id, start, start.AddSeconds(60));
+        await launcher.RecordSessionAsync(game.Id, start.AddHours(1), start.AddHours(1).AddSeconds(60));
         var afterLong = (await games.GetAsync(game.Id))!;
         Assert.Equal(TimeSpan.FromMinutes(1), afterLong.TotalPlaytime);
-        Assert.Equal(2, afterLong.LaunchCount);
-        Assert.Single(await sessions.ListAsync());
+        Assert.Equal(1, afterLong.LaunchCount);
+        Assert.Equal(2, (await sessions.ListAsync()).Count);
+    }
+
+    [Fact]
+    public async Task A_game_that_restarts_extends_the_same_session()
+    {
+        using var db = new TestDbFactory();
+        var games = new GameRepository(db);
+        var sessions = new SessionStore(db);
+        var launcher = new GameLauncher(games, sessions);
+        var game = new Game { Name = "Restarts" };
+        await games.AddAsync(game);
+        var start = new DateTime(2026, 12, 8, 20, 0, 0, DateTimeKind.Utc);
+
+        var saved = await launcher.SaveSessionAsync(game.Id, null, start, start.AddSeconds(30));
+        Assert.Equal(TimeSpan.Zero, (await games.GetAsync(game.Id))!.TotalPlaytime);
+
+        saved = await launcher.SaveSessionAsync(game.Id, saved, start, start.AddSeconds(90));
+        var mid = (await games.GetAsync(game.Id))!;
+        Assert.Equal(TimeSpan.FromSeconds(90), mid.TotalPlaytime);
+        Assert.Equal(1, mid.LaunchCount);
+
+        await launcher.SaveSessionAsync(game.Id, saved, start, start.AddMinutes(10));
+        var end = (await games.GetAsync(game.Id))!;
+        Assert.Equal(TimeSpan.FromMinutes(10), end.TotalPlaytime);
+        Assert.Equal(1, end.LaunchCount);
+        Assert.Equal(start.AddMinutes(10), end.LastPlayedAtUtc);
+        Assert.Equal(TimeSpan.FromMinutes(10), Assert.Single(await sessions.ListAsync()).Duration);
+    }
+
+    [Fact]
+    public void Statistics_ignore_sessions_under_a_minute()
+    {
+        var game = new Game { Name = "A", TotalPlaytime = TimeSpan.FromHours(1) };
+        var now = new DateTime(2026, 12, 15, 12, 0, 0, DateTimeKind.Utc);
+        var slices = new[]
+        {
+            new Urar.Application.Statistics.SessionSlice(game.Id, now.AddDays(-1), TimeSpan.FromSeconds(30)),
+            new Urar.Application.Statistics.SessionSlice(game.Id, now.AddDays(-1), TimeSpan.FromHours(1)),
+        };
+
+        var stats = Urar.Application.Statistics.StatisticsCalculator.Compute([game], slices, now, Urar.Application.Statistics.StatsRange.Week);
+
+        Assert.Equal(1, stats.Launches);
+    }
+
+    [Fact]
+    public async Task Library_filters_follow_the_30_and_90_day_rules_with_no_minimum_play_time()
+    {
+        using var db = new TestDbFactory();
+        var games = new GameRepository(db);
+        var now = DateTime.UtcNow;
+        await games.AddAsync(new Game { Name = "Recent", LastPlayedAtUtc = now.AddDays(-5), TotalPlaytime = TimeSpan.FromMinutes(1), LaunchCount = 1 });
+        await games.AddAsync(new Game { Name = "Old", LastPlayedAtUtc = now.AddDays(-120), TotalPlaytime = TimeSpan.FromMinutes(2), LaunchCount = 1 });
+        await games.AddAsync(new Game { Name = "Never" });
+
+        var playing = await games.ListAsync(new Urar.Application.Games.GameQuery(Filter: Urar.Application.Games.LibraryFilter.Playing));
+        var abandoned = await games.ListAsync(new Urar.Application.Games.GameQuery(Filter: Urar.Application.Games.LibraryFilter.Abandoned));
+        var backlog = await games.ListAsync(new Urar.Application.Games.GameQuery(Filter: Urar.Application.Games.LibraryFilter.Backlog));
+        var counts = await games.GetCountsAsync();
+
+        Assert.Equal(["Recent"], playing.Select(g => g.Name).ToArray());
+        Assert.Equal(["Old"], abandoned.Select(g => g.Name).ToArray());
+        Assert.Equal(["Never"], backlog.Select(g => g.Name).ToArray());
+        Assert.Equal(1, counts.Playing);
+        Assert.Equal(1, counts.Abandoned);
+        Assert.Equal(1, counts.Backlog);
     }
 }

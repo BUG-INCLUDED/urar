@@ -214,16 +214,6 @@ public class Game
         LastPlayedAtUtc = null;
     }
 
-    /// <summary>Counts a launch that was too short to be play: no time is added.</summary>
-    public void RecordLaunch(DateTime whenUtc)
-    {
-        LaunchCount++;
-        if (LastPlayedAtUtc is null || whenUtc > LastPlayedAtUtc)
-        {
-            LastPlayedAtUtc = whenUtc;
-        }
-    }
-
     /// <summary>Adds a finished session to the game's totals.</summary>
     public void RecordSession(PlaySession session)
     {

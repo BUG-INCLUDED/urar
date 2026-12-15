@@ -14,7 +14,10 @@ All notable changes to URAR are written here. The format follows [Keep a Changel
 ### Changed
 - Discover is removed for now and may come back later.
 - Epic Games is read from installed games only, with no web calls.
-- Games shorter than a minute no longer add play time.
+- Every play session is saved; only sessions of a minute or more are shown and counted.
+- Playing means played in the last 30 days and Abandoned means untouched for 90 days, with no minimum play time.
+- The Library draws only the games on screen, so large collections stay smooth.
 
 ### Fixed
+- Play time now updates as soon as a game closes.
 - Time for games started through Steam is now counted after the launcher hands over to the game.

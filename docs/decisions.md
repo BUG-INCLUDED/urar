@@ -209,6 +209,12 @@ A running record of what was decided and why. Newer decisions replace older ones
 - `THIRD-PARTY-NOTICES.md` lists every component and its licence; `CHANGELOG.md` follows Keep a Changelog; the version shows in Settings, Maintenance.
 - Not done yet: `dotnet format` check in CI (the code has never been formatted by the tool), code signing, installer.
 
+## Library and play sessions (batch 5)
+- Every play session is saved as it happened, short or long. Only sessions of at least a minute (`PlaySession.MinimumShown`) add play time, a launch and "last played" to a game and appear in Statistics, so the limit can change later without losing anything.
+- Statuses have no minimum play time: Playing = played in the last 30 days, Abandoned = last played more than 90 days ago, Finished only when marked, Backlog = never launched (a run under a minute leaves a game in Backlog).
+- When the last program of a game closes, the session is saved at once and the Library refreshes. If the game comes back within 20 seconds (a restart or a launcher hand-over) the same session is extended, not duplicated.
+- The Library is virtualised: the list uses an `ItemsRepeater`, and the grid is cut into rows (`GameRowViewModel`) that an `ItemsRepeater` draws only when visible. Covers load when a card is first drawn and only the most recent 150 stay in memory (`CoverCache`).
+
 ## Backlog (open items)
 
 - No automated UI tests for the new screens.

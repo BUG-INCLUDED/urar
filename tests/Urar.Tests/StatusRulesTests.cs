@@ -25,10 +25,20 @@ public class StatusRulesTests
         Assert.Equal(EffectiveStatus.Abandoned, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-91), TotalPlaytime = TimeSpan.FromHours(1) }));
 
     [Fact]
-    public void A_launch_of_a_few_seconds_is_not_playing_or_abandoned()
+    public void There_is_no_minimum_play_time_only_the_dates_decide()
     {
-        Assert.Equal(EffectiveStatus.None, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-1), TotalPlaytime = TimeSpan.FromSeconds(40) }));
-        Assert.Equal(EffectiveStatus.None, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-200), TotalPlaytime = TimeSpan.FromMinutes(1) }));
+        // Only sessions of a minute or more ever set "last played", so a game with a date has really been played.
+        Assert.Equal(EffectiveStatus.Playing, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-1), TotalPlaytime = TimeSpan.FromMinutes(1) }));
+        Assert.Equal(EffectiveStatus.Abandoned, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-200), TotalPlaytime = TimeSpan.FromMinutes(1) }));
+    }
+
+    [Fact]
+    public void The_30_and_90_day_edges()
+    {
+        Assert.Equal(EffectiveStatus.Playing, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-30) }));
+        Assert.Equal(EffectiveStatus.None, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-30).AddMinutes(-1) }));
+        Assert.Equal(EffectiveStatus.None, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-90) }));
+        Assert.Equal(EffectiveStatus.Abandoned, Of(new Game { Name = "G", LastPlayedAtUtc = Now.AddDays(-90).AddMinutes(-1) }));
     }
 
     [Fact]

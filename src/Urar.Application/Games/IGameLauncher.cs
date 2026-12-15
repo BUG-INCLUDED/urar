@@ -9,4 +9,7 @@ public sealed record LaunchResult(bool Started, string? Error, Task? Finished);
 public interface IGameLauncher
 {
     Task<LaunchResult> LaunchAsync(Game game, CancellationToken ct = default);
+
+    /// <summary>Raised (on any thread) each time a game's play session is saved, with the game's id.</summary>
+    event EventHandler<Guid>? SessionSaved;
 }

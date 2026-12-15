@@ -45,6 +45,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
         _dialogs = dialogs;
         _repository = repository;
         _launcher = launcher;
+        // The numbers update the moment a game closes, not after the short wait for a restart.
+        _launcher.SessionSaved += (_, id) => Avalonia.Threading.Dispatcher.UIThread.Post(async () => await RefreshAfterSessionAsync(id));
         _artwork = artwork;
         _picker = picker;
         Collections =
@@ -76,6 +78,20 @@ public sealed partial class LibraryViewModel : ViewModelBase
     public event Action? FilterSelected;
 
     public ObservableCollection<GameCardViewModel> Games { get; } = [];
+
+    /// <summary>The same games cut into rows of <see cref="GridColumns"/>. The grid shows these, so only visible rows are drawn.</summary>
+    public ObservableCollection<GameRowViewModel> GameRows { get; } = [];
+
+    private void RebuildRows()
+    {
+        var columns = Math.Max(1, GridColumns);
+        var all = Games.ToList();
+        GameRows.Clear();
+        for (var i = 0; i < all.Count; i += columns)
+        {
+            GameRows.Add(new GameRowViewModel(all.GetRange(i, Math.Min(columns, all.Count - i))));
+        }
+    }
     public IReadOnlyList<SidebarItemViewModel> Collections { get; }
     public ObservableCollection<SidebarItemViewModel> Tags { get; } = [];
 
@@ -274,7 +290,12 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
         var columns = Math.Max(1, (int)Math.Floor((usable + gap) / (CardWidth + gap)));
         var width = Math.Max(80, Math.Floor(usable / columns - gap));
-        GridColumns = columns;
+        if (columns != GridColumns)
+        {
+            GridColumns = columns;
+            RebuildRows();
+        }
+
         if (Math.Abs(width - _effectiveWidth) < 0.5)
         {
             return;
@@ -329,13 +350,18 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 {
                     _running.Remove(game.Id);
                     Say(string.Empty);
-                    await ReloadAsync();
-                    if (_selectedId == game.Id && await _repository.GetAsync(game.Id) is { } fresh)
-                    {
-                        SelectedDetails = CreateDetails(fresh);
-                    }
+                    await RefreshAfterSessionAsync(game.Id);
                 });
             });
+        }
+    }
+
+    private async Task RefreshAfterSessionAsync(Guid id)
+    {
+        await ReloadAsync();
+        if (_selectedId == id && await _repository.GetAsync(id) is { } fresh)
+        {
+            SelectedDetails = CreateDetails(fresh);
         }
     }
 
@@ -712,6 +738,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 card.SetSize(_effectiveWidth > 0 ? _effectiveWidth : CardWidth);
                 Games.Add(card);
             }
+
+            RebuildRows();
 
             ApplyCounts(counts);
             ApplyTags(tagCounts, active?.Tag);

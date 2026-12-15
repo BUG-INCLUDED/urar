@@ -5,12 +5,6 @@ public enum EffectiveStatus { None, Playing, Abandoned, Finished }
 
 public static class StatusRules
 {
-    /// <summary>
-    /// A game needs this much play time in total before it counts as played. A launch that lasts seconds
-    /// (a failed start, a launcher that handed over) is not "playing" and not "abandoned".
-    /// </summary>
-    public static readonly TimeSpan MinPlaytime = TimeSpan.FromMinutes(5);
-
     /// <summary>A game played within this long is being played.</summary>
     public static readonly TimeSpan PlayingWithin = TimeSpan.FromDays(30);
 
@@ -28,7 +22,7 @@ public static class StatusRules
             return EffectiveStatus.Finished;
         }
 
-        if (game.LastPlayedAtUtc is not { } last || game.TotalPlaytime < MinPlaytime)
+        if (game.LastPlayedAtUtc is not { } last)
         {
             return EffectiveStatus.None;
         }

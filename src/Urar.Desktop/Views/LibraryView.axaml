@@ -5,6 +5,45 @@
              xmlns:c="using:Urar.Desktop.Controls"
              x:Class="Urar.Desktop.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="CardTemplate" x:DataType="vm:GameCardViewModel">
+                <Button Classes="card" Command="{Binding SelectCommand}" Width="{Binding CardWidth}" Margin="0,0,14,16" ToolTip.Tip="{Binding Name}">
+                  <Border Classes="tile" Classes.selected="{Binding IsSelected}">
+                    <StackPanel>
+                      <Border Height="{Binding CoverHeight}" ClipToBounds="True" Background="{Binding FrameBrush}">
+                        <Grid>
+                          <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
+                          <TextBlock Text="{Binding CoverTitle}" IsVisible="{Binding !HasCover}" VerticalAlignment="Bottom" Margin="10"
+                                     FontSize="14" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="#F4F4F5" />
+                          <Border Classes="badge" IsVisible="{Binding HasBadge}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+                            <TextBlock Text="{Binding BadgeText}" />
+                          </Border>
+                          <Button Classes="heart" Classes.on="{Binding IsFavorite}" Command="{Binding ToggleFavoriteCommand}"
+                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip.Tip="Favourite">
+                            <Panel>
+                              <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
+                                    Stroke="#F4F4F5" StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform"
+                                    IsVisible="{Binding !IsFavorite}" />
+                              <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
+                                    Fill="#F4F4F5" Width="14" Height="14" Stretch="Uniform"
+                                    IsVisible="{Binding IsFavorite}" />
+                            </Panel>
+                          </Button>
+                        </Grid>
+                      </Border>
+                      <StackPanel Spacing="3" Margin="12,10,12,12">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding Options.GridShowTitle}" MinHeight="38"
+                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding DeveloperText}" FontSize="13" Foreground="{DynamicResource Text3Brush}"
+                                   IsVisible="{Binding Options.GridShowDeveloper}" MinHeight="18" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        <TextBlock Classes="mono" Text="{Binding PlaytimeText}" FontSize="12" Foreground="{DynamicResource Text3Brush}"
+                                   IsVisible="{Binding Options.GridShowPlaytime}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </Button>
+              </DataTemplate>
+  </UserControl.Resources>
   <Panel>
   <!-- Games on the left; the selected game's details in a full-height panel on the right. -->
   <Grid x:Name="SplitGrid" IsVisible="{Binding !IsEditing}">
@@ -45,55 +84,28 @@
 
       <ScrollViewer x:Name="GamesScroll" Grid.Row="2">
         <Panel>
-          <ItemsControl ItemsSource="{Binding Games}" IsVisible="{Binding !IsList}" ContextRequested="OnCardContextRequested">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:GameCardViewModel">
-                <Button Classes="card" Command="{Binding SelectCommand}" Width="{Binding CardWidth}" Margin="0,0,14,16" ToolTip.Tip="{Binding Name}">
-                  <Border Classes="tile" Classes.selected="{Binding IsSelected}">
-                    <StackPanel>
-                      <Border Height="{Binding CoverHeight}" ClipToBounds="True" Background="{Binding FrameBrush}">
-                        <Grid>
-                          <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
-                          <TextBlock Text="{Binding CoverTitle}" IsVisible="{Binding !HasCover}" VerticalAlignment="Bottom" Margin="10"
-                                     FontSize="14" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="#F4F4F5" />
-                          <Border Classes="badge" IsVisible="{Binding HasBadge}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
-                            <TextBlock Text="{Binding BadgeText}" />
-                          </Border>
-                          <Button Classes="heart" Classes.on="{Binding IsFavorite}" Command="{Binding ToggleFavoriteCommand}"
-                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip.Tip="Favourite">
-                            <Panel>
-                              <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
-                                    Stroke="#F4F4F5" StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform"
-                                    IsVisible="{Binding !IsFavorite}" />
-                              <Path Data="M12,3 l2.7,5.6 l6.1,0.9 l-4.4,4.3 l1,6.1 L12,17 l-5.4,2.9 l1,-6.1 L3.2,9.5 l6.1,-0.9 z"
-                                    Fill="#F4F4F5" Width="14" Height="14" Stretch="Uniform"
-                                    IsVisible="{Binding IsFavorite}" />
-                            </Panel>
-                          </Button>
-                        </Grid>
-                      </Border>
-                      <StackPanel Spacing="3" Margin="12,10,12,12">
-                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" IsVisible="{Binding Options.GridShowTitle}" MinHeight="38"
-                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding DeveloperText}" FontSize="13" Foreground="{DynamicResource Text3Brush}"
-                                   IsVisible="{Binding Options.GridShowDeveloper}" MinHeight="18" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                        <TextBlock Classes="mono" Text="{Binding PlaytimeText}" FontSize="12" Foreground="{DynamicResource Text3Brush}"
-                                   IsVisible="{Binding Options.GridShowPlaytime}" />
-                      </StackPanel>
-                    </StackPanel>
-                  </Border>
-                </Button>
+          <ItemsRepeater ItemsSource="{Binding GameRows}" IsVisible="{Binding !IsList}" ContextRequested="OnCardContextRequested">
+            <ItemsRepeater.Layout>
+              <StackLayout Spacing="0" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+              <DataTemplate x:DataType="vm:GameRowViewModel">
+                <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                </ItemsControl>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </ItemsRepeater.ItemTemplate>
+          </ItemsRepeater>
 
-          <ItemsControl ItemsSource="{Binding Games}" IsVisible="{Binding IsList}" ContextRequested="OnCardContextRequested">
-            <ItemsControl.ItemTemplate>
+          <ItemsRepeater ItemsSource="{Binding Games}" IsVisible="{Binding IsList}" ContextRequested="OnCardContextRequested">
+            <ItemsRepeater.Layout>
+              <StackLayout Spacing="0" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
               <DataTemplate x:DataType="vm:GameCardViewModel">
                 <Button Classes="card" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,10" ToolTip.Tip="{Binding Name}">
                   <Border Classes="tile" Classes.selected="{Binding IsSelected}" Padding="14,12">
@@ -131,8 +143,8 @@
                   </Border>
                 </Button>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </ItemsRepeater.ItemTemplate>
+          </ItemsRepeater>
 
           <TextBlock Text="No games here." IsVisible="{Binding ShowEmptyHint}" Foreground="{DynamicResource Text3Brush}"
                      HorizontalAlignment="Center" Margin="0,60,0,0" />
