@@ -87,9 +87,9 @@ internal sealed class ReviewWindow : Window
     private readonly TextBox _query = new() { PlaceholderText = "Search by name", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ListBox _results = new() { Height = 240 };
     private readonly TextBlock _status = new() { FontSize = TypeScale.Caption, TextWrapping = TextWrapping.Wrap };
-    private readonly Button _use = new() { Content = "Use this match", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = false };
-    private readonly Button _skip = new() { Content = "Skip", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly Button _stop = new() { Content = "Stop", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly Button _use = new() { Content = "Use this match", IsEnabled = false };
+    private readonly Button _skip = new() { Content = "Skip" };
+    private readonly Button _stop = new() { Content = "Stop" };
 
     private IReadOnlyList<MetadataMatch> _found = [];
     private int _index;
@@ -109,7 +109,7 @@ internal sealed class ReviewWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = WindowParts.Page;
 
-        var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(16, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        var find = new Button { Content = "Search" };
         find.Click += async (_, _) => await RunSearchAsync();
         _query.KeyDown += async (_, e) =>
         {
@@ -244,7 +244,7 @@ internal sealed class MatchWindow : Window
     private readonly TextBox _query = new() { PlaceholderText = "Game name", Height = 40, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ListBox _results = new() { Height = 260 };
     private readonly TextBlock _status = new() { FontSize = TypeScale.Caption, Foreground = WindowParts.Grey, TextWrapping = TextWrapping.Wrap };
-    private readonly Button _use = new() { Content = "Use this match", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = false };
+    private readonly Button _use = new() { Content = "Use this match", IsEnabled = false };
     private IReadOnlyList<MetadataMatch> _found = [];
 
     public MatchWindow(string gameName, IReadOnlyList<(string Id, string Name)> sources, Func<string, string, Task<IReadOnlyList<MetadataMatch>>> search)
@@ -262,7 +262,7 @@ internal sealed class MatchWindow : Window
         Background = WindowParts.Page;
         _query.Text = gameName;
 
-        var find = new Button { Content = "Search", Height = 40, Padding = new Thickness(16, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        var find = new Button { Content = "Search" };
         find.Click += async (_, _) => await RunSearchAsync();
         _query.KeyDown += async (_, e) =>
         {
@@ -283,7 +283,7 @@ internal sealed class MatchWindow : Window
             }
         };
 
-        var cancel = new Button { Content = "Cancel", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        var cancel = new Button { Content = "Cancel" };
         cancel.Click += (_, _) => Close(null);
 
         var searchRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
@@ -362,11 +362,11 @@ internal sealed class ConfirmWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = WindowParts.Page;
 
-        var confirm = new Button { Content = confirmText, Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        var confirm = new Button { Content = confirmText };
         confirm.Classes.Add("primary");
         confirm.Click += (_, _) => Close(true);
 
-        var cancel = new Button { Content = "Cancel", Height = 40, Padding = new Thickness(22, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        var cancel = new Button { Content = "Cancel" };
         cancel.Click += (_, _) => Close(false);
 
         Content = new StackPanel

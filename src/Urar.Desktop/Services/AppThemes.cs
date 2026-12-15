@@ -100,11 +100,17 @@ public static class AppThemes
         }
     }
 
-    /// <summary>Five greys for the stacked chart, lightest to darkest on dark themes and the other way round on Light.</summary>
-    public static IBrush[] ChartGreys()
+    /// <summary>
+    /// Six tame, dusty colours (slate blue, sage, sand, rose, teal, mauve). Each has a deeper twin for the Light theme.
+    /// A colour is only used for one kind of thing on a page, so it always means the same.
+    /// </summary>
+    public static IBrush[] ChartColors()
     {
-        string[] dark = ["#F0F0F0", "#BDBDBD", "#8C8C8C", "#5E5E5E", "#3A3A3A"];
-        string[] light = ["#1E1E22", "#4A4A50", "#76767E", "#A4A4AB", "#CFCFD3"];
+        string[] dark = ["#7C93B5", "#86A58A", "#C2A878", "#B58590", "#6FA3A0", "#9A8AB5"];
+        string[] light = ["#4F6A91", "#5B8060", "#8F7340", "#8F5A66", "#3F7C79", "#6E5C8F"];
         return (Current.IsLight ? light : dark).Select(h => (IBrush)new SolidColorBrush(Color.Parse(h))).ToArray();
     }
+
+    /// <summary>The grey for "Other" in the chart, which is no one genre.</summary>
+    public static IBrush OtherColor() => new SolidColorBrush(Color.Parse(Current.IsLight ? "#A4A4AB" : "#5E5E5E"));
 }

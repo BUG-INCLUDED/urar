@@ -6,25 +6,25 @@
   <UserControl.Resources>
     <DataTemplate x:Key="BarRow" x:DataType="vm:StatBarViewModel">
       <StackPanel Margin="0,0,0,8" Spacing="4">
-        <Button Command="{Binding OpenCommand}" Background="Transparent" BorderThickness="0" Padding="0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <Button Command="{Binding OpenCommand}" Background="Transparent" BorderThickness="0" Padding="0,4" Height="NaN" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
             <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" />
           </Grid>
         </Button>
-        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" Foreground="{Binding Accent}" Background="{DynamicResource Surface3Brush}" />
       </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="CompareRow" x:DataType="vm:CompareRowViewModel">
       <StackPanel Margin="0,0,0,8" Spacing="4">
-        <Button Command="{Binding OpenCommand}" Background="Transparent" BorderThickness="0" Padding="0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <Button Command="{Binding OpenCommand}" Background="Transparent" BorderThickness="0" Padding="0,4" Height="NaN" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
             <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
             <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Text2Brush}" />
             <TextBlock Grid.Column="2" Width="170" Text="{Binding Change}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}" TextAlignment="Right" VerticalAlignment="Center" />
           </Grid>
         </Button>
-        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" />
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" Height="6" Foreground="{Binding Accent}" Background="{DynamicResource Surface3Brush}" />
       </StackPanel>
     </DataTemplate>
   </UserControl.Resources>
@@ -84,7 +84,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ChartColumn">
                 <StackPanel Margin="4,0" ToolTip.Tip="{Binding Tip}">
-                  <Border Height="150" Background="Transparent">
+                  <Border Height="150" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
                     <ItemsControl ItemsSource="{Binding Segments}" VerticalAlignment="Bottom">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ChartSegment">

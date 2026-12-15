@@ -25,7 +25,7 @@ internal static class WindowParts
 
     public static Button Action(string text)
     {
-        var b = new Button { Content = text, Height = 36, Padding = new Thickness(16, 0), VerticalContentAlignment = VerticalAlignment.Center };
+        var b = new Button { Content = text };
         return b;
     }
 }

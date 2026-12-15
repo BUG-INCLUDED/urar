@@ -94,7 +94,7 @@
                    Text="{Binding Library.SearchText}">
             <TextBox.InnerRightContent>
               <Button Content="✕" Command="{Binding Library.ClearSearchCommand}" IsVisible="{Binding Library.HasSearchText}"
-                      Background="Transparent" BorderThickness="0" Padding="8,4" />
+                      Background="Transparent" BorderThickness="0" Padding="8,4" Height="28" />
             </TextBox.InnerRightContent>
           </TextBox>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding IsLibrary}">

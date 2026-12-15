@@ -36,7 +36,30 @@
       <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
     </Style>
 
+    <!-- One button look for the whole app: the outlined button from Settings. Classes below change colour or shape only where they need to. -->
+    <Style Selector="Button">
+      <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Surface3Brush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+
     <Style Selector="Button.nav">
+      <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
       <Setter Property="Height" Value="40" />
@@ -85,6 +108,7 @@
     </Style>
 
     <Style Selector="Button.card">
+      <Setter Property="Height" Value="NaN" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="0" />
@@ -153,6 +177,7 @@
     </Style>
 
     <Style Selector="Button.primary">
+      <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Background" Value="{DynamicResource TextBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource BgBrush}" />
       <Setter Property="Height" Value="44" />
@@ -167,6 +192,7 @@
     </Style>
 
     <Style Selector="Button.heart">
+      <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Width" Value="28" />
       <Setter Property="Height" Value="28" />
       <Setter Property="Padding" Value="0" />
@@ -184,6 +210,7 @@
     </Style>
 
     <Style Selector="Button.iconbtn">
+      <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Width" Value="44" />
       <Setter Property="Height" Value="44" />
       <Setter Property="Padding" Value="0" />
@@ -277,6 +304,7 @@
       <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
     </Style>
     <Style Selector="Button.themecard">
+      <Setter Property="Height" Value="NaN" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="BorderThickness" Value="0" />

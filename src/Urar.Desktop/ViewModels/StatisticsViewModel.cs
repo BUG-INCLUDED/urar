@@ -13,8 +13,9 @@ namespace Urar.Desktop.ViewModels;
 /// <summary>Where a click on a statistic should lead in the Library.</summary>
 public sealed record LibraryLink(string? Genre = null, string? Developer = null, Guid? GameId = null);
 
-public sealed class StatBarViewModel(string label, string value, double fraction, Action? open = null)
+public sealed class StatBarViewModel(string label, string value, double fraction, IBrush accent, Action? open = null)
 {
+    public IBrush Accent { get; } = accent;
     public string Label { get; } = label;
     public string Value { get; } = value;
     public double Fraction { get; } = fraction;
@@ -22,8 +23,9 @@ public sealed class StatBarViewModel(string label, string value, double fraction
 }
 
 /// <summary>One genre in the comparison: bar, hours and share, and how it changed against the period before.</summary>
-public sealed class CompareRowViewModel(string label, string value, string change, double fraction, Action? open)
+public sealed class CompareRowViewModel(string label, string value, string change, double fraction, IBrush accent, Action? open)
 {
+    public IBrush Accent { get; } = accent;
     public string Label { get; } = label;
     public string Value { get; } = value;
     public string Change { get; } = change;
@@ -43,8 +45,8 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 {
     private const double ChartHeight = 150;
 
-    /// <summary>Monochrome: five greys, one per genre in the chart. They follow the theme, so they are read on every load.</summary>
-    private IBrush[] Greys { get; set; } = AppThemes.ChartGreys();
+    /// <summary>Muted colours, one per genre in the chart and one per kind of bar. They follow the theme, so they are read on every load.</summary>
+    private IBrush[] Palette { get; set; } = AppThemes.ChartColors();
 
     private readonly IGameRepository _games;
     private readonly ISessionStore _sessions;
@@ -106,7 +108,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 
     public async Task LoadAsync()
     {
-        Greys = AppThemes.ChartGreys();
+        Palette = AppThemes.ChartColors();
         try
         {
             _library = await _games.ListAsync(new GameQuery());
@@ -149,11 +151,11 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         LongestSession = s.LongestSession > TimeSpan.Zero ? $"Longest {Hours(s.LongestSession)}" : string.Empty;
         DataNote = DataNoteFor(s, range);
 
-        Fill(TopGames, s.TopGames, hours: true, row => ToGame(row.Label));
+        Fill(TopGames, s.TopGames, hours: true, Palette[0], row => ToGame(row.Label));
         FillCompare(s, period);
-        Fill(StudiosByHours, s.StudiosByHours, hours: true, row => new LibraryLink(Developer: row.Label));
-        Fill(GenreMakeup, s.GenreMakeup, hours: false, row => new LibraryLink(Genre: row.Label));
-        Fill(StatusMakeup, s.StatusMakeup, hours: false);
+        Fill(StudiosByHours, s.StudiosByHours, hours: true, Palette[1], row => new LibraryLink(Developer: row.Label));
+        Fill(GenreMakeup, s.GenreMakeup, hours: false, Palette[5], row => new LibraryLink(Genre: row.Label));
+        Fill(StatusMakeup, s.StatusMakeup, hours: false, Palette[2]);
         BuildChart(s);
     }
 
@@ -189,6 +191,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
                 $"{Hours(TimeSpan.FromHours(r.Hours))} · {r.Share * 100:0}%",
                 change,
                 r.Fraction,
+                Palette[4],
                 () => OpenInLibrary?.Invoke(link)));
         }
     }
@@ -206,7 +209,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 
         for (var i = 0; i < s.ChartGenres.Count; i++)
         {
-            Legend.Add(new LegendItem(s.ChartGenres[i], Greys[i % Greys.Length]));
+            Legend.Add(new LegendItem(s.ChartGenres[i], GenreBrush(s.ChartGenres[i], i)));
         }
 
         foreach (var bucket in s.Chart)
@@ -216,13 +219,17 @@ public sealed partial class StatisticsViewModel : ViewModelBase
             {
                 if (bucket.ByGenre[i] > 0)
                 {
-                    segments.Add(new ChartSegment(Math.Max(1, bucket.ByGenre[i] / max * ChartHeight), Greys[i % Greys.Length]));
+                    segments.Add(new ChartSegment(Math.Max(1, bucket.ByGenre[i] / max * ChartHeight), GenreBrush(s.ChartGenres[i], i)));
                 }
             }
 
             Columns.Add(new ChartColumn(bucket.Label, $"{bucket.Title}: {Hours(TimeSpan.FromHours(bucket.Hours))}", segments));
         }
     }
+
+    /// <summary>"Other" is grey because it is no one genre; each real genre keeps its own colour.</summary>
+    private IBrush GenreBrush(string genre, int index) =>
+        genre is StatisticsCalculator.Other ? AppThemes.OtherColor() : Palette[index % Palette.Length];
 
     private static string Change(PeriodChange? change, string period, bool hours)
     {
@@ -246,7 +253,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         ? $"{Math.Max(1, (int)time.TotalMinutes)} min"
         : $"{time.TotalHours.ToString("0.#", CultureInfo.InvariantCulture)} h";
 
-    private void Fill(ObservableCollection<StatBarViewModel> target, IReadOnlyList<StatRow> rows, bool hours, Func<StatRow, LibraryLink?>? link = null)
+    private void Fill(ObservableCollection<StatBarViewModel> target, IReadOnlyList<StatRow> rows, bool hours, IBrush accent, Func<StatRow, LibraryLink?>? link = null)
     {
         target.Clear();
         foreach (var r in rows)
@@ -255,7 +262,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
             var value = hours ? Hours(TimeSpan.FromHours(r.Amount)) : r.Amount.ToString("0", CultureInfo.InvariantCulture);
             // "Other" and "No genre" are not one thing to open, so only real names lead somewhere.
             var destination = r.Label is StatisticsCalculator.Other ? null : link?.Invoke(r);
-            target.Add(new StatBarViewModel(r.Label, value + share, r.Fraction, destination is null ? null : () => OpenInLibrary?.Invoke(destination)));
+            target.Add(new StatBarViewModel(r.Label, value + share, r.Fraction, accent, destination is null ? null : () => OpenInLibrary?.Invoke(destination)));
         }
     }
 }
