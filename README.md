@@ -1,19 +1,43 @@
 # URAR (ⵓⵔⴰⵔ)
 
-A minimalist, monochrome Windows game library and metadata app. Free and open source (GPL-3.0). Early alpha.
+A minimalist, monochrome game library for Windows. It finds the games you already have, times how you play them, and shows it back as plain statistics. Free and open source (GPL-3.0).
+
+> **Status: early alpha.** It works, but expect rough edges and changes. Back up your library from Settings before updating.
+
+## What it does
+
+- **Library:** finds games from Steam, Epic Games, GOG and folders you choose. Grid and list views, search, filters and sorting. Your game files are never changed.
+- **Play time:** start a game from URAR and every session is timed exactly, even when a launcher opens first. Only sessions of a minute or more are shown and counted.
+- **Statistics:** hours by week, month or year, a genre breakdown, a comparison with the previous period, and click-through to the games behind each bar.
+- **Game details:** covers, genres, developers and dates from Steam and GOG, and from IGDB if you add your own free key.
+- **Backup:** one `.urar` file holds your library and artwork, with a checksum for every file.
+- **Local first:** no account and no tracking. Everything lives in `%LOCALAPPDATA%\UrarData`. Keys you add are stored encrypted for your Windows user.
 
 ## Build and run
 
-Requires the .NET 10 SDK.
+Requires Windows and the .NET 10 SDK.
 
 ```
 dotnet build
+dotnet test
 dotnet run --project src/Urar.Desktop
 ```
 
-## Layout
+## Project layout
 
-- `src/Urar.Domain`: entities and rules, no dependencies
-- `src/Urar.Application`: use cases and interfaces
-- `src/Urar.Desktop`: Avalonia UI
-- `docs/`: decisions
+| Folder | Purpose |
+| --- | --- |
+| `src/Urar.Domain` | Entities and rules, no dependencies |
+| `src/Urar.Application` | Use cases and interfaces |
+| `src/Urar.Data` | SQLite storage, scanning, metadata sources, backup |
+| `src/Urar.Desktop` | The Avalonia user interface |
+| `tests/Urar.Tests` | Automated tests |
+| `docs/` | Design decisions and how game details are chosen |
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem privately, read [SECURITY.md](SECURITY.md).
+
+## Licence
+
+GPL-3.0, see [LICENSE](LICENSE). Third-party components and fonts are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
