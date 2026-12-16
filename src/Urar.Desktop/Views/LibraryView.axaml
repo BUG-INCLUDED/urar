@@ -36,7 +36,7 @@
                                    TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding DeveloperText}" FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource Text3Brush}"
                                    IsVisible="{Binding Options.GridShowDeveloper}" MinHeight="18" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                        <TextBlock Classes="mono" Text="{Binding PlaytimeText}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}"
+                        <TextBlock Classes="num" Text="{Binding PlaytimeText}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}"
                                    IsVisible="{Binding Options.GridShowPlaytime}" />
                       </StackPanel>
                     </StackPanel>
@@ -60,7 +60,7 @@
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,20">
         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom">
           <TextBlock Text="Library" FontSize="{DynamicResource FontSizeDisplay}" FontWeight="Bold" />
-          <TextBlock Classes="mono" Text="{Binding CountText}" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+          <TextBlock Classes="num" Text="{Binding CountText}" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
           <Button Classes="seg" Command="{Binding ClearLinkFilterCommand}" IsVisible="{Binding HasLinkFilter}" VerticalAlignment="Bottom" Margin="0,0,0,4"
                   ToolTip.Tip="Show all games again">
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -149,9 +149,9 @@
                       <TextBlock Grid.Column="3" Margin="12,0,0,0" Width="170" Text="{Binding PublisherText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowPublisher}" />
                       <TextBlock Grid.Column="4" Margin="12,0,0,0" Width="100" Text="{Binding ReleaseText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowReleased}" />
                       <TextBlock Grid.Column="5" Margin="12,0,0,0" Width="130" Text="{Binding LastPlayedText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowLastPlayed}" />
-                      <TextBlock Grid.Column="6" Classes="mono" Margin="12,0,0,0" Width="80" Text="{Binding LaunchesText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" IsVisible="{Binding Columns.ShowLaunches}" />
+                      <TextBlock Grid.Column="6" Classes="num" Margin="12,0,0,0" Width="80" Text="{Binding LaunchesText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" IsVisible="{Binding Columns.ShowLaunches}" />
                       <TextBlock Grid.Column="7" Margin="12,0,0,0" Width="110" Text="{Binding BadgeText}" VerticalAlignment="Center" Foreground="{DynamicResource Text2Brush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Columns.ShowStatus}" />
-                      <TextBlock Grid.Column="8" Classes="mono" Margin="12,0,0,0" Width="110" Text="{Binding PlaytimeText}" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowPlayed}" />
+                      <TextBlock Grid.Column="8" Classes="num" Margin="12,0,0,0" Width="110" Text="{Binding PlaytimeText}" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Text3Brush}" IsVisible="{Binding Columns.ShowPlayed}" />
 
                       <Button Grid.Column="9" Margin="12,0,0,0" Classes="heart" Classes.on="{Binding IsFavorite}" Command="{Binding ToggleFavoriteCommand}"
                               HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Favourite" Background="{DynamicResource Surface3Brush}">

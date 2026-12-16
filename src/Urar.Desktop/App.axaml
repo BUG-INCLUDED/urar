@@ -13,9 +13,8 @@
     <SolidColorBrush x:Key="Text2Brush">#B4B4BA</SolidColorBrush>
     <SolidColorBrush x:Key="Text3Brush">#8A8A92</SolidColorBrush>
     <SolidColorBrush x:Key="PrimaryHoverBrush">#DADADE</SolidColorBrush>
-    <!-- One sans for all text and one mono for numbers and times only, both bundled so every PC looks the same. -->
+    <!-- One font, Inter, bundled so every PC looks the same. Numbers use its tabular figures so columns line up. -->
     <FontFamily x:Key="UiFont">avares://Urar.Desktop/Assets/Fonts#Inter, Segoe UI, sans-serif</FontFamily>
-    <FontFamily x:Key="MonoFont">avares://Urar.Desktop/Assets/Fonts#JetBrains Mono, Cascadia Mono, Consolas, monospace</FontFamily>
     <FontFamily x:Key="ContentControlThemeFontFamily">avares://Urar.Desktop/Assets/Fonts#Inter, Segoe UI, sans-serif</FontFamily>
     <!-- Errors: a dark brick red surface with a soft red-orange text, readable but not loud. -->
     <SolidColorBrush x:Key="ErrorBgBrush">#2A1512</SolidColorBrush>
@@ -298,8 +297,8 @@
       <Setter Property="Foreground" Value="#F4F4F5" />
       <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
     </Style>
-    <Style Selector="TextBlock.mono">
-      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+    <Style Selector="TextBlock.num">
+      <Setter Property="FontFeatures" Value="+tnum" />
     </Style>
     <Style Selector="Button.themecard">
       <Setter Property="Height" Value="NaN" />

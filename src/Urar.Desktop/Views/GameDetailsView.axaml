@@ -79,15 +79,15 @@
             <Grid ColumnDefinitions="*,*,*">
               <StackPanel Grid.Column="0" Spacing="8">
                 <TextBlock Text="Played" Foreground="{DynamicResource Text3Brush}" />
-                <TextBlock Classes="mono" Text="{Binding PlayedText}" FontWeight="Bold" />
+                <TextBlock Classes="num" Text="{Binding PlayedText}" FontWeight="Bold" />
               </StackPanel>
               <StackPanel Grid.Column="1" Spacing="8">
                 <TextBlock Text="Last played" Foreground="{DynamicResource Text3Brush}" />
-                <TextBlock Classes="mono" Text="{Binding LastPlayedText}" FontWeight="Bold" />
+                <TextBlock Classes="num" Text="{Binding LastPlayedText}" FontWeight="Bold" />
               </StackPanel>
               <StackPanel Grid.Column="2" Spacing="8">
                 <TextBlock Text="Launches" Foreground="{DynamicResource Text3Brush}" />
-                <TextBlock Classes="mono" Text="{Binding LaunchesText}" FontWeight="Bold" />
+                <TextBlock Classes="num" Text="{Binding LaunchesText}" FontWeight="Bold" />
               </StackPanel>
             </Grid>
           </Border>

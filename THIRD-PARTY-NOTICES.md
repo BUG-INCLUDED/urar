@@ -20,7 +20,6 @@ URAR is released under the GNU General Public License v3.0 (see `LICENSE`). It i
 | Font | Licence | Licence text |
 | --- | --- | --- |
 | Inter | SIL Open Font License 1.1 | `src/Urar.Desktop/Assets/Fonts/Inter-LICENSE.txt` |
-| JetBrains Mono | SIL Open Font License 1.1 | `src/Urar.Desktop/Assets/Fonts/JetBrainsMono-LICENSE.txt` |
 
 ## Used only to build and test
 

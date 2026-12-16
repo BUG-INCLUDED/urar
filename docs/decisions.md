@@ -142,7 +142,7 @@ A running record of what was decided and why. Newer decisions replace older ones
 
 - A range switch (7 days, 30 days, year, all time) drives the whole page. Shorter ranges count recorded sessions only; all time uses each game's total, which includes playtime brought in from Steam (Steam's hours have no dates).
 - Headline numbers (played, games played, launches) show the change against the period just before, except all time.
-- Hours-over-time chart: a column per day (week, month) or per month (year, all time, at most 24), stacked by the four biggest genres plus Other, in greys to keep the app monochrome.
+- Hours-over-time chart: a column per day (week, month) or per month (year, all time, at most 24), stacked by the four biggest genres plus Other, in six muted colours (Other stays grey).
 - Genre hours are split evenly across a game's genres, so shares add up to 100%. Games with no genre count as "No genre".
 - Not built: a habits grid (weekday and time of day), click-through from a bar to its games.
 
@@ -163,7 +163,7 @@ A running record of what was decided and why. Newer decisions replace older ones
 ## Library layout, themes and Settings (visual round)
 
 - The Library has two views, **Grid** and **List**, switched by text buttons in the top bar. Clicking a game opens its details in a full-height panel on the right (✕ or Esc closes it). The details pop-up is gone from the Library.
-- Cards and rows follow the reference: status badge over the cover (Playing, Abandoned, Finished, Backlog for never started), mono-font figures, bordered tiles.
+- Cards and rows follow the reference: status badge over the cover (Playing, Abandoned, Finished, Backlog for never started), tabular Inter figures, bordered tiles.
 - "Add game" left the toolbar. Adding one game by hand lives in Settings → Library, and URAR scans the saved folders on every start (the on/off switch was removed).
 - Discover is a grid of tall covers with the release date as a badge. Clicking a card opens the pop-up (price, date, why, Steam/GOG/Epic only where the game exists). The page shows the saved run at once, pictures decode off the UI thread, and a refresh enriches six games at a time and shows the ranked list before pictures arrive.
 - Four themes: Carbon (the original), Pitch OLED, Graphite, Light (warm paper white). Chosen in Settings → Appearance and applied at once. The small dialog windows (confirm, match, information sources) stay dark in every theme for now.
