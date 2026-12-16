@@ -31,7 +31,6 @@ internal sealed class CrashWindow : Window
             IsReadOnly = true,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
-            FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"),
             FontSize = TypeScale.Caption,
             Background = new SolidColorBrush(Color.Parse("#1C1C1C")),
             Foreground = muted,
