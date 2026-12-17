@@ -25,6 +25,9 @@ SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern
+SetupIconFile=..\src\Urar.Desktop\Assets\urar.ico
+WizardImageFile=wizard-side.bmp
+WizardSmallImageFile=wizard-small.bmp
 UninstallDisplayName=URAR
 UninstallDisplayIcon={app}\Urar.Desktop.exe
 ; Ask to close a running URAR instead of failing on a locked file.

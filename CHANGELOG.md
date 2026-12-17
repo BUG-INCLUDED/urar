@@ -12,6 +12,7 @@ All notable changes to URAR are written here. The format follows [Keep a Changel
 - Automatic builds, tests and security scans on GitHub, and a workflow that builds the Windows zip for a release.
 
 ### Changed
+- A logo (the Tifinagh letters as rings), the app and installer icons, and a GitHub social preview image.
 - One button style everywhere, muted colours in Statistics, and one font (Inter) with tabular figures for numbers.
 - One type scale (five sizes, two weights) and one spacing grid across the whole app.
 - Settings, Maintenance now has links to the data and log folders, the source code and the licences.

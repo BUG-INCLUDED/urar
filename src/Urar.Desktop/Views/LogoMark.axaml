@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Urar.Desktop.Views.LogoMark">
+  <!-- The URAR mark: the Tifinagh letters ⵓⵔ as three rings, drawn in the text colour so it follows the theme. -->
+  <Viewbox>
+    <Canvas Width="200" Height="200">
+      <Ellipse Canvas.Left="28" Canvas.Top="48" Width="44" Height="44" StrokeThickness="10" Stroke="{DynamicResource TextBrush}" />
+      <Ellipse Canvas.Left="28" Canvas.Top="108" Width="44" Height="44" StrokeThickness="10" Stroke="{DynamicResource TextBrush}" />
+      <Ellipse Canvas.Left="75" Canvas.Top="51" Width="98" Height="98" StrokeThickness="14" Stroke="{DynamicResource TextBrush}" />
+    </Canvas>
+  </Viewbox>
+</UserControl>

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/urar-lockup-white.svg">
+    <img src="assets/logo/urar-lockup-black.svg" alt="URAR" width="360">
+  </picture>
+</p>
+
 # URAR (ⵓⵔⴰⵔ)
 
 [![CI](https://github.com/BUG-INCLUDED/urar/actions/workflows/ci.yml/badge.svg)](https://github.com/BUG-INCLUDED/urar/actions/workflows/ci.yml)
