@@ -1,6 +1,6 @@
 name: Release
 
-# Publish a release on GitHub (tick "pre-release" for alphas) and this builds the Windows zip and attaches it.
+# Publish a release on GitHub (tick "pre-release" for alphas) and this builds the Windows installer and zip, with a checksum file, and attaches them.
 # "Run workflow" builds the same zip as a download on the run page, without a release.
 on:
   release:
@@ -37,12 +37,17 @@ jobs:
           & $iscc "/DAppVersion=$version" installer\urar.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "SETUP_NAME=URAR-Setup-$version.exe" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Copy-Item "artifacts\$env:SETUP_NAME" .
+          Get-FileHash $env:ZIP_NAME, $env:SETUP_NAME -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content -Encoding ascii SHA256SUMS.txt
       - name: Attach to the release
         if: github.event_name == 'release'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" $env:ZIP_NAME "artifacts\$env:SETUP_NAME" --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" $env:ZIP_NAME $env:SETUP_NAME SHA256SUMS.txt --clobber
       - name: Keep as a download
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
@@ -50,4 +55,5 @@ jobs:
           name: URAR-build
           path: |
             ${{ env.ZIP_NAME }}
-            artifacts/${{ env.SETUP_NAME }}
+            ${{ env.SETUP_NAME }}
+            SHA256SUMS.txt
