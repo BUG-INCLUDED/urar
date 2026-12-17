@@ -14,7 +14,7 @@ A minimalist, monochrome game library for Windows. It finds the games you alread
 > **Status: early alpha.** It works, but expect rough edges and changes. Back up your library from Settings before updating.
 
 <p align="center">
-  <img src="docs/images/library-details.png" alt="The URAR library with a game's details open" width="900">
+  <img src="docs/images/themes.png" alt="URAR in its four themes: Carbon, Pitch OLED, Graphite and Light" width="900">
 </p>
 
 ## What it does
@@ -28,15 +28,21 @@ A minimalist, monochrome game library for Windows. It finds the games you alread
 
 ## Screenshots
 
+**Grid view**
+
 ![The library as a grid of covers](docs/images/library-grid.png)
 
-Four themes, one interface: Carbon, Pitch OLED, Graphite and Light.
+**List view**
 
-![The four themes side by side](docs/images/themes.png)
+![The library as a list](docs/images/library-list.png)
+
+**Statistics**
+
+![Statistics for the last 7 days](docs/images/statistics.png)
 
 ## Install
 
-Download the zip from [Releases](https://github.com/BUG-INCLUDED/urar/releases) and see [Getting started](docs/getting-started.md).
+Download the installer (or the zip) from [Releases](https://github.com/BUG-INCLUDED/urar/releases) and see [Getting started](docs/getting-started.md).
 
 ## Build and run
 
