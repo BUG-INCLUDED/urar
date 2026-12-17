@@ -49,7 +49,7 @@ dotnet run --project src/Urar.Desktop
 
 ## Contributing and security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem privately, read [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md). To report a security problem privately, read [SECURITY.md](.github/SECURITY.md).
 
 ## Licence
 
