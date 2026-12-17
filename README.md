@@ -13,6 +13,10 @@ A minimalist, monochrome game library for Windows. It finds the games you alread
 
 > **Status: early alpha.** It works, but expect rough edges and changes. Back up your library from Settings before updating.
 
+<p align="center">
+  <img src="docs/images/library-details.png" alt="The URAR library with a game's details open" width="900">
+</p>
+
 ## What it does
 
 - **Library:** finds games from Steam, Epic Games, GOG and folders you choose. Grid and list views, search, filters and sorting. Your game files are never changed.
@@ -21,6 +25,14 @@ A minimalist, monochrome game library for Windows. It finds the games you alread
 - **Game details:** covers, genres, developers and dates from Steam and GOG, and from IGDB if you add your own free key.
 - **Backup:** one `.urar` file holds your library and artwork, with a checksum for every file.
 - **Local first:** no account and no tracking. Everything lives in `%LOCALAPPDATA%\UrarData`. Keys you add are stored encrypted for your Windows user.
+
+## Screenshots
+
+![The library as a grid of covers](docs/images/library-grid.png)
+
+Four themes, one interface: Carbon, Pitch OLED, Graphite and Light.
+
+![The four themes side by side](docs/images/themes.png)
 
 ## Install
 
