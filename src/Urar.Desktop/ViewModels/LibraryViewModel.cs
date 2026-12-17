@@ -727,6 +727,14 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
         _lastClickId = card.Id;
         _lastClickAt = now;
+
+        // A slower click on the game that is already open closes its details, same as the X.
+        if (_selectedId == card.Id && SelectedDetails is not null)
+        {
+            CloseDetails();
+            return;
+        }
+
         _ = SelectCardAsync(card);
     }
 

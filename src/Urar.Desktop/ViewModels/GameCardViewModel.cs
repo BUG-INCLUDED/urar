@@ -15,16 +15,12 @@ public sealed partial class GameCardViewModel : ObservableObject
         PublisherText = game.Publisher ?? string.Empty;
         Id = game.Id;
         Name = game.Name;
-        CoverTitle = game.Name.ToUpperInvariant();
         IsMissing = game.IsMissing;
         IsHidden = game.IsHidden;
         HasPlaytime = game.TotalPlaytime > TimeSpan.Zero;
         PlaytimeText = HasPlaytime ? Formatting.Playtime(game.TotalPlaytime) : "Never played";
-        CoverBrush = PlaceholderArt.Brush(game.Name);
         _coverPath = game.CoverPath;
-        HasCover = !string.IsNullOrWhiteSpace(game.CoverPath) && File.Exists(game.CoverPath);
         CoverStretch = Stretch.UniformToFill;  // A wide cover fills the frame instead of leaving black bars.
-        FrameBrush = HasCover ? new SolidColorBrush(Color.Parse("#1A1A1C")) : CoverBrush;
         IsFavorite = game.IsFavorite;
         DeveloperText = string.IsNullOrWhiteSpace(game.Developer) ? string.Empty : game.Developer;
         LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
@@ -41,21 +37,20 @@ public sealed partial class GameCardViewModel : ObservableObject
 
     public Guid Id { get; }
     public string Name { get; }
-    public string CoverTitle { get; }
     public string PlaytimeText { get; }
     public bool HasPlaytime { get; }
     public bool IsMissing { get; }
     public bool IsHidden { get; }
-    public IBrush CoverBrush { get; }
     private readonly string? _coverPath;
 
     /// <summary>Loaded the first time the card is drawn, from a small cache.</summary>
     public Bitmap? CoverImage => CoverCache.Get(_coverPath, 360);
-    public bool HasCover { get; }
+    /// <summary>True when there is no cover, or the file is missing or cannot be read: the card then shows the placeholder.</summary>
+    public bool ShowPlaceholder => CoverImage is null;
     public Stretch CoverStretch { get; }
 
-    /// <summary>Behind a cover that does not fill its frame: plain dark, not the placeholder gradient.</summary>
-    public IBrush FrameBrush { get; }
+    /// <summary>Behind a cover that does not fill its frame.</summary>
+    public IBrush FrameBrush { get; } = new SolidColorBrush(Color.Parse("#1A1A1C"));
     public bool IsFavorite { get; }
     public string DeveloperText { get; }
     public string LastPlayedText { get; }

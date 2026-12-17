@@ -95,8 +95,6 @@
           <StackPanel Spacing="8" IsVisible="{Binding Options.DetailsAbout}">
             <TextBlock Text="About" FontSize="{DynamicResource FontSizeTitle}" FontWeight="Bold" />
             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" LineHeight="22" />
-            <Button Classes="pill" Height="34" Padding="16,0" HorizontalAlignment="Left" Content="Fetch information"
-                    Command="{Binding FetchInfoCommand}" ToolTip.Tip="Look this game up in your information sources" />
           </StackPanel>
 
           <StackPanel Spacing="8" IsVisible="{Binding ShowAchievements}">
