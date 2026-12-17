@@ -28,15 +28,26 @@ jobs:
           $name = "URAR-${{ github.event.release.tag_name || github.run_number }}-win-x64.zip"
           Compress-Archive -Path publish\* -DestinationPath $name
           "ZIP_NAME=$name" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $version = "${{ github.event.release.tag_name || github.run_number }}".TrimStart("v")
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$version" installer\urar.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "SETUP_NAME=URAR-Setup-$version.exe" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Attach to the release
         if: github.event_name == 'release'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" $env:ZIP_NAME --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" $env:ZIP_NAME "artifacts\$env:SETUP_NAME" --clobber
       - name: Keep as a download
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.ZIP_NAME }}
-          path: ${{ env.ZIP_NAME }}
+          name: URAR-build
+          path: |
+            ${{ env.ZIP_NAME }}
+            artifacts/${{ env.SETUP_NAME }}
