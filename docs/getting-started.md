@@ -2,11 +2,15 @@
 
 ## Install
 
-1. Download the latest zip from the [Releases page](https://github.com/BUG-INCLUDED/urar/releases) and unzip it anywhere.
-2. Run `Urar.Desktop.exe`.
-3. URAR is not code-signed yet, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**.
+1. Download `URAR-Setup-<version>.exe` from the [Releases page](https://github.com/BUG-INCLUDED/urar/releases) and run it. It installs for your Windows user only, so it needs no admin rights.
+2. URAR is not code-signed yet, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**.
+3. At the end, leave **Start URAR** ticked.
 
-There is no installer and no account. To remove URAR, delete the folder. Your library stays in `%LOCALAPPDATA%\UrarData` until you delete that too.
+Prefer no installer? Download the zip instead, unzip it anywhere and run `Urar.Desktop.exe`.
+
+To remove URAR, use **Settings, Apps** in Windows (or delete the folder if you used the zip). Your library stays in `%LOCALAPPDATA%\UrarData` until you delete that too.
+
+To check a download, compare its SHA-256 hash with `SHA256SUMS.txt` on the release page. In PowerShell: `Get-FileHash <file>`.
 
 ## First run
 

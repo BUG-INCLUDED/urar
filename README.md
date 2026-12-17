@@ -42,7 +42,7 @@ A minimalist, monochrome game library for Windows. It finds the games you alread
 
 ## Install
 
-Download the installer (or the zip) from [Releases](https://github.com/BUG-INCLUDED/urar/releases) and see [Getting started](docs/getting-started.md).
+Download `URAR-Setup-<version>.exe` from [Releases](https://github.com/BUG-INCLUDED/urar/releases) and run it. No admin rights are needed. A plain zip is there too, and [Getting started](docs/getting-started.md) has the details, including the one-time Windows SmartScreen prompt.
 
 ## Build and run
 
