@@ -74,46 +74,6 @@
           <TextBlock Text="{Binding LongestSession}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text3Brush}" /></StackPanel></Border>
       </UniformGrid>
 
-      <Border Classes="card" IsVisible="{Binding ShowChart}">
-        <StackPanel Spacing="8">
-          <TextBlock Text="Hours over time" FontSize="{DynamicResource FontSizeSubtitle}" FontWeight="Bold" />
-          <ItemsControl ItemsSource="{Binding Columns}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ChartColumn">
-                <StackPanel Margin="4,0" ToolTip.Tip="{Binding Tip}">
-                  <Border Height="150" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
-                    <ItemsControl ItemsSource="{Binding Segments}" VerticalAlignment="Bottom">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ChartSegment">
-                          <Border Height="{Binding Height}" Background="{Binding Brush}" />
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </Border>
-                  <TextBlock Text="{Binding Label}" FontSize="{DynamicResource FontSizeCaption}" HorizontalAlignment="Center" Foreground="{DynamicResource Text3Brush}" Margin="0,8,0,0" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <ItemsControl ItemsSource="{Binding Legend}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:LegendItem">
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,0">
-                  <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Brush}" VerticalAlignment="Center" />
-                  <TextBlock Text="{Binding Label}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource Text2Brush}" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-
       <TextBlock Text="{Binding EmptyText}"
                  IsVisible="{Binding ShowEmpty}" Foreground="{DynamicResource Text2Brush}" />
 

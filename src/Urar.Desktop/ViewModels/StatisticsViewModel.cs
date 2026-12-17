@@ -35,17 +35,9 @@ public sealed class CompareRowViewModel(string label, string value, string chang
 
 public sealed record RangeOption(string Name, StatsRange Range);
 
-public sealed record ChartSegment(double Height, IBrush Brush);
-
-public sealed record ChartColumn(string Label, string Tip, IReadOnlyList<ChartSegment> Segments);
-
-public sealed record LegendItem(string Label, IBrush Brush);
-
 public sealed partial class StatisticsViewModel : ViewModelBase
 {
-    private const double ChartHeight = 150;
-
-    /// <summary>Muted colours, one per genre in the chart and one per kind of bar. They follow the theme, so they are read on every load.</summary>
+    /// <summary>Muted colours, one per kind of bar. They follow the theme, so they are read on every load.</summary>
     private IBrush[] Palette { get; set; } = AppThemes.ChartColors();
 
     private readonly IGameRepository _games;
@@ -76,8 +68,6 @@ public sealed partial class StatisticsViewModel : ViewModelBase
     public ObservableCollection<StatBarViewModel> StudiosByHours { get; } = [];
     public ObservableCollection<StatBarViewModel> GenreMakeup { get; } = [];
     public ObservableCollection<StatBarViewModel> StatusMakeup { get; } = [];
-    public ObservableCollection<ChartColumn> Columns { get; } = [];
-    public ObservableCollection<LegendItem> Legend { get; } = [];
 
     [ObservableProperty] private string _totalHours = "0 h";
     [ObservableProperty] private string _totalChange = string.Empty;
@@ -99,12 +89,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(ShowEmpty))]
     private bool _hasPlaytime;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowChart))]
-    private bool _hasChart;
-
     public bool ShowEmpty => !HasPlaytime;
-    public bool ShowChart => HasChart;
 
     public async Task LoadAsync()
     {
@@ -160,7 +145,6 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         Fill(StudiosByHours, s.StudiosByHours, hours: true, Palette[1], row => new LibraryLink(Developer: row.Label));
         Fill(GenreMakeup, s.GenreMakeup, hours: false, Palette[5], row => new LibraryLink(Genre: row.Label));
         Fill(StatusMakeup, s.StatusMakeup, hours: false, Palette[2]);
-        BuildChart(s);
     }
 
     /// <summary>A plain statement of how much data this page rests on, so thin numbers are not mistaken for the whole story.</summary>
@@ -200,40 +184,6 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         }
     }
 
-    private void BuildChart(LibraryStatistics s)
-    {
-        Columns.Clear();
-        Legend.Clear();
-        var max = s.Chart.Count == 0 ? 0 : s.Chart.Max(b => b.Hours);
-        HasChart = max > 0;
-        if (!HasChart)
-        {
-            return;
-        }
-
-        for (var i = 0; i < s.ChartGenres.Count; i++)
-        {
-            Legend.Add(new LegendItem(s.ChartGenres[i], GenreBrush(s.ChartGenres[i], i)));
-        }
-
-        foreach (var bucket in s.Chart)
-        {
-            var segments = new List<ChartSegment>();
-            for (var i = bucket.ByGenre.Count - 1; i >= 0; i--)
-            {
-                if (bucket.ByGenre[i] > 0)
-                {
-                    segments.Add(new ChartSegment(Math.Max(1, bucket.ByGenre[i] / max * ChartHeight), GenreBrush(s.ChartGenres[i], i)));
-                }
-            }
-
-            Columns.Add(new ChartColumn(bucket.Label, $"{bucket.Title}: {Hours(TimeSpan.FromHours(bucket.Hours))}", segments));
-        }
-    }
-
-    /// <summary>"Other" is grey because it is no one genre; each real genre keeps its own colour.</summary>
-    private IBrush GenreBrush(string genre, int index) =>
-        genre is StatisticsCalculator.Other ? AppThemes.OtherColor() : Palette[index % Palette.Length];
 
     private static string Change(PeriodChange? change, string period, bool hours)
     {
