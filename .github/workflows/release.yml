@@ -1,0 +1,42 @@
+name: Release
+
+# Publish a release on GitHub (tick "pre-release" for alphas) and this builds the Windows zip and attaches it.
+# "Run workflow" builds the same zip as a download on the run page, without a release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-zip:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Test
+        run: dotnet test --configuration Release
+      - name: Publish
+        run: dotnet publish src/Urar.Desktop --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
+      - name: Zip
+        shell: pwsh
+        run: |
+          $name = "URAR-${{ github.event.release.tag_name || github.run_number }}-win-x64.zip"
+          Compress-Archive -Path publish\* -DestinationPath $name
+          "ZIP_NAME=$name" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" $env:ZIP_NAME --clobber
+      - name: Keep as a download
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP_NAME }}
+          path: ${{ env.ZIP_NAME }}

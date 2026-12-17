@@ -9,9 +9,10 @@ All notable changes to URAR are written here. The format follows [Keep a Changel
 - Automatic upgrades of the library database, with a copy made first.
 - A log file, a friendly error window, and cancel for the folder scan.
 - Keys are stored encrypted for the signed-in Windows user.
-- Automatic builds, tests and security scans on GitHub.
+- Automatic builds, tests and security scans on GitHub, and a workflow that builds the Windows zip for a release.
 
 ### Changed
+- One button style everywhere, muted colours in Statistics, and one font (Inter) with tabular figures for numbers.
 - One type scale (five sizes, two weights) and one spacing grid across the whole app.
 - Settings, Maintenance now has links to the data and log folders, the source code and the licences.
 - Discover is removed for now and may come back later.

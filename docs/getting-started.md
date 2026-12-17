@@ -1,0 +1,32 @@
+# Getting started
+
+## Install
+
+1. Download the latest zip from the [Releases page](https://github.com/BUG-INCLUDED/urar/releases) and unzip it anywhere.
+2. Run `Urar.Desktop.exe`.
+3. URAR is not code-signed yet, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**.
+
+There is no installer and no account. To remove URAR, delete the folder. Your library stays in `%LOCALAPPDATA%\UrarData` until you delete that too.
+
+## First run
+
+1. Choose **Find my games**. URAR reads Steam, Epic Games and GOG from the files they leave on your PC, and you can add any other folder.
+2. Open **Settings, Game information** and choose **Fetch information** to add covers and details. This works without a key, using Steam and GOG.
+3. Start games from URAR. Each session is timed, and **Statistics** fills in as you play. Sessions shorter than a minute are not counted.
+
+## Optional: an IGDB key
+
+IGDB gives richer details but needs your own free key.
+
+1. Create a free application at the Twitch developer console and copy its Client ID and Client Secret.
+2. Paste them into **Settings, Game information**. They are stored encrypted for your Windows user and never leave your PC except to ask IGDB for game details.
+
+Never post these in an issue or share a screenshot that shows them.
+
+## Back up your library
+
+**Settings, Maintenance, Back up** saves one `.urar` file with your library and artwork. Do this before updating while URAR is in alpha. **Restore** reads that file back and keeps a copy of what it replaces.
+
+## When something goes wrong
+
+**Settings, Maintenance, Open log folder** holds one log file per day, with keys hidden. Attach the newest one to a [bug report](https://github.com/BUG-INCLUDED/urar/issues/new/choose) after looking through it.

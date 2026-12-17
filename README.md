@@ -1,5 +1,7 @@
 # URAR (ⵓⵔⴰⵔ)
 
+[![CI](https://github.com/BUG-INCLUDED/urar/actions/workflows/ci.yml/badge.svg)](https://github.com/BUG-INCLUDED/urar/actions/workflows/ci.yml)
+
 A minimalist, monochrome game library for Windows. It finds the games you already have, times how you play them, and shows it back as plain statistics. Free and open source (GPL-3.0).
 
 > **Status: early alpha.** It works, but expect rough edges and changes. Back up your library from Settings before updating.
@@ -12,6 +14,10 @@ A minimalist, monochrome game library for Windows. It finds the games you alread
 - **Game details:** covers, genres, developers and dates from Steam and GOG, and from IGDB if you add your own free key.
 - **Backup:** one `.urar` file holds your library and artwork, with a checksum for every file.
 - **Local first:** no account and no tracking. Everything lives in `%LOCALAPPDATA%\UrarData`. Keys you add are stored encrypted for your Windows user.
+
+## Install
+
+Download the zip from [Releases](https://github.com/BUG-INCLUDED/urar/releases) and see [Getting started](docs/getting-started.md).
 
 ## Build and run
 
@@ -32,7 +38,7 @@ dotnet run --project src/Urar.Desktop
 | `src/Urar.Data` | SQLite storage, scanning, metadata sources, backup |
 | `src/Urar.Desktop` | The Avalonia user interface |
 | `tests/Urar.Tests` | Automated tests |
-| `docs/` | Design decisions and how game details are chosen |
+| `docs/` | Getting started, design decisions and how game details are chosen |
 
 ## Contributing and security
 
