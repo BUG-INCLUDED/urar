@@ -21,6 +21,8 @@ All notable changes to URAR are written here. The format follows [Keep a Changel
 - Every play session is saved; only sessions of a minute or more are shown and counted.
 - Playing means played in the last 30 days and Abandoned means untouched for 90 days, with no minimum play time.
 - The Library draws only the games on screen, so large collections stay smooth.
+- Games with a missing or damaged cover show a placeholder that follows the theme.
+- Clicking the open game again closes its details, like the X. The Fetch information button is gone from the details panel; it is still in the ••• menu.
 
 ### Fixed
 - Play time now updates as soon as a game closes.
