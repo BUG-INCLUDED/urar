@@ -148,6 +148,24 @@ public class StatisticsTests
     }
 
     [Fact]
+    public void No_comparison_is_made_when_nothing_was_recorded_before_the_range()
+    {
+        var a = G("A", 100, null, "Action");
+        var steamOnly = G("Steam only", 50);
+        steamOnly.LastPlayedAtUtc = Now.AddDays(-2);
+        var sessions = new[] { S(a, 2, 2), S(a, 3, 1) };
+
+        var s = StatisticsCalculator.Compute([a, steamOnly], sessions, Now, StatsRange.Week);
+
+        Assert.False(s.HasEarlierData);
+        Assert.Null(s.PlaytimeChange);
+        Assert.Null(s.LaunchesChange);
+        Assert.Null(s.AverageSessionChange);
+        Assert.All(s.GenreCompare!, r => Assert.Null(r.PreviousHours));
+        Assert.Equal(1, s.GamesWithoutHours);
+    }
+
+    [Fact]
     public void Compare_genres_shows_hours_share_and_the_period_before()
     {
         var a = G("A", 100, null, "Action");

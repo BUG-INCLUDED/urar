@@ -54,7 +54,9 @@ public sealed record LibraryStatistics(
     TimeSpan LongestSession = default,
     PeriodChange? AverageSessionChange = null,
     int RecordedSessions = 0,
-    DateTime? FirstSessionUtc = null);
+    DateTime? FirstSessionUtc = null,
+    int GamesWithoutHours = 0,
+    bool HasEarlierData = true);
 
 /// <summary>One genre in the comparison: hours now, share of all hours, and hours in the period before (null for all time).</summary>
 public sealed record CompareRow(string Label, double Hours, double Fraction, double Share, double? PreviousHours);
@@ -105,8 +107,11 @@ public static class StatisticsCalculator
         var gamesPlayed = windowed ? hours.Count + withoutHours : games.Count(g => g.TotalPlaytime > TimeSpan.Zero || g.LaunchCount > 0);
         var launches = windowed ? inRange.Count : games.Sum(g => g.LaunchCount);
 
+        // Without a recorded session before this range there is nothing to compare with, so no change is shown.
+        var hasEarlier = !windowed || sessions.Any(s => s.StartedAtUtc < start);
+
         PeriodChange? playtimeChange = null, gamesChange = null, launchChange = null;
-        if (windowed)
+        if (windowed && hasEarlier)
         {
             playtimeChange = new PeriodChange(total, before.Sum(s => s.Duration.TotalHours));
             gamesChange = withoutHours == 0 ? new PeriodChange(gamesPlayed, before.Select(s => s.GameId).Distinct().Count()) : null;
@@ -152,7 +157,7 @@ public static class StatisticsCalculator
                 x.Value,
                 mostGenreHours > 0 ? x.Value / mostGenreHours : 0,
                 total > 0 ? x.Value / total : 0,
-                windowed ? genreBefore.GetValueOrDefault(x.Key) : (double?)null))
+                windowed && hasEarlier ? genreBefore.GetValueOrDefault(x.Key) : (double?)null))
             .ToList();
 
         // Sessions URAR recorded, for the session tiles and the honest "how much data is this" note.
@@ -160,7 +165,7 @@ public static class StatisticsCalculator
         var average = shown.Count == 0 ? TimeSpan.Zero : TimeSpan.FromTicks((long)shown.Average(s => s.Duration.Ticks));
         var longest = shown.Count == 0 ? TimeSpan.Zero : shown.Max(s => s.Duration);
         PeriodChange? averageChange = null;
-        if (windowed && shown.Count > 0 && before.Count > 0)
+        if (windowed && hasEarlier && shown.Count > 0 && before.Count > 0)
         {
             averageChange = new PeriodChange(average.TotalHours, TimeSpan.FromTicks((long)before.Average(s => s.Duration.Ticks)).TotalHours);
         }
@@ -186,7 +191,9 @@ public static class StatisticsCalculator
             longest,
             averageChange,
             sessions.Count,
-            sessions.Count == 0 ? null : sessions.Min(s => s.StartedAtUtc));
+            sessions.Count == 0 ? null : sessions.Min(s => s.StartedAtUtc),
+            withoutHours,
+            hasEarlier);
     }
 
     private static List<string> GenresOf(Game game)

@@ -136,18 +136,22 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 
         TotalLabel = range == StatsRange.All ? "Played, all time" : "Played";
         TotalHours = Hours(s.Playtime);
-        TotalChange = Change(s.PlaytimeChange, period, hours: true);
+        var noEarlier = range != StatsRange.All && !s.HasEarlierData;
+        const string NoEarlierText = "No earlier data to compare";
+        TotalChange = noEarlier ? NoEarlierText : Change(s.PlaytimeChange, period, hours: true);
         GamesPlayed = range == StatsRange.All ? $"{s.GamesPlayed} of {s.GameCount}" : s.GamesPlayed.ToString(CultureInfo.InvariantCulture);
-        GamesChange = Change(s.GamesPlayedChange, period, hours: false);
+        GamesChange = s.GamesWithoutHours > 0 && range != StatsRange.All
+            ? $"{s.GamesWithoutHours} with no recorded hours"
+            : noEarlier ? NoEarlierText : Change(s.GamesPlayedChange, period, hours: false);
         Launches = s.Launches.ToString(CultureInfo.InvariantCulture);
-        LaunchesChange = Change(s.LaunchesChange, period, hours: false);
+        LaunchesChange = noEarlier ? NoEarlierText : Change(s.LaunchesChange, period, hours: false);
         HasPlaytime = s.Playtime > TimeSpan.Zero;
         EmptyText = s.GamesPlayed > 0
-            ? $"You played {s.GamesPlayed} game(s) in this range, but URAR has no hours for it. Hours are recorded when you start a game from URAR."
+            ? $"You played {s.GamesPlayed} {(s.GamesPlayed == 1 ? "game" : "games")} in this range, but URAR has no hours for it. Hours are recorded when you start a game from URAR."
             : "Nothing played in this range. Start a game from URAR and this page fills in.";
 
         AverageSession = s.AverageSession > TimeSpan.Zero ? Hours(s.AverageSession) : "—";
-        AverageSessionChange = Change(s.AverageSessionChange, period, hours: true);
+        AverageSessionChange = noEarlier ? string.Empty : Change(s.AverageSessionChange, period, hours: true);
         LongestSession = s.LongestSession > TimeSpan.Zero ? $"Longest {Hours(s.LongestSession)}" : string.Empty;
         DataNote = DataNoteFor(s, range);
 
@@ -164,7 +168,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
     {
         var recorded = s.RecordedSessions == 0
             ? "URAR has not recorded any sessions yet."
-            : $"URAR has recorded {s.RecordedSessions} session(s) since {s.FirstSessionUtc!.Value.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}.";
+            : $"URAR has recorded {s.RecordedSessions} {(s.RecordedSessions == 1 ? "session" : "sessions")} since {s.FirstSessionUtc!.Value.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}.";
         return range == StatsRange.All
             ? $"{recorded} All time uses each game's total, including hours imported from Steam."
             : $"{recorded} This range counts only those sessions; time played outside URAR is not included.";
