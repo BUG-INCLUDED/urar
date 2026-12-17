@@ -4,26 +4,17 @@ All notable changes to URAR are written here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.0-alpha.1] - 2026-12-17
+
+The first alpha. It is for testing: expect rough edges, and back up your library from Settings before updating.
+
 ### Added
-- Backup and restore of the library as a `.urar` file, with a checksum for every file and a limit on how much a restore may write.
-- Automatic upgrades of the library database, with a copy made first.
-- A log file, a friendly error window, and cancel for the folder scan.
-- Keys are stored encrypted for the signed-in Windows user.
-- Automatic builds, tests and security scans on GitHub, and a workflow that builds the Windows zip for a release.
-
-### Changed
-- A logo (the Tifinagh letters as rings), the app and installer icons, and a GitHub social preview image.
-- One button style everywhere, muted colours in Statistics, and one font (Inter) with tabular figures for numbers.
-- One type scale (five sizes, two weights) and one spacing grid across the whole app.
-- Settings, Maintenance now has links to the data and log folders, the source code and the licences.
-- Discover is removed for now and may come back later.
-- Epic Games is read from installed games only, with no web calls.
-- Every play session is saved; only sessions of a minute or more are shown and counted.
-- Playing means played in the last 30 days and Abandoned means untouched for 90 days, with no minimum play time.
-- The Library draws only the games on screen, so large collections stay smooth.
-- Games with a missing or damaged cover show a placeholder that follows the theme.
-- Clicking the open game again closes its details, like the X. The Fetch information button is gone from the details panel; it is still in the ••• menu.
-
-### Fixed
-- Play time now updates as soon as a game closes.
-- Time for games started through Steam is now counted after the launcher hands over to the game.
+- **Library:** finds games from Steam, Epic Games, GOG and folders you choose. Grid and list views, search, filters and sorting. Your game files are never changed.
+- **Play time:** start a game from URAR and every session is timed, even when a launcher opens first. Only sessions of a minute or more are shown and counted.
+- **Statistics:** hours by week, month or year, a genre breakdown, a comparison with the previous period, and click-through to the games behind each bar.
+- **Game details:** covers, genres, developers and dates from Steam and GOG, and from IGDB if you add your own free key. Games without a cover show a placeholder.
+- **Backup and restore:** one `.urar` file holds your library and artwork, with a checksum for every file.
+- **Themes:** Carbon, Pitch OLED, Graphite and Light.
+- **Local first:** no account and no tracking. Keys you add are stored encrypted for your Windows user.
+- **Safety nets:** automatic database upgrades with a copy made first, a log file, a friendly error window, and cancel for the folder scan.
+- A Windows installer and a zip, both built by the release workflow.
