@@ -21,12 +21,12 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release
       - name: Publish
-        run: dotnet publish src/Urar.Desktop --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
+        run: dotnet publish src/Urar.Desktop --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/publish
       - name: Zip
         shell: pwsh
         run: |
           $name = "URAR-${{ github.event.release.tag_name || github.run_number }}-win-x64.zip"
-          Compress-Archive -Path publish\* -DestinationPath $name
+          Compress-Archive -Path artifacts\publish\* -DestinationPath $name
           "ZIP_NAME=$name" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Build the installer
         shell: pwsh
