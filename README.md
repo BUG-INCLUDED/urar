@@ -8,10 +8,13 @@
 # URAR (ⵓⵔⴰⵔ)
 
 [![CI](https://github.com/BUG-INCLUDED/urar/actions/workflows/ci.yml/badge.svg)](https://github.com/BUG-INCLUDED/urar/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/BUG-INCLUDED/urar?include_prereleases&label=release)](https://github.com/BUG-INCLUDED/urar/releases)
 
 A minimalist, monochrome game library for Windows. It finds the games you already have, times how you play them, and shows it back as plain statistics. Free and open source (GPL-3.0).
 
 > **Status: early alpha.** It works, but expect rough edges and changes. Back up your library from Settings before updating.
+
+**[Download URAR 0.1.0-alpha.1 for Windows](https://github.com/BUG-INCLUDED/urar/releases/download/v0.1.0-alpha.1/URAR-Setup-0.1.0-alpha.1.exe)** (installer, Windows 10 or 11, 64-bit) · [Other downloads and release notes](https://github.com/BUG-INCLUDED/urar/releases/tag/v0.1.0-alpha.1)
 
 <p align="center">
   <img src="docs/images/themes.png" alt="URAR in its four themes: Carbon, Pitch OLED, Graphite and Light" width="900">
