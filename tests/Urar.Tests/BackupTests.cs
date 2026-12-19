@@ -160,4 +160,87 @@ public sealed class BackupTests : IDisposable
         await Assert.ThrowsAsync<BackupException>(() => LibraryBackup.RestoreAsync(good, P("t.db"), P("t-art"), P("safety")));
         Assert.False(File.Exists(P("evil.txt")));
     }
+
+    [Fact]
+    public async Task Artwork_paths_follow_the_artwork_folder_when_restored_elsewhere()
+    {
+        var source = await LibraryWithGamesAsync("source.db");
+        var sourceArt = P("source-art");
+        Directory.CreateDirectory(sourceArt);
+        File.WriteAllText(System.IO.Path.Combine(sourceArt, "cover.jpg"), "picture");
+        var outside = P("my-own-cover.jpg");
+        await using (var db = source.CreateDbContext())
+        {
+            db.Games.Add(new Game
+            {
+                Name = "Hades",
+                CoverPath = System.IO.Path.Combine(sourceArt, "cover.jpg"),
+                HeroPath = outside,
+                ScreenshotPaths = [System.IO.Path.Combine(sourceArt, "shot.jpg")],
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var backup = P("paths.urar");
+        await LibraryBackup.CreateAsync(source, sourceArt, backup, "0.1.0");
+
+        var targetArt = P("other-pc-art");
+        await LibraryBackup.RestoreAsync(backup, P("target.db"), targetArt, P("safety"));
+
+        var restored = UrarDatabase.CreateFactory(P("target.db"));
+        await using var check = restored.CreateDbContext();
+        var game = await check.Games.SingleAsync();
+        Assert.Equal(System.IO.Path.Combine(targetArt, "cover.jpg"), game.CoverPath);
+        Assert.Equal(outside, game.HeroPath);
+        Assert.Equal([System.IO.Path.Combine(targetArt, "shot.jpg")], game.ScreenshotPaths);
+        Assert.True(File.Exists(game.CoverPath));
+    }
+
+    [Fact]
+    public async Task A_library_with_a_newer_schema_inside_the_backup_is_refused()
+    {
+        var path = P("sneaky.urar");
+        var library = P("inner.db");
+        using (var connection = new SqliteConnection($"Data Source={library};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = $"CREATE TABLE Games (Id TEXT); PRAGMA user_version = {SchemaMigrations.Latest + 5}";
+            command.ExecuteNonQuery();
+        }
+
+        using (var stream = File.Create(path))
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
+        {
+            using (var writer = zip.CreateEntry("manifest.json").Open())
+            {
+                JsonSerializer.Serialize(writer, new BackupInfo(LibraryBackup.Format, "0.1.0", SchemaMigrations.Latest, DateTime.UtcNow, 0));
+            }
+
+            zip.CreateEntryFromFile(library, "library.db");
+        }
+
+        SqliteConnection.ClearAllPools();
+        await Assert.ThrowsAsync<BackupException>(() => LibraryBackup.RestoreAsync(path, P("t.db"), P("t-art"), P("safety")));
+        Assert.False(File.Exists(P("t.db")));
+    }
+
+    [Fact]
+    public async Task A_restore_that_fails_while_swapping_artwork_puts_the_old_library_back()
+    {
+        var source = await LibraryWithGamesAsync("source.db", "From backup");
+        var backup = P("fail.urar");
+        await LibraryBackup.CreateAsync(source, P("none"), backup, "0.1.0");
+
+        var current = await LibraryWithGamesAsync("current.db", "Safe");
+        SqliteConnection.ClearAllPools();
+        File.WriteAllText(P("art"), "a file where the artwork folder should go");
+
+        await Assert.ThrowsAsync<BackupException>(() => LibraryBackup.RestoreAsync(backup, P("current.db"), P("art"), P("safety")));
+
+        var after = UrarDatabase.CreateFactory(P("current.db"));
+        await using var db = after.CreateDbContext();
+        Assert.Equal(["Safe"], await db.Games.Select(g => g.Name).ToListAsync());
+        _ = current;
+    }
 }
