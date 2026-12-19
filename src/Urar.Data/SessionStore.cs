@@ -88,4 +88,18 @@ public sealed class SessionStore(IDbContextFactory<UrarDbContext> factory) : ISe
         await db.PlaySessions.Where(s => s.GameId == gameId).ExecuteDeleteAsync(ct);
         await transaction.CommitAsync(ct);
     }
+
+    public async Task ResetAllAsync(CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        foreach (var game in await db.Games.ToListAsync(ct))
+        {
+            game.ResetPlaytime();
+        }
+
+        await db.SaveChangesAsync(ct);
+        await db.PlaySessions.ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
 }

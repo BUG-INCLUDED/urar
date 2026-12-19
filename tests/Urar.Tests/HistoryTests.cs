@@ -102,18 +102,79 @@ public sealed class RemovedGameHistoryTests : IDisposable
     }
 
     [Fact]
-    public async Task Permanent_deletion_removes_only_removed_games_and_their_sessions()
+    public async Task Clearing_the_library_removes_every_game_but_keeps_all_history()
     {
-        var gone = await PlayedGameAsync("Gone");
-        var kept = await PlayedGameAsync("Kept");
-        await RemoveFromLibraryAsync(_games, gone.Id);
+        var shown = await PlayedGameAsync("Shown");
+        var hidden = await PlayedGameAsync("Hidden");
+        var h = (await _games.GetAsync(hidden.Id))!;
+        h.IsHidden = true;
+        await _games.UpdateAsync(h);
 
-        Assert.Equal(1, await _games.DeleteRemovedAsync());
+        Assert.Equal(2, await _games.RemoveAllAsync());
 
-        Assert.Equal(kept.Id, Assert.Single(await _games.ListAsync(new GameQuery(IncludeAll: true))).Id);
-        var slices = await _sessions.ListAsync();
-        Assert.Equal(2, slices.Count);
-        Assert.All(slices, s => Assert.Equal(kept.Id, s.GameId));
+        Assert.Empty(await _games.ListAsync(new GameQuery()));
+        var all = await _games.ListAsync(new GameQuery(IncludeAll: true));
+        Assert.Equal(2, all.Count);
+        Assert.All(all, g => Assert.Equal(TimeSpan.FromHours(3), g.TotalPlaytime));
+        Assert.Equal(4, (await _sessions.ListAsync()).Count);
+
+        // Restoring brings back the same games, with the same history and no copies.
+        Assert.Equal(2, await _games.RestoreRemovedAsync());
+        var back = await _games.ListAsync(new GameQuery(IncludeAll: true));
+        Assert.Equal(new[] { shown.Id, hidden.Id }.Order(), back.Select(g => g.Id).Order());
+        Assert.All(back, g => Assert.False(g.IsRemoved));
+        Assert.Equal(4, (await _sessions.ListAsync()).Count);
+    }
+
+    [Fact]
+    public async Task Clearing_statistics_wipes_play_history_of_every_game_and_keeps_the_games()
+    {
+        var shown = await PlayedGameAsync("Shown");
+        var hidden = await PlayedGameAsync("Hidden");
+        var removed = await PlayedGameAsync("Removed");
+        var edit = (await _games.GetAsync(shown.Id))!;
+        edit.IsFavorite = true;
+        edit.Status = PlayStatus.Completed;
+        await _games.UpdateAsync(edit);
+        var h = (await _games.GetAsync(hidden.Id))!;
+        h.IsHidden = true;
+        await _games.UpdateAsync(h);
+        await RemoveFromLibraryAsync(_games, removed.Id);
+
+        await _sessions.ResetAllAsync();
+
+        var all = await _games.ListAsync(new GameQuery(IncludeAll: true));
+        Assert.Equal(3, all.Count);
+        Assert.All(all, g =>
+        {
+            Assert.Equal(TimeSpan.Zero, g.TotalPlaytime);
+            Assert.Equal(0, g.LaunchCount);
+            Assert.Null(g.LastPlayedAtUtc);
+        });
+        Assert.Empty(await _sessions.ListAsync());
+        var kept = all.Single(g => g.Id == shown.Id);
+        Assert.True(kept.IsFavorite);
+        Assert.Equal(PlayStatus.Completed, kept.Status);
+        Assert.True(all.Single(g => g.Id == hidden.Id).IsHidden);
+        Assert.True(all.Single(g => g.Id == removed.Id).IsRemoved);
+    }
+
+    [Fact]
+    public async Task A_scan_does_not_bring_back_games_cleared_from_the_library()
+    {
+        using var dir = new TempDir();
+        dir.Exe(@"AshenRoad\ashen.exe");
+        var locations = new ScanLocationRepository(_db);
+        await locations.AddAsync(dir.Path);
+        var scanner = new LibraryScanner(_games, locations);
+        await scanner.ScanAsync();
+
+        await _games.RemoveAllAsync();
+        var again = await scanner.ScanAsync();
+
+        Assert.Equal(0, again.Added);
+        Assert.Empty(await _games.ListAsync(new GameQuery()));
+        Assert.Single(await _games.ListAsync(new GameQuery(IncludeAll: true)));
     }
 
     [Fact]

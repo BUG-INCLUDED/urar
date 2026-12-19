@@ -952,20 +952,21 @@ public sealed partial class LibraryViewModel : ViewModelBase
         await ResetSelectionAndReloadAsync();
     }
 
+    /// <summary>Takes every game out of the library. Their play time and history are kept.</summary>
     public async Task ClearLibraryAsync()
     {
-        await _repository.ClearAsync();
+        await _repository.RemoveAllAsync();
         await ResetSelectionAndReloadAsync();
     }
 
-    public async Task<int> CountRemovedGamesAsync() =>
-        (await _repository.ListAsync(new GameQuery(IncludeAll: true))).Count(g => g.IsRemoved);
-
-    /// <summary>Permanently deletes the removed games and their play history. Settings asks first.</summary>
-    public async Task DeleteRemovedGamesAsync()
+    /// <summary>Permanently resets play time, launches and sessions of every game. Settings asks first.</summary>
+    public async Task ClearStatisticsAsync()
     {
-        await _repository.DeleteRemovedAsync();
-        await ReloadAsync();
+        if (_sessionStore is IPlaytimeWriter writer)
+        {
+            await writer.ResetAllAsync();
+            await ReloadAsync();
+        }
     }
 
     public async Task RestoreRemovedGamesAsync()

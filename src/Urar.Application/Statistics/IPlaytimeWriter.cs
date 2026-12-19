@@ -18,4 +18,10 @@ public interface IPlaytimeWriter
 
     /// <summary>Clears the play time, launches and last played date of a game and deletes its sessions, as one step.</summary>
     Task ResetAsync(Guid gameId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Clears play time, launches and last played date of every game, hidden and removed ones too, and deletes all
+    /// sessions, as one step. The games themselves, their details and their artwork stay.
+    /// </summary>
+    Task ResetAllAsync(CancellationToken ct = default);
 }

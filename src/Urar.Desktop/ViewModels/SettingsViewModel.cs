@@ -266,38 +266,31 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         var confirmed = await _dialogs.ConfirmAsync(
             "Clear library",
-            "Permanently delete every game from your library, including hidden and removed games, their play time, their play history and the artwork you added? This cannot be undone. Your game files are not touched, and a scan can find your games again, but not their history.",
-            "Delete everything");
+            "Remove every game from your library, including hidden ones? Their play time and history are kept, so Statistics does not change. Restore removed games in Settings brings them back, and a scan will not add them back on its own. Your game files are not touched.",
+            "Clear library");
         if (!confirmed)
         {
             return;
         }
 
         await _library.ClearLibraryAsync();
-        StatusText = "Library cleared.";
+        StatusText = "Library cleared. Play history is kept.";
     }
 
     [RelayCommand]
-    private async Task DeleteRemovedAsync()
+    private async Task ClearStatisticsAsync()
     {
-        var count = await _library.CountRemovedGamesAsync();
-        if (count == 0)
-        {
-            StatusText = "No games have been removed.";
-            return;
-        }
-
         var confirmed = await _dialogs.ConfirmAsync(
-            "Delete removed games",
-            $"Permanently delete {count} removed {(count == 1 ? "game" : "games")}, with their play time and play history? This cannot be undone and Statistics will no longer include them. Your game files are not touched.",
-            "Delete permanently");
+            "Clear statistics",
+            "Permanently reset play time, launch counts and last played dates for every game, including hidden and removed ones, and delete all play sessions? Statistics will start from zero. This cannot be undone, and only a backup made before restores it. Your games, details and artwork stay.",
+            "Clear statistics");
         if (!confirmed)
         {
             return;
         }
 
-        await _library.DeleteRemovedGamesAsync();
-        StatusText = "Removed games were deleted permanently.";
+        await _library.ClearStatisticsAsync();
+        StatusText = "Statistics cleared.";
     }
 
     [RelayCommand]

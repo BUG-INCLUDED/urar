@@ -229,20 +229,20 @@
 
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel>
-              <TextBlock Text="Delete removed games" />
-              <TextBlock Text="Permanently deletes the games you removed, with their play time and history. This cannot be undone." FontSize="{DynamicResource FontSizeCaption}"
+              <TextBlock Text="Clear library" />
+              <TextBlock Text="Removes every game from the library. Play time and history are kept, and Restore removed games brings them back." FontSize="{DynamicResource FontSizeCaption}"
                          TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" />
             </StackPanel>
-            <Button Grid.Column="1" Content="Delete…" Command="{Binding DeleteRemovedCommand}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="Clear library…" Command="{Binding ClearLibraryCommand}" VerticalAlignment="Center" />
           </Grid>
 
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel>
-              <TextBlock Text="Clear library" />
-              <TextBlock Text="Permanently deletes every game, its play history and the artwork you added. This cannot be undone." FontSize="{DynamicResource FontSizeCaption}"
-                         Foreground="{DynamicResource Text3Brush}" />
+              <TextBlock Text="Clear statistics" />
+              <TextBlock Text="Permanently resets play time, launches and sessions for every game. This cannot be undone." FontSize="{DynamicResource FontSizeCaption}"
+                         TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" />
             </StackPanel>
-            <Button Grid.Column="1" Content="Clear library…" Command="{Binding ClearLibraryCommand}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="Clear statistics…" Command="{Binding ClearStatisticsCommand}" VerticalAlignment="Center" />
           </Grid>
 
           <Grid ColumnDefinitions="*,Auto,Auto">

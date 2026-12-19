@@ -18,10 +18,13 @@ public interface IGameRepository
     /// </summary>
     Task RemoveAsync(Guid id, CancellationToken ct = default);
 
-    /// <summary>Permanently deletes every game that was removed from the library, with its play history. Returns how many.</summary>
-    Task<int> DeleteRemovedAsync(CancellationToken ct = default);
+    /// <summary>Takes every game out of the library the way Remove does, hidden ones too. History is kept. Returns how many.</summary>
+    Task<int> RemoveAllAsync(CancellationToken ct = default);
 
-    /// <summary>Permanently deletes every game, including hidden and removed ones, with all play history.</summary>
+    /// <summary>
+    /// Permanently deletes every game row, including hidden and removed ones, with all play history.
+    /// Low level: the app's Clear library uses <see cref="RemoveAllAsync"/> instead, which keeps history.
+    /// </summary>
     Task ClearAsync(CancellationToken ct = default);
 
     /// <summary>Brings back games the user removed, with their play history. Returns how many.</summary>
