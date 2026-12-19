@@ -174,8 +174,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         StatusText = "Scanning…";
         try
         {
-            var stores = ImportStores ? await _stores.ImportAsync(ct) : new StoreImportResult(0, 0, 0);
-            var result = await _scanner.ScanAsync(ct);
+            // Reading folders and store files can take a while, so it runs off the window's thread.
+            var stores = ImportStores ? await Task.Run(() => _stores.ImportAsync(ct), ct) : new StoreImportResult(0, 0, 0);
+            var result = await Task.Run(() => _scanner.ScanAsync(ct), ct);
             var fromStores = stores.Added + stores.Linked > 0 ? $" {stores.Added} from Steam, Epic or GOG, {stores.Linked} linked." : string.Empty;
             StatusText = $"Scan finished: {result.Added + stores.Added} added, {result.Restored} restored, {result.MarkedMissing} marked missing.{fromStores}";
             await _library.ReloadAsync();

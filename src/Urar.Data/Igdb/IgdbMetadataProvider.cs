@@ -98,6 +98,10 @@ public sealed class IgdbMetadataProvider(HttpClient http, IMetadataCredentialSto
         {
             throw new MetadataException("Could not reach IGDB. Check your internet connection.", ex);
         }
+        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new MetadataException("IGDB took too long to answer. Try again in a moment.", ex);
+        }
         catch (JsonException ex)
         {
             throw new MetadataException("IGDB sent something unexpected.", ex);
@@ -144,6 +148,10 @@ public sealed class IgdbMetadataProvider(HttpClient http, IMetadataCredentialSto
         catch (HttpRequestException ex)
         {
             throw new MetadataException("Could not reach Twitch. Check your internet connection.", ex);
+        }
+        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new MetadataException("Twitch took too long to answer. Try again in a moment.", ex);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException)
         {
