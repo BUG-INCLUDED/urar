@@ -1,3 +1,4 @@
+using Urar.Application;
 using Urar.Application.Metadata;
 using Urar.Application.Statistics;
 using Urar.Application.Steam;
@@ -640,10 +641,27 @@ public sealed partial class LibraryViewModel : ViewModelBase
     /// <summary>How many cards fit in one row. The view keeps this up to date for the arrow keys.</summary>
     public int GridColumns { get; set; } = 3;
 
+    private readonly Debouncer _searchDelay = new(TimeSpan.FromMilliseconds(200));
+
     partial void OnSearchTextChanged(string value)
     {
         OnPropertyChanged(nameof(HasSearchText));
-        _ = ReloadAsync();
+        _ = ReloadAfterTypingAsync(value.Length == 0);
+    }
+
+    /// <summary>Waits for a pause in typing before searching. Clearing the box searches at once.</summary>
+    private async Task ReloadAfterTypingAsync(bool immediate)
+    {
+        if (immediate)
+        {
+            _searchDelay.Cancel();
+        }
+        else if (!await _searchDelay.WaitAsync())
+        {
+            return;
+        }
+
+        await ReloadAsync();
     }
 
     [RelayCommand]
