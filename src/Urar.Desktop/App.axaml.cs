@@ -1,5 +1,6 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Urar.Application.Artwork;
 using Urar.Application.Games;
@@ -132,6 +133,25 @@ public partial class App : Avalonia.Application
             desktop.MainWindow = new MainWindow { DataContext = vm };
             _ = vm.Library.ReloadAsync();
             _ = vm.Settings.StartupAsync();
+            _ = Task.Run(() => PruneArtworkAsync(factory));
+        }
+    }
+
+    /// <summary>Removes downloaded pictures nothing uses any more. Quiet and best effort.</summary>
+    private static async Task PruneArtworkAsync(IDbContextFactory<UrarDbContext> factory)
+    {
+        try
+        {
+            var games = await new GameRepository(factory).ListAsync(new GameQuery(IncludeAll: true));
+            var removed = ArtworkStore.PruneUnused(ArtworkStore.DefaultDirectory, [.. games], TimeSpan.FromDays(1));
+            if (removed > 0)
+            {
+                AppLog.Info($"Removed {removed} unused downloaded pictures");
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Could not clean up downloaded pictures", ex);
         }
     }
 }

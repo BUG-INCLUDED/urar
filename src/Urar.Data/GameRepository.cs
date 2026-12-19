@@ -154,6 +154,17 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         await db.Games.Where(g => g.Id == id).ExecuteDeleteAsync(ct);
     }
 
+    public async Task<int> DeleteRemovedAsync(CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Sessions are deleted explicitly, so this never depends on the database cascading the delete.
+        await db.PlaySessions.Where(s => db.Games.Any(g => g.Id == s.GameId && g.IsRemoved)).ExecuteDeleteAsync(ct);
+        var deleted = await db.Games.Where(g => g.IsRemoved).ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
+        return deleted;
+    }
+
     public async Task ClearAsync(CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct);

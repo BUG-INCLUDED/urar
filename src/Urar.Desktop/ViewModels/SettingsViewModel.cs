@@ -174,8 +174,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         StatusText = "Scanning…";
         try
         {
-            var stores = ImportStores ? await _stores.ImportAsync(ct) : new StoreImportResult(0, 0, 0);
-            var result = await _scanner.ScanAsync(ct);
+            // Reading folders and store files can take a while, so it runs off the window's thread.
+            var stores = ImportStores ? await Task.Run(() => _stores.ImportAsync(ct), ct) : new StoreImportResult(0, 0, 0);
+            var result = await Task.Run(() => _scanner.ScanAsync(ct), ct);
             var fromStores = stores.Added + stores.Linked > 0 ? $" {stores.Added} from Steam, Epic or GOG, {stores.Linked} linked." : string.Empty;
             StatusText = $"Scan finished: {result.Added + stores.Added} added, {result.Restored} restored, {result.MarkedMissing} marked missing.{fromStores}";
             await _library.ReloadAsync();
@@ -265,8 +266,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         var confirmed = await _dialogs.ConfirmAsync(
             "Clear library",
-            "Remove every game from your library, including hidden games and the artwork you added? Your game files are not touched. A scan can find your games again.",
-            "Clear library");
+            "Permanently delete every game from your library, including hidden and removed games, their play time, their play history and the artwork you added? This cannot be undone. Your game files are not touched, and a scan can find your games again, but not their history.",
+            "Delete everything");
         if (!confirmed)
         {
             return;
@@ -277,10 +278,33 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task DeleteRemovedAsync()
+    {
+        var count = await _library.CountRemovedGamesAsync();
+        if (count == 0)
+        {
+            StatusText = "No games have been removed.";
+            return;
+        }
+
+        var confirmed = await _dialogs.ConfirmAsync(
+            "Delete removed games",
+            $"Permanently delete {count} removed {(count == 1 ? "game" : "games")}, with their play time and play history? This cannot be undone and Statistics will no longer include them. Your game files are not touched.",
+            "Delete permanently");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        await _library.DeleteRemovedGamesAsync();
+        StatusText = "Removed games were deleted permanently.";
+    }
+
+    [RelayCommand]
     private async Task RestoreRemovedAsync()
     {
         await _library.RestoreRemovedGamesAsync();
-        StatusText = "Removed games are back in your library.";
+        StatusText = "Removed games are back in your library, with their history.";
     }
 
     [RelayCommand]

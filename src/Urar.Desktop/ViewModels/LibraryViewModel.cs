@@ -583,23 +583,17 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         var confirmed = await _dialogs.ConfirmAsync(
             "Remove from library",
-            $"Remove \"{game.Name}\" from your library? Your game files are not touched.",
+            $"Remove \"{game.Name}\" from your library? Its play time and history are kept, and Settings can bring it back. Your game files are not touched.",
             "Remove");
         if (!confirmed)
         {
             return;
         }
 
-        if (game.SourceStore == SourceStore.Manual)
-        {
-            await _repository.RemoveAsync(game.Id);
-        }
-        else
-        {
-            // Scanned games stay as a quiet record so the next scan does not add them back.
-            game.IsRemoved = true;
-            await _repository.UpdateAsync(game);
-        }
+        // Every game stays as a quiet record, whatever added it: its play time and sessions are the person's history,
+        // and a scan or adding the same program again finds it instead of making a second one.
+        game.IsRemoved = true;
+        await _repository.UpdateAsync(game);
 
         if (_selectedId == game.Id)
         {
@@ -734,7 +728,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         SearchText = string.Empty;
         foreach (var i in Collections.Concat(Tags))
         {
-            i.IsSelected = i.Tag is null && i.Filter == LibraryFilter.All;
+            i.IsSelected = i.Tag is null && i.Filter == (link.InHidden ? LibraryFilter.Hidden : LibraryFilter.All);
         }
 
         await ReloadAsync();
@@ -962,6 +956,16 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         await _repository.ClearAsync();
         await ResetSelectionAndReloadAsync();
+    }
+
+    public async Task<int> CountRemovedGamesAsync() =>
+        (await _repository.ListAsync(new GameQuery(IncludeAll: true))).Count(g => g.IsRemoved);
+
+    /// <summary>Permanently deletes the removed games and their play history. Settings asks first.</summary>
+    public async Task DeleteRemovedGamesAsync()
+    {
+        await _repository.DeleteRemovedAsync();
+        await ReloadAsync();
     }
 
     public async Task RestoreRemovedGamesAsync()

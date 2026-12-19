@@ -11,7 +11,7 @@ using Urar.Domain.Games;
 namespace Urar.Desktop.ViewModels;
 
 /// <summary>Where a click on a statistic should lead in the Library.</summary>
-public sealed record LibraryLink(string? Genre = null, string? Developer = null, Guid? GameId = null);
+public sealed record LibraryLink(string? Genre = null, string? Developer = null, Guid? GameId = null, bool InHidden = false);
 
 public sealed class StatBarViewModel(string label, string value, double fraction, IBrush accent, Action? open = null)
 {
@@ -96,7 +96,8 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         Palette = AppThemes.ChartColors();
         try
         {
-            _library = await _games.ListAsync(new GameQuery());
+            // Everything that was kept: hours played do not depend on whether a game is hidden or removed today.
+            _library = await _games.ListAsync(new GameQuery(IncludeAll: true));
             _slices = await _sessions.ListAsync();
             Recompute();
         }
@@ -124,9 +125,10 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         var noEarlier = range != StatsRange.All && !s.HasEarlierData;
         const string NoEarlierText = "No earlier data to compare";
         TotalChange = noEarlier ? NoEarlierText : Change(s.PlaytimeChange, period, hours: true);
-        GamesPlayed = range == StatsRange.All ? $"{s.GamesPlayed} of {s.GameCount}" : s.GamesPlayed.ToString(CultureInfo.InvariantCulture);
+        GamesPlayed = s.GamesPlayed.ToString(CultureInfo.InvariantCulture);
         GamesChange = s.GamesWithoutHours > 0 && range != StatsRange.All
             ? $"{s.GamesWithoutHours} with no recorded hours"
+            : range == StatsRange.All ? $"{s.GameCount} in your library"
             : noEarlier ? NoEarlierText : Change(s.GamesPlayedChange, period, hours: false);
         Launches = s.Launches.ToString(CultureInfo.InvariantCulture);
         LaunchesChange = noEarlier ? NoEarlierText : Change(s.LaunchesChange, period, hours: false);
@@ -140,7 +142,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         LongestSession = s.LongestSession > TimeSpan.Zero ? $"Longest {Hours(s.LongestSession)}" : string.Empty;
         DataNote = DataNoteFor(s, range);
 
-        Fill(TopGames, s.TopGames, hours: true, Palette[0], row => ToGame(row.Label));
+        Fill(TopGames, s.TopGames, hours: true, Palette[0], ToGame);
         FillCompare(s, period);
         Fill(StudiosByHours, s.StudiosByHours, hours: true, Palette[1], row => new LibraryLink(Developer: row.Label));
         Fill(GenreMakeup, s.GenreMakeup, hours: false, Palette[5], row => new LibraryLink(Genre: row.Label));
@@ -158,8 +160,14 @@ public sealed partial class StatisticsViewModel : ViewModelBase
             : $"{recorded} This range counts only those sessions; time played outside URAR is not included.";
     }
 
-    private LibraryLink? ToGame(string name) =>
-        _library.FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) is { } game ? new LibraryLink(GameId: game.Id) : null;
+    /// <summary>
+    /// Opens a game by its identity, not its name. A hidden game opens in the Hidden collection. A removed game has no
+    /// place in the Library, and opening it would mean putting it back, so its bar is not a link.
+    /// </summary>
+    private LibraryLink? ToGame(StatRow row) =>
+        row.GameId is { } id && _library.FirstOrDefault(g => g.Id == id) is { IsRemoved: false } game
+            ? new LibraryLink(GameId: game.Id, InHidden: game.IsHidden)
+            : null;
 
     private void FillCompare(LibraryStatistics s, string period)
     {
