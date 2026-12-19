@@ -337,22 +337,43 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
+        if (result.Finished is not { } finished)
+        {
+            // Nothing is watching this game, so it is not marked as running (it could never be cleared).
+            Say($"Launched {game.Name}. URAR could not find where it runs, so its play time is not recorded.");
+            return;
+        }
+
         Say($"Launched {game.Name}. Playtime is saved when you close it.");
         _running.Add(game.Id);
         MarkRunning(game.Id, true);
+        _ = Task.Run(() => WatchSessionAsync(game.Id, finished));
+    }
 
-        if (result.Finished is { } finished)
+    /// <summary>Waits for a game's timing to end, then clears its running state whatever happened.</summary>
+    private async Task WatchSessionAsync(Guid id, Task finished)
+    {
+        try
         {
-            _ = Task.Run(async () =>
+            await finished;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Timing of game {id} stopped with an error", ex);
+        }
+
+        try
+        {
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
             {
-                await finished;
-                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
-                {
-                    _running.Remove(game.Id);
-                    Say(string.Empty);
-                    await RefreshAfterSessionAsync(game.Id);
-                });
+                _running.Remove(id);
+                Say(string.Empty);
+                await RefreshAfterSessionAsync(id);
             });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Could not refresh the library after game {id}", ex);
         }
     }
 
@@ -415,6 +436,14 @@ public sealed partial class LibraryViewModel : ViewModelBase
                         $"Clear the play time, launch count and last played date of \"{game.Name}\"?",
                         "Reset"))
                 {
+                    return;
+                }
+
+                if (_sessionStore is IPlaytimeWriter writer)
+                {
+                    // Totals and sessions are cleared together; nothing else about the game is written.
+                    await writer.ResetAsync(game.Id);
+                    await RefreshAsync(id);
                     return;
                 }
 

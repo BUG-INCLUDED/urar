@@ -18,6 +18,9 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
     /// <summary>After the last program of the game ends, wait this long for another to start (a launcher handing over to the game).</summary>
     private static readonly TimeSpan Grace = TimeSpan.FromSeconds(20);
 
+    /// <summary>While a game runs, the session is saved this often, so closing URAR or a crash loses at most this much.</summary>
+    private static readonly TimeSpan Checkpoint = TimeSpan.FromMinutes(1);
+
     /// <summary>A game started by Steam has this long to show up before it counts as never having started.</summary>
     private static readonly TimeSpan StartWait = TimeSpan.FromSeconds(120);
 
@@ -97,8 +100,18 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
         session.End(endedUtc);
         var counted = session.Duration >= minimum;
 
-        game.TotalPlaytime += (counted ? session.Duration : TimeSpan.Zero) - before;
-        if (counted && !wasCounted)
+        var change = (counted ? session.Duration : TimeSpan.Zero) - before;
+        var newLaunch = counted && !wasCounted;
+
+        if (sessions is IPlaytimeWriter writer)
+        {
+            // The session and the game's totals are saved together, and only the play time columns are touched.
+            await writer.SaveSessionAsync(session, existing is null, change, newLaunch, counted ? endedUtc : null);
+            return session;
+        }
+
+        game.TotalPlaytime += change;
+        if (newLaunch)
         {
             game.LaunchCount++;
         }
@@ -122,6 +135,20 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
         }
 
         return session;
+    }
+
+    /// <summary>Saves the session as it stands. A failure is logged and timing carries on, so one bad write loses nothing more.</summary>
+    private async Task<PlaySession?> CheckpointAsync(Guid gameId, PlaySession? saved, DateTime startedUtc, DateTime activeUtc)
+    {
+        try
+        {
+            return await SaveSessionAsync(gameId, saved, startedUtc, activeUtc);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Could not save a checkpoint of the session for {gameId}", ex);
+            return saved;
+        }
     }
 
     private async Task<PlaySession?> SaveAndAnnounceAsync(Guid gameId, PlaySession? existing, DateTime startedUtc, DateTime endedUtc)
@@ -178,6 +205,7 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
         var notUnder = new HashSet<int>();
         PlaySession? saved = null;
         var savedSinceLastActive = false;
+        var lastCheckpoint = startedUtc;
         AppLog.Info($"Timing game {gameId}: own program {(launched ? "started" : "none (Steam starts it)")}, watching {folder ?? "nothing"}");
 
         try
@@ -205,6 +233,11 @@ public sealed class GameLauncher(IGameRepository games, ISessionStore? sessions 
                 {
                     lastActive = now;
                     savedSinceLastActive = false;
+                    if (now - lastCheckpoint >= Checkpoint)
+                    {
+                        lastCheckpoint = now;
+                        saved = await CheckpointAsync(gameId, saved, startedUtc, lastActive);
+                    }
                 }
                 else
                 {
