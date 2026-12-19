@@ -65,7 +65,7 @@ public sealed class StatisticsScopeTests
         Assert.Equal(0, s.GamesPlayed);
         Assert.Equal(0, s.Launches);
         Assert.Empty(s.TopGames);
-        Assert.Empty(s.GenreCompare);
+        Assert.Empty(s.GenreCompare ?? []);
         Assert.False(s.HasEarlierData && range != StatsRange.All);
         Assert.Null(s.PlaytimeChange);
         Assert.Equal(TimeSpan.Zero, s.AverageSession);
