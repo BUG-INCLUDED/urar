@@ -121,6 +121,10 @@ public sealed class GogMetadataProvider(HttpClient http) : IMetadataProvider
         {
             throw new MetadataException("Could not reach GOG. Check your internet connection.", ex);
         }
+        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new MetadataException("GOG took too long to answer. Try again in a moment.", ex);
+        }
     }
 
     private async Task ThrottleAsync(CancellationToken ct)

@@ -84,8 +84,10 @@ public static class StatisticsCalculator
     public static LibraryStatistics Compute(IReadOnlyList<Game> games, IReadOnlyList<SessionSlice> sessions, DateTime nowUtc, StatsRange range = StatsRange.All, int top = 6)
     {
         // Every session is saved, but only ones of a minute or more are shown and counted.
-        sessions = sessions.Where(s => s.Duration >= Urar.Domain.Sessions.PlaySession.MinimumShown).ToList();
+        // Games hidden or removed from the library are not in the list given here, so their sessions are left out too.
+        // That keeps every total, count and average about the same set of games.
         var byId = games.ToDictionary(g => g.Id);
+        sessions = sessions.Where(s => s.Duration >= Urar.Domain.Sessions.PlaySession.MinimumShown && byId.ContainsKey(s.GameId)).ToList();
         var days = Days(range);
         var windowed = days > 0;
 
