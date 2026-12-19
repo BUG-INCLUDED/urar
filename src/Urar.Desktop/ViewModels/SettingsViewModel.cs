@@ -266,8 +266,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         var confirmed = await _dialogs.ConfirmAsync(
             "Clear library",
-            "Remove every game from your library, including hidden games and the artwork you added? Your game files are not touched. A scan can find your games again.",
-            "Clear library");
+            "Permanently delete every game from your library, including hidden and removed games, their play time, their play history and the artwork you added? This cannot be undone. Your game files are not touched, and a scan can find your games again, but not their history.",
+            "Delete everything");
         if (!confirmed)
         {
             return;
@@ -278,10 +278,33 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task DeleteRemovedAsync()
+    {
+        var count = await _library.CountRemovedGamesAsync();
+        if (count == 0)
+        {
+            StatusText = "No games have been removed.";
+            return;
+        }
+
+        var confirmed = await _dialogs.ConfirmAsync(
+            "Delete removed games",
+            $"Permanently delete {count} removed {(count == 1 ? "game" : "games")}, with their play time and play history? This cannot be undone and Statistics will no longer include them. Your game files are not touched.",
+            "Delete permanently");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        await _library.DeleteRemovedGamesAsync();
+        StatusText = "Removed games were deleted permanently.";
+    }
+
+    [RelayCommand]
     private async Task RestoreRemovedAsync()
     {
         await _library.RestoreRemovedGamesAsync();
-        StatusText = "Removed games are back in your library.";
+        StatusText = "Removed games are back in your library, with their history.";
     }
 
     [RelayCommand]

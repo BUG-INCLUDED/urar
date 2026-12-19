@@ -22,7 +22,7 @@ public interface ISessionStore
 public enum StatsRange { Week, Month, Year, All }
 
 /// <summary>A labelled amount. Fraction is relative to the largest in its list (for a bar), Share is its part of the whole.</summary>
-public sealed record StatRow(string Label, double Amount, double Fraction, double Share = 0);
+public sealed record StatRow(string Label, double Amount, double Fraction, double Share = 0, Guid? GameId = null);
 
 /// <summary>A number now and the same number for the period just before it.</summary>
 public sealed record PeriodChange(double Current, double Previous)
@@ -65,6 +65,10 @@ public sealed record CompareRow(string Label, double Hours, double Fraction, dou
 /// All statistics come from what URAR itself saw: the library and the sessions it recorded, plus the lifetime
 /// playtime brought in from Steam. "All time" uses each game's total; a shorter range uses recorded sessions only,
 /// because Steam's lifetime hours have no dates.
+/// Two different questions are answered from the same list of games. What was played (hours, games played, launches,
+/// genres and studios by hours, sessions, comparisons) is history: it counts every retained game, whether it is hidden,
+/// removed, missing or uninstalled now. What the library holds (the number of games, the genre and status make-up)
+/// describes the current collection: games that are neither hidden nor removed.
 /// </summary>
 public static class StatisticsCalculator
 {
@@ -84,9 +88,9 @@ public static class StatisticsCalculator
     public static LibraryStatistics Compute(IReadOnlyList<Game> games, IReadOnlyList<SessionSlice> sessions, DateTime nowUtc, StatsRange range = StatsRange.All, int top = 6)
     {
         // Every session is saved, but only ones of a minute or more are shown and counted.
-        // Games hidden or removed from the library are not in the list given here, so their sessions are left out too.
-        // That keeps every total, count and average about the same set of games.
+        // A session whose game no longer exists cannot be placed, so it is left out of every number alike.
         var byId = games.ToDictionary(g => g.Id);
+        var current = games.Where(g => !g.IsRemoved && !g.IsHidden).ToList();
         sessions = sessions.Where(s => s.Duration >= Urar.Domain.Sessions.PlaySession.MinimumShown && byId.ContainsKey(s.GameId)).ToList();
         var days = Days(range);
         var windowed = days > 0;
@@ -123,7 +127,7 @@ public static class StatisticsCalculator
         var genreHours = hours.SelectMany(h => GenresOf(h.Key).Select(g => (g, h.Value / GenresOf(h.Key).Count)));
         var studioHours = hours.Select(h => (string.IsNullOrWhiteSpace(h.Key.Developer) ? UnknownDeveloper : h.Key.Developer!, h.Value));
 
-        var statusRows = games
+        var statusRows = current
             .GroupBy(g => StatusRules.Of(g, nowUtc))
             .Select(x => (Label: x.Key switch
             {
@@ -133,7 +137,7 @@ public static class StatisticsCalculator
                 _ => "Not played lately",
             }, Count: (double)x.Count()))
             .ToList();
-        var genreCounts = games.SelectMany(g => g.Genres.Distinct()).Select(x => (x, 1.0));
+        var genreCounts = current.SelectMany(g => g.Genres.Distinct()).Select(x => (x, 1.0));
 
         var (chartGenres, chart) = BuildChart(sessions, byId, nowUtc, range);
 
@@ -174,17 +178,17 @@ public static class StatisticsCalculator
 
         return new LibraryStatistics(
             range,
-            games.Count,
+            current.Count,
             gamesPlayed,
             launches,
             TimeSpan.FromHours(total),
             playtimeChange,
             gamesChange,
             launchChange,
-            Rows(hours.Select(h => (h.Key.Name, h.Value)), top, total),
+            GameRows(hours, top, total),
             Rows(genreHours, top, total),
             Rows(studioHours, top, total),
-            Rows(genreCounts, top + 2, games.Count),
+            Rows(genreCounts, top + 2, current.Count),
             Rows(statusRows, 5, statusRows.Sum(r => r.Count)),
             chartGenres,
             chart,
@@ -288,6 +292,19 @@ public static class StatisticsCalculator
         }
 
         return spans;
+    }
+
+    /// <summary>The games with the most hours, one row per game, so two games with the same name stay two rows.</summary>
+    private static IReadOnlyList<StatRow> GameRows(IReadOnlyDictionary<Game, double> hours, int take, double whole)
+    {
+        var top = hours
+            .OrderByDescending(h => h.Value)
+            .ThenBy(h => h.Key.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(h => h.Key.Id)
+            .Take(take)
+            .ToList();
+        var max = top.Count == 0 ? 1 : top[0].Value;
+        return top.Select(h => new StatRow(h.Key.Name, h.Value, max <= 0 ? 0 : h.Value / max, whole <= 0 ? 0 : h.Value / whole, h.Key.Id)).ToList();
     }
 
     /// <summary>Adds up amounts per label, keeps the biggest, and scales each against the largest. Share is each one's part of the whole.</summary>
