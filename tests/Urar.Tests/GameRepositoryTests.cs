@@ -147,6 +147,18 @@ public sealed class GameRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task Tag_filter_ignores_case_like_the_tag_counts_do()
+    {
+        await _repo.AddAsync(new Game { Name = "A", Tags = ["RPG"] });
+        await _repo.AddAsync(new Game { Name = "B", Tags = ["rpg"] });
+        await _repo.AddAsync(new Game { Name = "C", Tags = ["Action"] });
+
+        var found = await _repo.ListAsync(new GameQuery(Tag: "rpg"));
+
+        Assert.Equal(["A", "B"], Names(found));
+    }
+
+    [Fact]
     public async Task Counts_cover_every_sidebar_collection()
     {
         await _repo.AddAsync(new Game { Name = "A", IsInstalled = true, IsFavorite = true, LaunchCount = 3, LastPlayedAtUtc = DateTime.UtcNow.AddDays(-2), TotalPlaytime = TimeSpan.FromHours(2) });
