@@ -390,7 +390,7 @@ public sealed class MultiSourceServiceTests : IDisposable
         during.TotalPlaytime = TimeSpan.FromHours(5);
         during.LaunchCount = 3;
         during.IsFavorite = true;
-        during.Status = PlayStatus.Finished;
+        during.Status = PlayStatus.Completed;
         await _repo.UpdateAsync(during);
 
         await service.UndoLastRunAsync();
@@ -400,7 +400,7 @@ public sealed class MultiSourceServiceTests : IDisposable
         Assert.Equal(TimeSpan.FromHours(5), back.TotalPlaytime);
         Assert.Equal(3, back.LaunchCount);
         Assert.True(back.IsFavorite);
-        Assert.Equal(PlayStatus.Finished, back.Status);
+        Assert.Equal(PlayStatus.Completed, back.Status);
     }
 
     [Fact]
