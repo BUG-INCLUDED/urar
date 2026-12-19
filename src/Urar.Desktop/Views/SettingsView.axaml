@@ -221,7 +221,7 @@
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel>
               <TextBlock Text="Restore removed games" />
-              <TextBlock Text="Brings back games you removed from the library after a scan." FontSize="{DynamicResource FontSizeCaption}"
+              <TextBlock Text="Brings back games you removed from the library, with their play time and history." FontSize="{DynamicResource FontSizeCaption}"
                          Foreground="{DynamicResource Text3Brush}" />
             </StackPanel>
             <Button Grid.Column="1" Content="Restore" Command="{Binding RestoreRemovedCommand}" VerticalAlignment="Center" />
@@ -229,8 +229,17 @@
 
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel>
+              <TextBlock Text="Delete removed games" />
+              <TextBlock Text="Permanently deletes the games you removed, with their play time and history. This cannot be undone." FontSize="{DynamicResource FontSizeCaption}"
+                         TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Delete…" Command="{Binding DeleteRemovedCommand}" VerticalAlignment="Center" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
               <TextBlock Text="Clear library" />
-              <TextBlock Text="Removes every game and the artwork you added. A scan can find your games again." FontSize="{DynamicResource FontSizeCaption}"
+              <TextBlock Text="Permanently deletes every game, its play history and the artwork you added. This cannot be undone." FontSize="{DynamicResource FontSizeCaption}"
                          Foreground="{DynamicResource Text3Brush}" />
             </StackPanel>
             <Button Grid.Column="1" Content="Clear library…" Command="{Binding ClearLibraryCommand}" VerticalAlignment="Center" />
