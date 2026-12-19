@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Urar.Application.Games;
 using Urar.Application.Statistics;
+using Urar.Data;
 using Urar.Desktop.Services;
 using Urar.Domain.Games;
 
@@ -40,15 +41,13 @@ public sealed partial class StatisticsViewModel : ViewModelBase
     /// <summary>Muted colours, one per kind of bar. They follow the theme, so they are read on every load.</summary>
     private IBrush[] Palette { get; set; } = AppThemes.ChartColors();
 
-    private readonly IGameRepository _games;
-    private readonly ISessionStore _sessions;
+    private readonly StatisticsLoader _loader;
     private IReadOnlyList<Game> _library = [];
     private IReadOnlyList<SessionSlice> _slices = [];
 
     public StatisticsViewModel(IGameRepository games, ISessionStore sessions)
     {
-        _games = games;
-        _sessions = sessions;
+        _loader = new StatisticsLoader(games, sessions);
         _selectedRange = Ranges[1];
     }
 
@@ -91,28 +90,46 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 
     public bool ShowEmpty => !HasPlaytime;
 
+    /// <summary>Why the last refresh failed, or empty. The numbers on the page are then from the refresh before.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLoadError))]
+    private string _loadError = string.Empty;
+
+    public bool HasLoadError => LoadError.Length > 0;
+
     public async Task LoadAsync()
     {
         Palette = AppThemes.ChartColors();
         try
         {
             // Everything that was kept: hours played do not depend on whether a game is hidden or removed today.
-            _library = await _games.ListAsync(new GameQuery(IncludeAll: true));
-            _slices = await _sessions.ListAsync();
+            var data = await _loader.LoadAsync();
+            if (data is null)
+            {
+                return; // A newer refresh is under way and publishes instead.
+            }
+
+            _library = data.Games;
+            _slices = data.Sessions;
+            LoadError = string.Empty;
             Recompute();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Statistics are a convenience; a failed read leaves the page as it was.
+            AppLog.Error("Statistics could not be refreshed", ex);
+            LoadError = "Statistics could not be refreshed, so what you see may be out of date.";
         }
     }
+
+    [RelayCommand]
+    private Task RetryAsync() => LoadAsync();
 
     partial void OnSelectedRangeChanged(RangeOption value) => Recompute();
 
     private void Recompute()
     {
         var range = SelectedRange.Range;
-        var s = StatisticsCalculator.Compute(_library, _slices, DateTime.UtcNow, range);
+        var s = StatisticsCalculator.Compute(_library, _slices, DateTime.UtcNow, range, zone: TimeZoneInfo.Local);
         var period = range switch
         {
             StatsRange.Week => "the 7 days before",

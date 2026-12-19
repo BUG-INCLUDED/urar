@@ -378,6 +378,9 @@ public sealed partial class LibraryViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Raised when a session was saved and the library has been refreshed, for pages that show play time.</summary>
+    public event Action? SessionRecorded;
+
     private async Task RefreshAfterSessionAsync(Guid id)
     {
         await ReloadAsync();
@@ -385,6 +388,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
         {
             SelectedDetails = CreateDetails(fresh);
         }
+
+        SessionRecorded?.Invoke();
     }
 
     private void MarkRunning(Guid id, bool running)

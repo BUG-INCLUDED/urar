@@ -54,6 +54,11 @@
         <TextBlock Grid.Column="1" Text="{Binding DataNote}" Foreground="{DynamicResource Text3Brush}" TextWrapping="Wrap" VerticalAlignment="Center" />
       </Grid>
 
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasLoadError}">
+        <TextBlock Text="{Binding LoadError}" Foreground="{DynamicResource Text2Brush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Try again" Command="{Binding RetryCommand}" VerticalAlignment="Center" />
+      </Grid>
+
       <UniformGrid Columns="4">
         <Border Classes="card" Margin="0,0,8,0"><StackPanel Spacing="4">
           <TextBlock Text="{Binding TotalLabel}" Foreground="{DynamicResource Text3Brush}" />

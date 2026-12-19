@@ -31,7 +31,6 @@ public sealed record PeriodChange(double Current, double Previous)
 }
 
 /// <summary>One column of the hours-over-time chart. ByGenre lines up with the chart's genre list.</summary>
-public sealed record TimeBucket(string Label, string Title, double Hours, IReadOnlyList<double> ByGenre);
 
 public sealed record LibraryStatistics(
     StatsRange Range,
@@ -47,8 +46,6 @@ public sealed record LibraryStatistics(
     IReadOnlyList<StatRow> StudiosByHours,
     IReadOnlyList<StatRow> GenreMakeup,
     IReadOnlyList<StatRow> StatusMakeup,
-    IReadOnlyList<string> ChartGenres,
-    IReadOnlyList<TimeBucket> Chart,
     IReadOnlyList<CompareRow>? GenreCompare = null,
     TimeSpan AverageSession = default,
     TimeSpan LongestSession = default,
@@ -85,8 +82,22 @@ public static class StatisticsCalculator
         _ => 0,
     };
 
-    public static LibraryStatistics Compute(IReadOnlyList<Game> games, IReadOnlyList<SessionSlice> sessions, DateTime nowUtc, StatsRange range = StatsRange.All, int top = 6)
+    /// <summary>Midnight at the start of a local date, as UTC. A date whose midnight does not exist (a clock change) starts an hour later.</summary>
+    private static DateTime LocalMidnightUtc(DateTime localDate, TimeZoneInfo zone)
     {
+        var midnight = DateTime.SpecifyKind(localDate.Date, DateTimeKind.Unspecified);
+        if (zone.IsInvalidTime(midnight))
+        {
+            midnight = midnight.AddHours(1);
+        }
+
+        return TimeZoneInfo.ConvertTimeToUtc(midnight, zone);
+    }
+
+    /// <param name="zone">Decides where a day starts. The app passes the local time zone; without one, days are UTC days.</param>
+    public static LibraryStatistics Compute(IReadOnlyList<Game> games, IReadOnlyList<SessionSlice> sessions, DateTime nowUtc, StatsRange range = StatsRange.All, int top = 6, TimeZoneInfo? zone = null)
+    {
+        zone ??= TimeZoneInfo.Utc;
         // Every session is saved, but only ones of a minute or more are shown and counted.
         // A session whose game no longer exists cannot be placed, so it is left out of every number alike.
         var byId = games.ToDictionary(g => g.Id);
@@ -95,9 +106,11 @@ public static class StatisticsCalculator
         var days = Days(range);
         var windowed = days > 0;
 
-        // The last 7 days are today and the six days before it, so the page has something to show from the first day.
-        var start = nowUtc.Date.AddDays(-(days - 1));
-        var previousStart = start.AddDays(-days);
+        // The last 7 days are today and the six days before it on the calendar where the person lives, so the page has
+        // something to show from the first day. A session counts on the day it started, even if it ran past midnight.
+        var localToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc), zone).Date;
+        var start = LocalMidnightUtc(localToday.AddDays(-(days - 1)), zone);
+        var previousStart = LocalMidnightUtc(localToday.AddDays(-((2 * days) - 1)), zone);
 
         var inRange = windowed ? sessions.Where(s => s.StartedAtUtc >= start && s.StartedAtUtc <= nowUtc).ToList() : sessions.ToList();
         var before = windowed ? sessions.Where(s => s.StartedAtUtc >= previousStart && s.StartedAtUtc < start).ToList() : [];
@@ -138,8 +151,6 @@ public static class StatisticsCalculator
             }, Count: (double)x.Count()))
             .ToList();
         var genreCounts = current.SelectMany(g => g.Genres.Distinct()).Select(x => (x, 1.0));
-
-        var (chartGenres, chart) = BuildChart(sessions, byId, nowUtc, range);
 
         // Compare genres: hours per genre now and, for a dated range, in the period before.
         var genreNow = genreHours.GroupBy(x => x.Item1, StringComparer.OrdinalIgnoreCase)
@@ -190,8 +201,6 @@ public static class StatisticsCalculator
             Rows(studioHours, top, total),
             Rows(genreCounts, top + 2, current.Count),
             Rows(statusRows, 5, statusRows.Sum(r => r.Count)),
-            chartGenres,
-            chart,
             compare,
             average,
             longest,
@@ -206,92 +215,6 @@ public static class StatisticsCalculator
     {
         var genres = game.Genres.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         return genres.Count == 0 ? [NoGenre] : genres;
-    }
-
-    /// <summary>Columns over time: days for a week or month, months for a year or everything. Each column is split by the biggest genres.</summary>
-    private static (IReadOnlyList<string> Genres, IReadOnlyList<TimeBucket> Buckets) BuildChart(
-        IReadOnlyList<SessionSlice> sessions, IReadOnlyDictionary<Guid, Game> byId, DateTime now, StatsRange range)
-    {
-        var spans = Spans(sessions, now, range);
-        if (spans.Count == 0)
-        {
-            return (Array.Empty<string>(), Array.Empty<TimeBucket>());
-        }
-
-        var from = spans[0].Start;
-        var used = sessions.Where(s => s.StartedAtUtc >= from && s.StartedAtUtc < spans[^1].End && byId.ContainsKey(s.GameId)).ToList();
-
-        var perGenre = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-        foreach (var s in used)
-        {
-            var genres = GenresOf(byId[s.GameId]);
-            foreach (var g in genres)
-            {
-                perGenre[g] = perGenre.GetValueOrDefault(g) + s.Duration.TotalHours / genres.Count;
-            }
-        }
-
-        var top = perGenre.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Take(4).Select(p => p.Key).ToList();
-        var hasOther = perGenre.Count > top.Count;
-        var legend = hasOther ? top.Append(Other).ToList() : top;
-
-        var buckets = new List<TimeBucket>();
-        foreach (var (start, end, label, title) in spans)
-        {
-            var cells = new double[legend.Count];
-            foreach (var s in used.Where(s => s.StartedAtUtc >= start && s.StartedAtUtc < end))
-            {
-                var genres = GenresOf(byId[s.GameId]);
-                foreach (var g in genres)
-                {
-                    var i = top.FindIndex(t => string.Equals(t, g, StringComparison.OrdinalIgnoreCase));
-                    cells[i >= 0 ? i : legend.Count - 1] += s.Duration.TotalHours / genres.Count;
-                }
-            }
-
-            buckets.Add(new TimeBucket(label, title, cells.Sum(), cells));
-        }
-
-        return (legend, buckets);
-    }
-
-    private static List<(DateTime Start, DateTime End, string Label, string Title)> Spans(IReadOnlyList<SessionSlice> sessions, DateTime now, StatsRange range)
-    {
-        var spans = new List<(DateTime, DateTime, string, string)>();
-        var today = now.Date;
-        switch (range)
-        {
-            case StatsRange.Week:
-            case StatsRange.Month:
-                var days = range == StatsRange.Week ? 7 : 30;
-                for (var i = days - 1; i >= 0; i--)
-                {
-                    var d = today.AddDays(-i);
-                    var label = range == StatsRange.Week ? d.ToString("ddd") : (i % 5 == 0 || i == days - 1 ? d.Day.ToString() : string.Empty);
-                    spans.Add((d, d.AddDays(1), label, d.ToString("ddd d MMM")));
-                }
-
-                break;
-            default:
-                if (range == StatsRange.All && sessions.Count == 0)
-                {
-                    break;
-                }
-
-                var thisMonth = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-                var earliest = range == StatsRange.All ? sessions.Min(s => s.StartedAtUtc) : thisMonth;
-                var earliestMonth = new DateTime(earliest.Year, earliest.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-                var windowStart = thisMonth.AddMonths(range == StatsRange.Year ? -11 : -23);
-                var first = range == StatsRange.Year || earliestMonth < windowStart ? windowStart : earliestMonth;
-                for (var m = first; m <= thisMonth; m = m.AddMonths(1))
-                {
-                    spans.Add((m, m.AddMonths(1), m.ToString("MMM"), m.ToString("MMMM yyyy")));
-                }
-
-                break;
-        }
-
-        return spans;
     }
 
     /// <summary>The games with the most hours, one row per game, so two games with the same name stay two rows.</summary>

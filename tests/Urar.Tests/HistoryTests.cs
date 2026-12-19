@@ -253,7 +253,6 @@ public sealed class HistoricalStatisticsTests
         Assert.Equal(expected.GenresByHours, actual.GenresByHours);
         Assert.Equal(expected.StudiosByHours, actual.StudiosByHours);
         Assert.Equal(expected.GenreCompare, actual.GenreCompare);
-        Assert.Equal(expected.Chart.Sum(x => x.Hours), actual.Chart.Sum(x => x.Hours), 6);
     }
 
     [Theory]
@@ -318,7 +317,6 @@ public sealed class HistoricalStatisticsTests
         Assert.Equal(2.5, week.GenresByHours.Single(r => r.Label == "RPG").Amount, 6);
         Assert.Contains(week.StudiosByHours, r => r.Label == "StudioA" && Math.Abs(r.Amount - 2) < 1e-6);
         Assert.Contains(week.StudiosByHours, r => r.Label == "StudioD");
-        Assert.Equal(week.Playtime.TotalHours, week.Chart.Sum(b => b.Hours), 6);
     }
 
     [Fact]
