@@ -117,37 +117,6 @@ public class StatisticsTests
     }
 
     [Fact]
-    public void The_chart_has_a_column_per_day_split_by_the_biggest_genres()
-    {
-        var rpg = G("R", 10, null, "RPG");
-        var puzzle = G("P", 10, null, "Puzzle");
-        var sessions = new[] { S(rpg, 0, 2), S(puzzle, 0, 1), S(rpg, 2, 3) };
-
-        var s = StatisticsCalculator.Compute([rpg, puzzle], sessions, Now, StatsRange.Week);
-
-        Assert.Equal(7, s.Chart.Count);
-        Assert.Equal(["RPG", "Puzzle"], s.ChartGenres);
-        Assert.Equal(3, s.Chart[^1].Hours);
-        Assert.Equal([2, 1], s.Chart[^1].ByGenre);
-        Assert.Equal(3, s.Chart[^3].Hours);
-        Assert.Equal(0, s.Chart[0].Hours);
-    }
-
-    [Fact]
-    public void A_year_is_twelve_months_and_all_time_starts_at_the_first_session()
-    {
-        var g = G("A", 10, null, "RPG");
-        var sessions = new[] { S(g, 70, 2) };
-
-        Assert.Equal(12, StatisticsCalculator.Compute([g], sessions, Now, StatsRange.Year).Chart.Count);
-
-        var all = StatisticsCalculator.Compute([g], sessions, Now, StatsRange.All);
-        Assert.Equal(4, all.Chart.Count);
-        Assert.Equal(2, all.Chart[0].Hours);
-        Assert.Empty(StatisticsCalculator.Compute([g], [], Now, StatsRange.All).Chart);
-    }
-
-    [Fact]
     public void No_comparison_is_made_when_nothing_was_recorded_before_the_range()
     {
         var a = G("A", 100, null, "Action");

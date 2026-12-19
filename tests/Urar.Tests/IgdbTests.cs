@@ -428,9 +428,30 @@ public sealed class ArtworkDownloadTests : IDisposable
         var second = await store.DownloadAsync(id, ArtworkKind.Cover, "https://example.test/a/c.jpg");
 
         Assert.EndsWith(".jpg", first);
+        Assert.NotEqual(first, second);
+
+        // A new download keeps the old one, so a failed save or an undo never finds its picture gone.
+        Assert.True(File.Exists(first));
+        Assert.True(File.Exists(second));
+        Assert.Equal(new byte[] { 7, 7 }, await File.ReadAllBytesAsync(second));
+
+        // Pruning removes only the downloaded picture no game uses; the one in use and the user's own stay.
+        var game = new Game { Id = id, Name = "G", CoverPath = second };
+        Assert.Equal(1, ArtworkStore.PruneUnused(_root, [game], TimeSpan.Zero));
         Assert.False(File.Exists(first));
         Assert.True(File.Exists(second));
         Assert.True(File.Exists(mine));
-        Assert.Equal(new byte[] { 7, 7 }, await File.ReadAllBytesAsync(second));
+    }
+
+    [Fact]
+    public async Task Pruning_leaves_recent_downloads_and_does_nothing_without_games()
+    {
+        var store = new ArtworkStore(_root, new HttpClient(new BytesHandler([7])));
+        var id = Guid.NewGuid();
+        var recent = await store.DownloadAsync(id, ArtworkKind.Cover, "https://example.test/a/c.jpg");
+
+        Assert.Equal(0, ArtworkStore.PruneUnused(_root, [new Game { Name = "Other" }], TimeSpan.FromDays(1)));
+        Assert.Equal(0, ArtworkStore.PruneUnused(_root, [], TimeSpan.Zero));
+        Assert.True(File.Exists(recent));
     }
 }

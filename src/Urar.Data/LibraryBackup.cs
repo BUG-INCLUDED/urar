@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Urar.Data;
 
 /// <summary>What a backup says about itself.</summary>
-public sealed record BackupInfo(int Format, string AppVersion, int SchemaVersion, DateTime CreatedUtc, int GameCount);
+public sealed record BackupInfo(int Format, string AppVersion, int SchemaVersion, DateTime CreatedUtc, int GameCount, string? ArtworkRoot = null);
 
 public sealed record RestoreResult(BackupInfo Info, string? SafetyCopy);
 
@@ -42,7 +42,7 @@ public static class LibraryBackup
             {
                 await UrarDatabase.VacuumIntoAsync(db, temp, ct);
                 var version = await UrarDatabase.GetVersionAsync(factory, ct);
-                info = new BackupInfo(Format, appVersion, version, DateTime.UtcNow, await db.Games.CountAsync(ct));
+                info = new BackupInfo(Format, appVersion, version, DateTime.UtcNow, await db.Games.CountAsync(ct), Path.GetFullPath(artworkDirectory));
             }
 
             var directory = Path.GetDirectoryName(Path.GetFullPath(targetPath));
@@ -140,6 +140,7 @@ public static class LibraryBackup
             Directory.CreateDirectory(stagedArtwork);
             Extract(backupPath, stagedDatabase, stagedArtwork, maxBytes ?? DefaultMaxRestoreBytes, ct);
             CheckDatabase(stagedDatabase);
+            RebaseArtworkPaths(stagedDatabase, info.ArtworkRoot, artworkDirectory);
 
             string? safety = null;
             if (File.Exists(databasePath))
@@ -153,8 +154,17 @@ public static class LibraryBackup
                 TryDelete(databasePath + suffix);
             }
 
-            File.Copy(stagedDatabase, databasePath, overwrite: true);
-            SwapArtwork(stagedArtwork, artworkDirectory);
+            try
+            {
+                File.Copy(stagedDatabase, databasePath, overwrite: true);
+                SwapArtwork(stagedArtwork, artworkDirectory);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                PutBackLibrary(databasePath, safety);
+                throw new BackupException("The restore could not be finished. Your library was left as it was.", ex);
+            }
+
             return new RestoreResult(info, safety);
         }
         finally
@@ -276,6 +286,13 @@ public static class LibraryBackup
                 throw new BackupException("The library inside this backup is damaged and was not restored.");
             }
 
+            using var version = connection.CreateCommand();
+            version.CommandText = "PRAGMA user_version";
+            if (Convert.ToInt32(version.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > SchemaMigrations.Latest)
+            {
+                throw new BackupException("The library inside this backup was made by a newer version of URAR. Update URAR, then restore it.");
+            }
+
             using var tables = connection.CreateCommand();
             tables.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'Games'";
             if (Convert.ToInt32(tables.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) == 0)
@@ -317,12 +334,160 @@ public static class LibraryBackup
             }
         }
 
+        string? movedAway = null;
         if (Directory.Exists(artworkDirectory))
         {
-            Directory.Move(artworkDirectory, Path.Combine(parent, $"{name}.before-restore-{DateTime.UtcNow:yyyyMMdd-HHmmss}"));
+            movedAway = Path.Combine(parent, $"{name}.before-restore-{DateTime.UtcNow:yyyyMMdd-HHmmss}");
+            Directory.Move(artworkDirectory, movedAway);
         }
 
-        Directory.Move(stagedArtwork, artworkDirectory);
+        try
+        {
+            Directory.Move(stagedArtwork, artworkDirectory);
+        }
+        catch
+        {
+            if (movedAway is not null && !Directory.Exists(artworkDirectory))
+            {
+                Directory.Move(movedAway, artworkDirectory);
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>Puts the library from before the restore back after a restore failed halfway.</summary>
+    private static void PutBackLibrary(string databasePath, string? safety)
+    {
+        try
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (var suffix in new[] { "-wal", "-shm" })
+            {
+                TryDelete(databasePath + suffix);
+            }
+
+            if (safety is not null)
+            {
+                File.Copy(safety, databasePath, overwrite: true);
+            }
+            else
+            {
+                TryDelete(databasePath);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The safety copy is still on disk; the message to the person says the library was kept.
+        }
+    }
+
+    /// <summary>
+    /// Artwork paths are stored in full. A backup restored on another account or PC would point at folders that
+    /// do not exist there, so paths under the old artwork folder are moved to the new one.
+    /// </summary>
+    private static void RebaseArtworkPaths(string databasePath, string? oldRoot, string artworkDirectory)
+    {
+        var newRoot = Path.GetFullPath(artworkDirectory);
+        var folder = Path.GetFileName(newRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        string? Map(string? path)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                return path;
+            }
+
+            var normal = path.Replace('\\', '/');
+            string? relative = null;
+            if (!string.IsNullOrEmpty(oldRoot))
+            {
+                var root = oldRoot.Replace('\\', '/').TrimEnd('/') + "/";
+                if (normal.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                {
+                    relative = normal[root.Length..];
+                }
+            }
+            else
+            {
+                var marker = "/" + folder + "/";
+                var at = normal.LastIndexOf(marker, StringComparison.OrdinalIgnoreCase);
+                if (at >= 0)
+                {
+                    relative = normal[(at + marker.Length)..];
+                }
+            }
+
+            return relative is null ? path : Path.Combine(newRoot, relative.Replace('/', Path.DirectorySeparatorChar));
+        }
+
+        try
+        {
+            using var connection = new SqliteConnection($"Data Source={databasePath};Pooling=False");
+            connection.Open();
+            using (var columns = connection.CreateCommand())
+            {
+                columns.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Games') WHERE name IN ('CoverPath','HeroPath','LogoPath','BackgroundPath','ScreenshotPaths')";
+                if (Convert.ToInt32(columns.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) < 5)
+                {
+                    return; // An older library: its artwork paths are upgraded with the rest when URAR starts.
+                }
+            }
+
+            using var transaction = connection.BeginTransaction();
+            var rows = new List<(string Id, string?[] Single, string? Shots)>();
+            using (var read = connection.CreateCommand())
+            {
+                read.Transaction = transaction;
+                read.CommandText = "SELECT Id, CoverPath, HeroPath, LogoPath, BackgroundPath, ScreenshotPaths FROM Games";
+                using var reader = read.ExecuteReader();
+                while (reader.Read())
+                {
+                    var single = new string?[4];
+                    for (var i = 0; i < 4; i++)
+                    {
+                        single[i] = reader.IsDBNull(i + 1) ? null : reader.GetString(i + 1);
+                    }
+
+                    rows.Add((reader.GetString(0), single, reader.IsDBNull(5) ? null : reader.GetString(5)));
+                }
+            }
+
+            foreach (var (id, single, shots) in rows)
+            {
+                var mapped = single.Select(Map).ToArray();
+                var newShots = shots;
+                if (!string.IsNullOrEmpty(shots))
+                {
+                    var list = JsonSerializer.Deserialize<List<string>>(shots);
+                    if (list is not null)
+                    {
+                        newShots = JsonSerializer.Serialize(list.Select(p => Map(p) ?? p).ToList());
+                    }
+                }
+
+                if (mapped.SequenceEqual(single) && newShots == shots)
+                {
+                    continue;
+                }
+
+                using var update = connection.CreateCommand();
+                update.Transaction = transaction;
+                update.CommandText = "UPDATE Games SET CoverPath = $c, HeroPath = $h, LogoPath = $l, BackgroundPath = $b, ScreenshotPaths = $s WHERE Id = $id";
+                update.Parameters.AddWithValue("$c", (object?)mapped[0] ?? DBNull.Value);
+                update.Parameters.AddWithValue("$h", (object?)mapped[1] ?? DBNull.Value);
+                update.Parameters.AddWithValue("$l", (object?)mapped[2] ?? DBNull.Value);
+                update.Parameters.AddWithValue("$b", (object?)mapped[3] ?? DBNull.Value);
+                update.Parameters.AddWithValue("$s", (object?)newShots ?? DBNull.Value);
+                update.Parameters.AddWithValue("$id", id);
+                update.ExecuteNonQuery();
+            }
+
+            transaction.Commit();
+        }
+        catch (Exception ex) when (ex is SqliteException or JsonException)
+        {
+            throw new BackupException("The library inside this backup cannot be read and was not restored.", ex);
+        }
     }
 
     private static void TryDelete(string path)

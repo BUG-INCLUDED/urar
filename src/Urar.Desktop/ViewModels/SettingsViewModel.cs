@@ -174,8 +174,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         StatusText = "Scanning…";
         try
         {
-            var stores = ImportStores ? await _stores.ImportAsync(ct) : new StoreImportResult(0, 0, 0);
-            var result = await _scanner.ScanAsync(ct);
+            // Reading folders and store files can take a while, so it runs off the window's thread.
+            var stores = ImportStores ? await Task.Run(() => _stores.ImportAsync(ct), ct) : new StoreImportResult(0, 0, 0);
+            var result = await Task.Run(() => _scanner.ScanAsync(ct), ct);
             var fromStores = stores.Added + stores.Linked > 0 ? $" {stores.Added} from Steam, Epic or GOG, {stores.Linked} linked." : string.Empty;
             StatusText = $"Scan finished: {result.Added + stores.Added} added, {result.Restored} restored, {result.MarkedMissing} marked missing.{fromStores}";
             await _library.ReloadAsync();
@@ -265,7 +266,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         var confirmed = await _dialogs.ConfirmAsync(
             "Clear library",
-            "Remove every game from your library, including hidden games and the artwork you added? Your game files are not touched. A scan can find your games again.",
+            "Remove every game from your library, including hidden ones? Their play time and history are kept, so Statistics does not change. Restore removed games in Settings brings them back, and a scan will not add them back on its own. Your game files are not touched.",
             "Clear library");
         if (!confirmed)
         {
@@ -273,14 +274,30 @@ public sealed partial class SettingsViewModel : ViewModelBase
         }
 
         await _library.ClearLibraryAsync();
-        StatusText = "Library cleared.";
+        StatusText = "Library cleared. Play history is kept.";
+    }
+
+    [RelayCommand]
+    private async Task ClearStatisticsAsync()
+    {
+        var confirmed = await _dialogs.ConfirmAsync(
+            "Clear statistics",
+            "Permanently reset play time, launch counts and last played dates for every game, including hidden and removed ones, and delete all play sessions? Statistics will start from zero. This cannot be undone, and only a backup made before restores it. Your games, details and artwork stay.",
+            "Clear statistics");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        await _library.ClearStatisticsAsync();
+        StatusText = "Statistics cleared.";
     }
 
     [RelayCommand]
     private async Task RestoreRemovedAsync()
     {
         await _library.RestoreRemovedGamesAsync();
-        StatusText = "Removed games are back in your library.";
+        StatusText = "Removed games are back in your library, with their history.";
     }
 
     [RelayCommand]

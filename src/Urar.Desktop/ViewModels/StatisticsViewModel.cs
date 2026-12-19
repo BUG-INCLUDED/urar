@@ -5,13 +5,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Urar.Application.Games;
 using Urar.Application.Statistics;
+using Urar.Data;
 using Urar.Desktop.Services;
 using Urar.Domain.Games;
 
 namespace Urar.Desktop.ViewModels;
 
 /// <summary>Where a click on a statistic should lead in the Library.</summary>
-public sealed record LibraryLink(string? Genre = null, string? Developer = null, Guid? GameId = null);
+public sealed record LibraryLink(string? Genre = null, string? Developer = null, Guid? GameId = null, bool InHidden = false);
 
 public sealed class StatBarViewModel(string label, string value, double fraction, IBrush accent, Action? open = null)
 {
@@ -40,15 +41,13 @@ public sealed partial class StatisticsViewModel : ViewModelBase
     /// <summary>Muted colours, one per kind of bar. They follow the theme, so they are read on every load.</summary>
     private IBrush[] Palette { get; set; } = AppThemes.ChartColors();
 
-    private readonly IGameRepository _games;
-    private readonly ISessionStore _sessions;
+    private readonly StatisticsLoader _loader;
     private IReadOnlyList<Game> _library = [];
     private IReadOnlyList<SessionSlice> _slices = [];
 
     public StatisticsViewModel(IGameRepository games, ISessionStore sessions)
     {
-        _games = games;
-        _sessions = sessions;
+        _loader = new StatisticsLoader(games, sessions);
         _selectedRange = Ranges[1];
     }
 
@@ -91,27 +90,46 @@ public sealed partial class StatisticsViewModel : ViewModelBase
 
     public bool ShowEmpty => !HasPlaytime;
 
+    /// <summary>Why the last refresh failed, or empty. The numbers on the page are then from the refresh before.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLoadError))]
+    private string _loadError = string.Empty;
+
+    public bool HasLoadError => LoadError.Length > 0;
+
     public async Task LoadAsync()
     {
         Palette = AppThemes.ChartColors();
         try
         {
-            _library = await _games.ListAsync(new GameQuery());
-            _slices = await _sessions.ListAsync();
+            // Everything that was kept: hours played do not depend on whether a game is hidden or removed today.
+            var data = await _loader.LoadAsync();
+            if (data is null)
+            {
+                return; // A newer refresh is under way and publishes instead.
+            }
+
+            _library = data.Games;
+            _slices = data.Sessions;
+            LoadError = string.Empty;
             Recompute();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Statistics are a convenience; a failed read leaves the page as it was.
+            AppLog.Error("Statistics could not be refreshed", ex);
+            LoadError = "Statistics could not be refreshed, so what you see may be out of date.";
         }
     }
+
+    [RelayCommand]
+    private Task RetryAsync() => LoadAsync();
 
     partial void OnSelectedRangeChanged(RangeOption value) => Recompute();
 
     private void Recompute()
     {
         var range = SelectedRange.Range;
-        var s = StatisticsCalculator.Compute(_library, _slices, DateTime.UtcNow, range);
+        var s = StatisticsCalculator.Compute(_library, _slices, DateTime.UtcNow, range, zone: TimeZoneInfo.Local);
         var period = range switch
         {
             StatsRange.Week => "the 7 days before",
@@ -124,9 +142,10 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         var noEarlier = range != StatsRange.All && !s.HasEarlierData;
         const string NoEarlierText = "No earlier data to compare";
         TotalChange = noEarlier ? NoEarlierText : Change(s.PlaytimeChange, period, hours: true);
-        GamesPlayed = range == StatsRange.All ? $"{s.GamesPlayed} of {s.GameCount}" : s.GamesPlayed.ToString(CultureInfo.InvariantCulture);
+        GamesPlayed = s.GamesPlayed.ToString(CultureInfo.InvariantCulture);
         GamesChange = s.GamesWithoutHours > 0 && range != StatsRange.All
             ? $"{s.GamesWithoutHours} with no recorded hours"
+            : range == StatsRange.All ? $"{s.GameCount} in your library"
             : noEarlier ? NoEarlierText : Change(s.GamesPlayedChange, period, hours: false);
         Launches = s.Launches.ToString(CultureInfo.InvariantCulture);
         LaunchesChange = noEarlier ? NoEarlierText : Change(s.LaunchesChange, period, hours: false);
@@ -140,7 +159,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         LongestSession = s.LongestSession > TimeSpan.Zero ? $"Longest {Hours(s.LongestSession)}" : string.Empty;
         DataNote = DataNoteFor(s, range);
 
-        Fill(TopGames, s.TopGames, hours: true, Palette[0], row => ToGame(row.Label));
+        Fill(TopGames, s.TopGames, hours: true, Palette[0], ToGame);
         FillCompare(s, period);
         Fill(StudiosByHours, s.StudiosByHours, hours: true, Palette[1], row => new LibraryLink(Developer: row.Label));
         Fill(GenreMakeup, s.GenreMakeup, hours: false, Palette[5], row => new LibraryLink(Genre: row.Label));
@@ -158,8 +177,14 @@ public sealed partial class StatisticsViewModel : ViewModelBase
             : $"{recorded} This range counts only those sessions; time played outside URAR is not included.";
     }
 
-    private LibraryLink? ToGame(string name) =>
-        _library.FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) is { } game ? new LibraryLink(GameId: game.Id) : null;
+    /// <summary>
+    /// Opens a game by its identity, not its name. A hidden game opens in the Hidden collection. A removed game has no
+    /// place in the Library, and opening it would mean putting it back, so its bar is not a link.
+    /// </summary>
+    private LibraryLink? ToGame(StatRow row) =>
+        row.GameId is { } id && _library.FirstOrDefault(g => g.Id == id) is { IsRemoved: false } game
+            ? new LibraryLink(GameId: game.Id, InHidden: game.IsHidden)
+            : null;
 
     private void FillCompare(LibraryStatistics s, string period)
     {

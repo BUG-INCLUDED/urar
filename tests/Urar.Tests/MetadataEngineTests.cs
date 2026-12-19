@@ -376,6 +376,52 @@ public sealed class MultiSourceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Undoing_a_fetch_keeps_playtime_favourite_and_status_changed_meanwhile()
+    {
+        var steam = new Source("steam", "Hades", "Steam text", "steam-cover");
+        var (service, _, _) = Build(steam);
+        var game = await AddAsync("Hades");
+        game.Description = "my old text";
+        await _repo.UpdateAsync(game);
+
+        await service.RefreshLibraryAsync(onlyUnmatched: false);
+
+        var during = (await _repo.GetAsync(game.Id))!;
+        during.TotalPlaytime = TimeSpan.FromHours(5);
+        during.LaunchCount = 3;
+        during.IsFavorite = true;
+        during.Status = PlayStatus.Completed;
+        await _repo.UpdateAsync(during);
+
+        await service.UndoLastRunAsync();
+
+        var back = (await _repo.GetAsync(game.Id))!;
+        Assert.Equal("my old text", back.Description);
+        Assert.Equal(TimeSpan.FromHours(5), back.TotalPlaytime);
+        Assert.Equal(3, back.LaunchCount);
+        Assert.True(back.IsFavorite);
+        Assert.Equal(PlayStatus.Completed, back.Status);
+    }
+
+    [Fact]
+    public void Reverting_keeps_a_detail_edited_after_the_fetch_and_missing_artwork()
+    {
+        var game = new Game { Name = "Hades", Description = "old", CoverPath = "old-cover.jpg", HeroPath = "old-hero.jpg" };
+        var before = game.CaptureMetadata();
+        game.Description = "fetched";
+        game.CoverPath = "new-cover.jpg";
+        game.HeroPath = "new-hero.jpg";
+        var after = game.CaptureMetadata();
+
+        game.Description = "edited by me";
+        game.RevertMetadata(before, after, path => path == "old-cover.jpg");
+
+        Assert.Equal("edited by me", game.Description);
+        Assert.Equal("old-cover.jpg", game.CoverPath);
+        Assert.Equal("new-hero.jpg", game.HeroPath);
+    }
+
+    [Fact]
     public async Task The_last_bulk_fetch_can_be_undone()
     {
         var steam = new Source("steam", "Hades", "Steam text", "steam-cover");

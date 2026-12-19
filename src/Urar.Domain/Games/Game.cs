@@ -206,6 +206,41 @@ public class Game
     private static List<string> CleanList(IEnumerable<string> values) =>
         values.Select(v => v.Trim()).Where(v => v.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+    /// <summary>A copy of the details and artwork a fetch can change.</summary>
+    public MetadataState CaptureMetadata() => new(
+        Name, Developer, Publisher, Description, ReleaseDate, [.. Genres], Series, Franchise,
+        MetadataSource, MetadataExternalId, [.. FieldSources], CoverPath, HeroPath, LogoPath, [.. ScreenshotPaths]);
+
+    /// <summary>
+    /// Puts back what a fetch changed. A field returns to its old value only while it still holds what the fetch
+    /// wrote, so edits made afterwards are kept. An artwork path returns only if its old file still exists.
+    /// Nothing outside the fetched details is touched.
+    /// </summary>
+    public void RevertMetadata(MetadataState before, MetadataState after, Func<string, bool> fileExists)
+    {
+        static bool Same<T>(T a, T b) => EqualityComparer<T>.Default.Equals(a, b);
+        static bool SameList(IReadOnlyList<string> a, IReadOnlyList<string> b) => a.SequenceEqual(b);
+
+        if (Same(Name, after.Name)) Name = before.Name;
+        if (Same(Developer, after.Developer)) Developer = before.Developer;
+        if (Same(Publisher, after.Publisher)) Publisher = before.Publisher;
+        if (Same(Description, after.Description)) Description = before.Description;
+        if (Same(ReleaseDate, after.ReleaseDate)) ReleaseDate = before.ReleaseDate;
+        if (SameList(Genres, after.Genres)) Genres = [.. before.Genres];
+        if (Same(Series, after.Series)) Series = before.Series;
+        if (Same(Franchise, after.Franchise)) Franchise = before.Franchise;
+        if (Same(MetadataSource, after.MetadataSource)) MetadataSource = before.MetadataSource;
+        if (Same(MetadataExternalId, after.MetadataExternalId)) MetadataExternalId = before.MetadataExternalId;
+        if (SameList(FieldSources, after.FieldSources)) FieldSources = [.. before.FieldSources];
+
+        if (Same(CoverPath, after.CoverPath) && Usable(before.CoverPath)) CoverPath = before.CoverPath;
+        if (Same(HeroPath, after.HeroPath) && Usable(before.HeroPath)) HeroPath = before.HeroPath;
+        if (Same(LogoPath, after.LogoPath) && Usable(before.LogoPath)) LogoPath = before.LogoPath;
+        if (SameList(ScreenshotPaths, after.ScreenshotPaths) && before.ScreenshotPaths.All(Usable)) ScreenshotPaths = [.. before.ScreenshotPaths];
+
+        bool Usable(string? path) => path is null || fileExists(path);
+    }
+
     /// <summary>Clears play time, launch count and last played date.</summary>
     public void ResetPlaytime()
     {

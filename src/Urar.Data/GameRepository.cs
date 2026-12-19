@@ -23,12 +23,6 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             q = query.Filter == LibraryFilter.Hidden ? q.Where(g => g.IsHidden) : q.Where(g => !g.IsHidden);
         }
 
-        if (!string.IsNullOrWhiteSpace(query.Tag))
-        {
-            var tag = query.Tag;
-            q = q.Where(g => g.Tags.Contains(tag));
-        }
-
         var now = DateTime.UtcNow;
         var playingSince = now - StatusRules.PlayingWithin;
         var abandonedBefore = now - StatusRules.AbandonedAfter;
@@ -54,6 +48,13 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         };
 
         var games = await q.ToListAsync(ct);
+        if (!string.IsNullOrWhiteSpace(query.Tag))
+        {
+            // Tags are counted without regard to case, so the filter must match the same way.
+            var tag = query.Tag;
+            games = games.Where(g => g.Tags.Any(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase))).ToList();
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Genre))
         {
             var genre = query.Genre;
@@ -151,6 +152,12 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await db.Games.Where(g => g.Id == id).ExecuteDeleteAsync(ct);
+    }
+
+    public async Task<int> RemoveAllAsync(CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        return await db.Games.Where(g => !g.IsRemoved).ExecuteUpdateAsync(s => s.SetProperty(g => g.IsRemoved, true), ct);
     }
 
     public async Task ClearAsync(CancellationToken ct = default)

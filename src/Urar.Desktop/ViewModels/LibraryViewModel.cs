@@ -1,3 +1,4 @@
+using Urar.Application;
 using Urar.Application.Metadata;
 using Urar.Application.Statistics;
 using Urar.Application.Steam;
@@ -337,24 +338,48 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
+        if (result.Finished is not { } finished)
+        {
+            // Nothing is watching this game, so it is not marked as running (it could never be cleared).
+            Say($"Launched {game.Name}. URAR could not find where it runs, so its play time is not recorded.");
+            return;
+        }
+
         Say($"Launched {game.Name}. Playtime is saved when you close it.");
         _running.Add(game.Id);
         MarkRunning(game.Id, true);
+        _ = Task.Run(() => WatchSessionAsync(game.Id, finished));
+    }
 
-        if (result.Finished is { } finished)
+    /// <summary>Waits for a game's timing to end, then clears its running state whatever happened.</summary>
+    private async Task WatchSessionAsync(Guid id, Task finished)
+    {
+        try
         {
-            _ = Task.Run(async () =>
+            await finished;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Timing of game {id} stopped with an error", ex);
+        }
+
+        try
+        {
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
             {
-                await finished;
-                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
-                {
-                    _running.Remove(game.Id);
-                    Say(string.Empty);
-                    await RefreshAfterSessionAsync(game.Id);
-                });
+                _running.Remove(id);
+                Say(string.Empty);
+                await RefreshAfterSessionAsync(id);
             });
         }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Could not refresh the library after game {id}", ex);
+        }
     }
+
+    /// <summary>Raised when a session was saved and the library has been refreshed, for pages that show play time.</summary>
+    public event Action? SessionRecorded;
 
     private async Task RefreshAfterSessionAsync(Guid id)
     {
@@ -363,6 +388,8 @@ public sealed partial class LibraryViewModel : ViewModelBase
         {
             SelectedDetails = CreateDetails(fresh);
         }
+
+        SessionRecorded?.Invoke();
     }
 
     private void MarkRunning(Guid id, bool running)
@@ -415,6 +442,14 @@ public sealed partial class LibraryViewModel : ViewModelBase
                         $"Clear the play time, launch count and last played date of \"{game.Name}\"?",
                         "Reset"))
                 {
+                    return;
+                }
+
+                if (_sessionStore is IPlaytimeWriter writer)
+                {
+                    // Totals and sessions are cleared together; nothing else about the game is written.
+                    await writer.ResetAsync(game.Id);
+                    await RefreshAsync(id);
                     return;
                 }
 
@@ -553,23 +588,17 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         var confirmed = await _dialogs.ConfirmAsync(
             "Remove from library",
-            $"Remove \"{game.Name}\" from your library? Your game files are not touched.",
+            $"Remove \"{game.Name}\" from your library? Its play time and history are kept, and Settings can bring it back. Your game files are not touched.",
             "Remove");
         if (!confirmed)
         {
             return;
         }
 
-        if (game.SourceStore == SourceStore.Manual)
-        {
-            await _repository.RemoveAsync(game.Id);
-        }
-        else
-        {
-            // Scanned games stay as a quiet record so the next scan does not add them back.
-            game.IsRemoved = true;
-            await _repository.UpdateAsync(game);
-        }
+        // Every game stays as a quiet record, whatever added it: its play time and sessions are the person's history,
+        // and a scan or adding the same program again finds it instead of making a second one.
+        game.IsRemoved = true;
+        await _repository.UpdateAsync(game);
 
         if (_selectedId == game.Id)
         {
@@ -611,10 +640,27 @@ public sealed partial class LibraryViewModel : ViewModelBase
     /// <summary>How many cards fit in one row. The view keeps this up to date for the arrow keys.</summary>
     public int GridColumns { get; set; } = 3;
 
+    private readonly Debouncer _searchDelay = new(TimeSpan.FromMilliseconds(200));
+
     partial void OnSearchTextChanged(string value)
     {
         OnPropertyChanged(nameof(HasSearchText));
-        _ = ReloadAsync();
+        _ = ReloadAfterTypingAsync(value.Length == 0);
+    }
+
+    /// <summary>Waits for a pause in typing before searching. Clearing the box searches at once.</summary>
+    private async Task ReloadAfterTypingAsync(bool immediate)
+    {
+        if (immediate)
+        {
+            _searchDelay.Cancel();
+        }
+        else if (!await _searchDelay.WaitAsync())
+        {
+            return;
+        }
+
+        await ReloadAsync();
     }
 
     [RelayCommand]
@@ -687,7 +733,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         SearchText = string.Empty;
         foreach (var i in Collections.Concat(Tags))
         {
-            i.IsSelected = i.Tag is null && i.Filter == LibraryFilter.All;
+            i.IsSelected = i.Tag is null && i.Filter == (link.InHidden ? LibraryFilter.Hidden : LibraryFilter.All);
         }
 
         await ReloadAsync();
@@ -911,10 +957,21 @@ public sealed partial class LibraryViewModel : ViewModelBase
         await ResetSelectionAndReloadAsync();
     }
 
+    /// <summary>Takes every game out of the library. Their play time and history are kept.</summary>
     public async Task ClearLibraryAsync()
     {
-        await _repository.ClearAsync();
+        await _repository.RemoveAllAsync();
         await ResetSelectionAndReloadAsync();
+    }
+
+    /// <summary>Permanently resets play time, launches and sessions of every game. Settings asks first.</summary>
+    public async Task ClearStatisticsAsync()
+    {
+        if (_sessionStore is IPlaytimeWriter writer)
+        {
+            await writer.ResetAllAsync();
+            await ReloadAsync();
+        }
     }
 
     public async Task RestoreRemovedGamesAsync()

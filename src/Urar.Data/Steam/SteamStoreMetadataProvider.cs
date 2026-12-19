@@ -86,6 +86,10 @@ public sealed class SteamStoreMetadataProvider(HttpClient http) : IMetadataProvi
         {
             throw new MetadataException("Could not reach Steam. Check your internet connection.", ex);
         }
+        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new MetadataException("Steam took too long to answer. Try again in a moment.", ex);
+        }
     }
 
     private async Task ThrottleAsync(CancellationToken ct)

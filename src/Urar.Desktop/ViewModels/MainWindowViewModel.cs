@@ -19,6 +19,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         // Picking a collection or tag in the sidebar always brings the Library forward.
         library.FilterSelected += () => Section = AppSection.Library;
 
+        // A game that ends while Statistics is open updates it, instead of leaving old numbers on the page.
+        library.SessionRecorded += () =>
+        {
+            if (Section == AppSection.Statistics)
+            {
+                _ = statistics.LoadAsync();
+            }
+        };
+
         // A click on a game, genre or studio in Statistics opens the Library showing just that.
         statistics.OpenInLibrary = link =>
         {

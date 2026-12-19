@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Urar.Application.Artwork;
 using Urar.Application.Games;
@@ -248,7 +247,7 @@ public sealed partial class MetadataService(
         await ApplyAsync(game, externalId, replaceEdits: false, ct: ct);
     }
 
-    private Dictionary<Guid, string>? _lastRun;
+    private Dictionary<Guid, (MetadataState Before, MetadataState After)>? _lastRun;
 
     /// <summary>True when the last bulk fetch changed games and can be undone.</summary>
     public bool CanUndo => _lastRun is { Count: > 0 };
@@ -267,20 +266,15 @@ public sealed partial class MetadataService(
         }
 
         var restored = 0;
-        foreach (var (id, json) in run)
+        foreach (var (id, (before, after)) in run)
         {
             var current = await games.GetAsync(id, ct);
-            var before = JsonSerializer.Deserialize<Game>(json);
-            if (current is null || before is null)
+            if (current is null)
             {
                 continue;
             }
 
-            foreach (var property in typeof(Game).GetProperties().Where(p => p.CanWrite && p.Name != nameof(Game.Id)))
-            {
-                property.SetValue(current, property.GetValue(before));
-            }
-
+            current.RevertMetadata(before, after, File.Exists);
             await games.UpdateAsync(current, ct);
             restored++;
         }
@@ -294,7 +288,7 @@ public sealed partial class MetadataService(
     /// </summary>
     public async Task<MetadataRunResult> RefreshLibraryAsync(bool onlyUnmatched, IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        var backup = new Dictionary<Guid, string>();
+        var backup = new Dictionary<Guid, (MetadataState Before, MetadataState After)>();
         try
         {
             return await RunRefreshAsync(onlyUnmatched, progress, backup, ct);
@@ -305,7 +299,7 @@ public sealed partial class MetadataService(
         }
     }
 
-    private async Task<MetadataRunResult> RunRefreshAsync(bool onlyUnmatched, IProgress<string>? progress, Dictionary<Guid, string> backup, CancellationToken ct)
+    private async Task<MetadataRunResult> RunRefreshAsync(bool onlyUnmatched, IProgress<string>? progress, Dictionary<Guid, (MetadataState Before, MetadataState After)> backup, CancellationToken ct)
     {
         IReadOnlyList<Game> all;
         try
@@ -337,10 +331,10 @@ public sealed partial class MetadataService(
             try
             {
                 var game = await games.GetAsync(listed.Id, ct);
-                var before = game is null ? null : JsonSerializer.Serialize(game);
+                var before = game?.CaptureMetadata();
                 if (game is not null && await AutoMatchAsync(game, ct))
                 {
-                    backup[game.Id] = before!;
+                    backup[game.Id] = (before!, game.CaptureMetadata());
                     matched++;
                 }
                 else
