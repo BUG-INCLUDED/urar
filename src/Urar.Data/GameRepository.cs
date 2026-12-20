@@ -148,6 +148,24 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task UpdateDetailsAsync(Game game, CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var entry = db.Games.Attach(game);
+        entry.State = EntityState.Modified;
+
+        // What happens while a copy of the game is open must not be overwritten by that copy.
+        entry.Property(g => g.TotalPlaytime).IsModified = false;
+        entry.Property(g => g.LaunchCount).IsModified = false;
+        entry.Property(g => g.LastPlayedAtUtc).IsModified = false;
+        entry.Property(g => g.Status).IsModified = false;
+        entry.Property(g => g.IsFavorite).IsModified = false;
+        entry.Property(g => g.IsHidden).IsModified = false;
+        entry.Property(g => g.IsRemoved).IsModified = false;
+        entry.Property(g => g.CreatedAtUtc).IsModified = false;
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task RemoveAsync(Guid id, CancellationToken ct = default)
     {
         await using var db = await factory.CreateDbContextAsync(ct);

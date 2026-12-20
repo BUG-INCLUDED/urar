@@ -162,7 +162,7 @@ public sealed class MultiSourceServiceTests : IDisposable
         public string? DefaultProviderId { get; set; }
     }
 
-    private sealed class Source(string id, string name, string description, string cover, bool fail = false, bool empty = false) : IMetadataProvider
+    private sealed class Source(string id, string name, string description, string cover, bool fail = false, bool empty = false, Func<Task>? whileFetching = null) : IMetadataProvider
     {
         public int Gets { get; private set; }
         public string Name => id.ToUpperInvariant();
@@ -175,17 +175,22 @@ public sealed class MultiSourceServiceTests : IDisposable
                 ? throw new MetadataException("blocked")
                 : Task.FromResult<IReadOnlyList<MetadataMatch>>(empty ? [] : [new MetadataMatch(MetadataSourceKind.None, id + "-1", name)]);
 
-        public Task<GameMetadata?> GetAsync(string externalId, CancellationToken ct = default)
+        public async Task<GameMetadata?> GetAsync(string externalId, CancellationToken ct = default)
         {
             Gets++;
-            return Task.FromResult<GameMetadata?>(new GameMetadata
+            if (whileFetching is not null)
+            {
+                await whileFetching();
+            }
+
+            return new GameMetadata
             {
                 Source = MetadataSourceKind.None,
                 ExternalId = externalId,
                 Name = name,
                 Description = description,
                 CoverUrl = cover,
-            });
+            };
         }
     }
 
@@ -401,6 +406,55 @@ public sealed class MultiSourceServiceTests : IDisposable
         Assert.Equal(3, back.LaunchCount);
         Assert.True(back.IsFavorite);
         Assert.Equal(PlayStatus.Completed, back.Status);
+    }
+
+    [Fact]
+    public async Task A_fetch_does_not_overwrite_play_time_saved_while_it_was_running()
+    {
+        var game = await AddAsync("Hades");
+        var steam = new Source("steam", "Hades", "Steam text", "steam-cover", whileFetching: async () =>
+        {
+            // A session ends and the player marks a favourite while the sources are being asked.
+            var current = (await _repo.GetAsync(game.Id))!;
+            current.TotalPlaytime = TimeSpan.FromHours(2);
+            current.LaunchCount = 4;
+            current.IsFavorite = true;
+            current.Status = PlayStatus.Completed;
+            await _repo.UpdateAsync(current);
+        });
+        var (service, _, _) = Build(steam);
+
+        await service.RefreshLibraryAsync(onlyUnmatched: false);
+
+        var saved = (await _repo.GetAsync(game.Id))!;
+        Assert.Equal("Steam text", saved.Description);
+        Assert.Equal(TimeSpan.FromHours(2), saved.TotalPlaytime);
+        Assert.Equal(4, saved.LaunchCount);
+        Assert.True(saved.IsFavorite);
+        Assert.Equal(PlayStatus.Completed, saved.Status);
+    }
+
+    [Fact]
+    public async Task A_run_that_changes_nothing_keeps_the_earlier_undo()
+    {
+        var steam = new Source("steam", "Hades", "Steam text", "steam-cover");
+        var (service, _, _) = Build(steam);
+        var game = await AddAsync("Hades");
+        game.Description = "my old text";
+        await _repo.UpdateAsync(game);
+
+        await service.RefreshLibraryAsync(onlyUnmatched: false);
+
+        // The player takes over this game by hand, so the next run has nothing to look up.
+        var edited = (await _repo.GetAsync(game.Id))!;
+        edited.MetadataSource = MetadataSourceKind.Manual;
+        await _repo.UpdateAsync(edited);
+
+        var second = await service.RefreshLibraryAsync(onlyUnmatched: false);
+
+        Assert.Equal(0, second.Matched);
+        Assert.True(service.CanUndo);
+        Assert.Equal(1, await service.UndoLastRunAsync());
     }
 
     [Fact]
