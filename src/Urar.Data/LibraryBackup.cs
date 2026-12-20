@@ -9,10 +9,18 @@ namespace Urar.Data;
 /// <summary>What a backup says about itself.</summary>
 public sealed record BackupInfo(int Format, string AppVersion, int SchemaVersion, DateTime CreatedUtc, int GameCount, string? ArtworkRoot = null);
 
-public sealed record RestoreResult(BackupInfo Info, string? SafetyCopy);
+/// <summary>Verified is false for an older backup that carries no checksums, so its files could not be checked.</summary>
+public sealed record RestoreResult(BackupInfo Info, string? SafetyCopy, bool Verified = true);
+
+/// <summary>Written before a restore touches the library, so a restore cut short can be undone at the next start.</summary>
+public sealed record RestoreJournal(string? Safety, string? ArtworkBackup);
 
 /// <summary>A backup file that cannot be used. The message is written for the person using URAR.</summary>
-public sealed class BackupException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class BackupException(string message, Exception? inner = null) : Exception(message, inner)
+{
+    /// <summary>True when the library on disk may no longer be the one from before the attempt.</summary>
+    public bool LibraryChanged { get; init; }
+}
 
 /// <summary>
 /// A .urar file is a zip: a manifest, the library database and the artwork. Credentials and settings are not included.
@@ -26,6 +34,7 @@ public static class LibraryBackup
     private const string DatabaseName = "library.db";
     private const string ArtworkPrefix = "artwork/";
     private const string ChecksumsName = "checksums.json";
+    private const string JournalName = ".restore-pending.json";
 
     /// <summary>The most a restore will write to disk (64 GiB). Protects against a file that unpacks to far more than it claims.</summary>
     public const long DefaultMaxRestoreBytes = 64L * 1024 * 1024 * 1024;
@@ -138,7 +147,7 @@ public static class LibraryBackup
             var stagedDatabase = Path.Combine(staging, DatabaseName);
             var stagedArtwork = Path.Combine(staging, "artwork");
             Directory.CreateDirectory(stagedArtwork);
-            Extract(backupPath, stagedDatabase, stagedArtwork, maxBytes ?? DefaultMaxRestoreBytes, ct);
+            var verified = Extract(backupPath, stagedDatabase, stagedArtwork, maxBytes ?? DefaultMaxRestoreBytes, ct);
             CheckDatabase(stagedDatabase);
             RebaseArtworkPaths(stagedDatabase, info.ArtworkRoot, artworkDirectory);
 
@@ -147,6 +156,11 @@ public static class LibraryBackup
             {
                 safety = await CopyCurrentAsync(databasePath, safetyDirectory, ct);
             }
+
+            // From here on the live library changes. The journal lets the next start undo a restore that was cut short.
+            var artworkBackup = ArtworkBackupPath(artworkDirectory);
+            var journalPath = Path.Combine(root, JournalName);
+            WriteJournal(journalPath, new RestoreJournal(safety, artworkBackup));
 
             SqliteConnection.ClearAllPools();
             foreach (var suffix in new[] { "-wal", "-shm" })
@@ -157,15 +171,24 @@ public static class LibraryBackup
             try
             {
                 File.Copy(stagedDatabase, databasePath, overwrite: true);
-                SwapArtwork(stagedArtwork, artworkDirectory);
+                SwapArtwork(stagedArtwork, artworkDirectory, artworkBackup);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                PutBackLibrary(databasePath, safety);
-                throw new BackupException("The restore could not be finished. Your library was left as it was.", ex);
+                if (PutBackLibrary(databasePath, safety))
+                {
+                    TryDelete(journalPath);
+                    throw new BackupException("The restore could not be finished. Your library was left as it was.", ex);
+                }
+
+                // The journal stays, so the next start tries again to put the old library back.
+                var where = safety is null ? string.Empty : $" A copy of it is saved at {safety}.";
+                throw new BackupException("The restore could not be finished, and your previous library could not be put back automatically." + where
+                    + " URAR will try again to put it back the next time it starts.", ex) { LibraryChanged = true };
             }
 
-            return new RestoreResult(info, safety);
+            TryDelete(journalPath);
+            return new RestoreResult(info, safety, verified);
         }
         finally
         {
@@ -180,11 +203,14 @@ public static class LibraryBackup
         }
     }
 
-    private static void Extract(string backupPath, string databaseTarget, string artworkTarget, long maxBytes, CancellationToken ct)
+    /// <summary>Unpacks the backup and checks every file. Returns false for an older backup that has no checksums to check against.</summary>
+    private static bool Extract(string backupPath, string databaseTarget, string artworkTarget, long maxBytes, CancellationToken ct)
     {
         using var zip = ZipFile.OpenRead(backupPath);
         var expected = ReadChecksums(zip);
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        // Windows treats Cover.jpg and cover.jpg as one file, so two entries that differ only by case collide.
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var artworkRoot = Path.GetFullPath(artworkTarget) + Path.DirectorySeparatorChar;
         long written = 0;
         foreach (var entry in zip.Entries)
@@ -210,8 +236,17 @@ public static class LibraryBackup
                 continue;
             }
 
+            if (expected is not null && !expected.ContainsKey(entry.FullName))
+            {
+                throw new BackupException("This backup holds a file its checksums do not list and was not restored.");
+            }
+
+            if (!seen.Add(entry.FullName))
+            {
+                throw new BackupException("This backup is damaged (a file appears twice) and was not restored.");
+            }
+
             var hash = CopyLimited(entry, destination, ref written, maxBytes);
-            seen.Add(entry.FullName);
             if (expected is not null && expected.TryGetValue(entry.FullName, out var wanted)
                 && !string.Equals(wanted, hash, StringComparison.OrdinalIgnoreCase))
             {
@@ -223,6 +258,8 @@ public static class LibraryBackup
         {
             throw new BackupException("This backup is incomplete (a file is missing) and was not restored.");
         }
+
+        return expected is not null;
     }
 
     /// <summary>Copies one entry to disk while counting what is really written, and returns its SHA-256.</summary>
@@ -288,7 +325,8 @@ public static class LibraryBackup
 
             using var version = connection.CreateCommand();
             version.CommandText = "PRAGMA user_version";
-            if (Convert.ToInt32(version.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > SchemaMigrations.Latest)
+            var schema = Convert.ToInt32(version.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+            if (schema > SchemaMigrations.Latest)
             {
                 throw new BackupException("The library inside this backup was made by a newer version of URAR. Update URAR, then restore it.");
             }
@@ -298,6 +336,35 @@ public static class LibraryBackup
             if (Convert.ToInt32(tables.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) == 0)
             {
                 throw new BackupException("The library inside this backup is not a URAR library.");
+            }
+
+            // A library at the current version must hold everything this version reads. An older one is upgraded at
+            // startup, so it only has to look like a URAR library.
+            var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var columns = connection.CreateCommand())
+            {
+                columns.CommandText = "SELECT name FROM pragma_table_info('Games')";
+                using var reader = columns.ExecuteReader();
+                while (reader.Read())
+                {
+                    present.Add(reader.GetString(0));
+                }
+            }
+
+            string[] required = schema == SchemaMigrations.Latest
+                ? ["Id", "Name", "TotalPlaytime", "LaunchCount", "LastPlayedAtUtc", "IsRemoved", "IsHidden", "IsFavorite", "Status"]
+                : ["Id", "Name"];
+            var hasSessions = true;
+            if (schema == SchemaMigrations.Latest)
+            {
+                using var sessions = connection.CreateCommand();
+                sessions.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'PlaySessions'";
+                hasSessions = Convert.ToInt32(sessions.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > 0;
+            }
+
+            if (!hasSessions || required.Any(c => !present.Contains(c)))
+            {
+                throw new BackupException("The library inside this backup is missing information URAR needs and was not restored.");
             }
         }
         catch (SqliteException ex)
@@ -318,7 +385,7 @@ public static class LibraryBackup
         return path;
     }
 
-    private static void SwapArtwork(string stagedArtwork, string artworkDirectory)
+    private static void SwapArtwork(string stagedArtwork, string artworkDirectory, string backupPath)
     {
         var parent = Path.GetDirectoryName(Path.GetFullPath(artworkDirectory))!;
         var name = Path.GetFileName(artworkDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
@@ -337,7 +404,7 @@ public static class LibraryBackup
         string? movedAway = null;
         if (Directory.Exists(artworkDirectory))
         {
-            movedAway = Path.Combine(parent, $"{name}.before-restore-{DateTime.UtcNow:yyyyMMdd-HHmmss}");
+            movedAway = backupPath;
             Directory.Move(artworkDirectory, movedAway);
         }
 
@@ -357,7 +424,7 @@ public static class LibraryBackup
     }
 
     /// <summary>Puts the library from before the restore back after a restore failed halfway.</summary>
-    private static void PutBackLibrary(string databasePath, string? safety)
+    private static bool PutBackLibrary(string databasePath, string? safety)
     {
         try
         {
@@ -370,16 +437,93 @@ public static class LibraryBackup
             if (safety is not null)
             {
                 File.Copy(safety, databasePath, overwrite: true);
+                return true;
             }
-            else
+
+            TryDelete(databasePath);
+            return !File.Exists(databasePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The safety copy is still on disk. The caller says so, instead of claiming the library is back.
+            return false;
+        }
+    }
+
+    private static string ArtworkBackupPath(string artworkDirectory)
+    {
+        var parent = Path.GetDirectoryName(Path.GetFullPath(artworkDirectory))!;
+        var name = Path.GetFileName(artworkDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        return Path.Combine(parent, $"{name}.before-restore-{DateTime.UtcNow:yyyyMMdd-HHmmss}");
+    }
+
+    private static void WriteJournal(string path, RestoreJournal journal)
+    {
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(journal));
+        File.Move(temp, path, overwrite: true);
+    }
+
+    /// <summary>
+    /// Run at startup, before the library is opened. If a restore was cut short (the power went, URAR was killed), puts the
+    /// library and artwork from before it back, so the two never end up from different times. Returns true when it did.
+    /// The backup file itself is untouched, so the restore can simply be done again.
+    /// </summary>
+    public static bool RecoverInterruptedRestore(string databasePath, string artworkDirectory)
+    {
+        var root = Path.GetDirectoryName(Path.GetFullPath(databasePath))!;
+        var journalPath = Path.Combine(root, JournalName);
+        if (!File.Exists(journalPath))
+        {
+            return false;
+        }
+
+        RestoreJournal? journal;
+        try
+        {
+            journal = JsonSerializer.Deserialize<RestoreJournal>(File.ReadAllText(journalPath));
+        }
+        catch (JsonException)
+        {
+            TryDelete(journalPath);
+            return false;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+
+        if (journal is null || (journal.Safety is not null && !File.Exists(journal.Safety)))
+        {
+            // Nothing to put back from, so what is on disk stays.
+            TryDelete(journalPath);
+            return false;
+        }
+
+        if (!PutBackLibrary(databasePath, journal.Safety))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (journal.ArtworkBackup is not null && Directory.Exists(journal.ArtworkBackup))
             {
-                TryDelete(databasePath);
+                if (Directory.Exists(artworkDirectory))
+                {
+                    Directory.Delete(artworkDirectory, recursive: true);
+                }
+
+                Directory.Move(journal.ArtworkBackup, artworkDirectory);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // The safety copy is still on disk; the message to the person says the library was kept.
+            return false;
         }
+
+        TryDelete(journalPath);
+        return true;
     }
 
     /// <summary>

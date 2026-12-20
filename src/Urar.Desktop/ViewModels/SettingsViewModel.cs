@@ -256,7 +256,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is BackupException or IOException or UnauthorizedAccessException)
         {
-            StatusText = "Nothing was changed. " + ex.Message;
+            StatusText = (ex is BackupException { LibraryChanged: true } ? string.Empty : "Nothing was changed. ") + ex.Message;
             StatusIsError = true;
         }
     }
