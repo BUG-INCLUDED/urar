@@ -14,7 +14,7 @@ A minimalist, monochrome game library for Windows. It finds the games you alread
 
 > **Status: early alpha.** It works, but expect rough edges and changes. Back up your library from Settings before updating.
 
-**[Download URAR 0.1.0-alpha.1 for Windows](https://github.com/BUG-INCLUDED/urar/releases/download/v0.1.0-alpha.1/URAR-Setup-0.1.0-alpha.1.exe)** (installer, Windows 10 or 11, 64-bit) · [Other downloads and release notes](https://github.com/BUG-INCLUDED/urar/releases/tag/v0.1.0-alpha.1)
+**[Download URAR 0.1.0-alpha.2 for Windows](https://github.com/BUG-INCLUDED/urar/releases/download/v0.1.0-alpha.2/URAR-Setup-0.1.0-alpha.2.exe)** (installer, Windows 10 or 11, 64-bit) · [Other downloads and release notes](https://github.com/BUG-INCLUDED/urar/releases/tag/v0.1.0-alpha.2)
 
 <p align="center">
   <img src="docs/images/themes.png" alt="URAR in its four themes: Carbon, Pitch OLED, Graphite and Light" width="900">
