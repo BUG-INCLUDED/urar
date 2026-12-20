@@ -219,7 +219,7 @@
           </Grid>
 
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel>
+            <StackPanel Margin="0,0,16,0">
               <TextBlock Text="Restore removed games" />
               <TextBlock Text="Brings back games you removed from the library, with their play time and history." FontSize="{DynamicResource FontSizeCaption}"
                          Foreground="{DynamicResource Text3Brush}" />
@@ -228,7 +228,7 @@
           </Grid>
 
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel>
+            <StackPanel Margin="0,0,16,0">
               <TextBlock Text="Clear library" />
               <TextBlock Text="Removes every game from the library. Play time and history are kept, and Restore removed games brings them back." FontSize="{DynamicResource FontSizeCaption}"
                          TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" />
@@ -237,7 +237,7 @@
           </Grid>
 
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel>
+            <StackPanel Margin="0,0,16,0">
               <TextBlock Text="Clear statistics" />
               <TextBlock Text="Permanently resets play time, launches and sessions for every game. This cannot be undone." FontSize="{DynamicResource FontSizeCaption}"
                          TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" />
