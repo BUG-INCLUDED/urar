@@ -50,7 +50,7 @@ jobs:
         run: gh release upload "${{ github.event.release.tag_name }}" $env:ZIP_NAME $env:SETUP_NAME SHA256SUMS.txt --clobber
       - name: Keep as a download
         if: github.event_name != 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: URAR-build
           path: |
