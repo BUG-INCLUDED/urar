@@ -141,14 +141,16 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         TotalHours = Hours(s.Playtime);
         var noEarlier = range != StatsRange.All && !s.HasEarlierData;
         const string NoEarlierText = "No earlier data to compare";
-        TotalChange = noEarlier ? NoEarlierText : Change(s.PlaytimeChange, period, hours: true);
+        TotalChange = noEarlier ? NoEarlierText
+            : range == StatsRange.All ? RecordedNote(Hours(s.RecordedPlaytime), s.RecordedPlaytime < s.Playtime - TimeSpan.FromMinutes(1))
+            : Change(s.PlaytimeChange, period, hours: true);
         GamesPlayed = s.GamesPlayed.ToString(CultureInfo.InvariantCulture);
-        GamesChange = s.GamesWithoutHours > 0 && range != StatsRange.All
-            ? $"{s.GamesWithoutHours} with no recorded hours"
-            : range == StatsRange.All ? $"{s.GameCount} in your library"
+        GamesChange = range == StatsRange.All ? $"{s.GameCount} in your library"
             : noEarlier ? NoEarlierText : Change(s.GamesPlayedChange, period, hours: false);
         Launches = s.Launches.ToString(CultureInfo.InvariantCulture);
-        LaunchesChange = noEarlier ? NoEarlierText : Change(s.LaunchesChange, period, hours: false);
+        LaunchesChange = noEarlier ? NoEarlierText
+            : range == StatsRange.All ? RecordedNote(s.RecordedSessions.ToString(CultureInfo.InvariantCulture), s.RecordedSessions < s.Launches)
+            : Change(s.LaunchesChange, period, hours: false);
         HasPlaytime = s.Playtime > TimeSpan.Zero;
         EmptyText = s.GamesPlayed > 0
             ? $"You played {s.GamesPlayed} {(s.GamesPlayed == 1 ? "game" : "games")} in this range, but URAR has no hours for it. Hours are recorded when you start a game from URAR."
@@ -166,6 +168,9 @@ public sealed partial class StatisticsViewModel : ViewModelBase
         Fill(StatusMakeup, s.StatusMakeup, hours: false, Palette[2]);
     }
 
+    /// <summary>The part of an all-time number that URAR recorded itself, shown only when the saved total holds more than that.</summary>
+    private static string RecordedNote(string amount, bool differs) => differs ? $"{amount} recorded by URAR" : string.Empty;
+
     /// <summary>A plain statement of how much data this page rests on, so thin numbers are not mistaken for the whole story.</summary>
     private static string DataNoteFor(LibraryStatistics s, StatsRange range)
     {
@@ -173,7 +178,7 @@ public sealed partial class StatisticsViewModel : ViewModelBase
             ? "URAR has not recorded any sessions yet."
             : $"URAR has recorded {s.RecordedSessions} {(s.RecordedSessions == 1 ? "session" : "sessions")} since {s.FirstSessionUtc!.Value.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}.";
         return range == StatsRange.All
-            ? $"{recorded} All time uses each game's total, including hours imported from Steam."
+            ? $"{recorded} All time uses each game's saved total, which also holds time from before URAR recorded sessions."
             : $"{recorded} This range counts only those sessions; time played outside URAR is not included.";
     }
 

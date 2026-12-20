@@ -57,7 +57,29 @@ public class StatisticsTests
     }
 
     [Fact]
-    public void A_week_is_today_and_the_six_days_before_and_counts_games_steam_says_were_played()
+    public void All_time_keeps_the_saved_total_and_reports_what_sessions_recorded()
+    {
+        var a = G("A", 10);
+        var s = StatisticsCalculator.Compute([a], [S(a, 2, 1), S(a, 3, 2)], Now);
+
+        Assert.Equal(TimeSpan.FromHours(10), s.Playtime);
+        Assert.Equal(TimeSpan.FromHours(3), s.RecordedPlaytime);
+        Assert.Equal(2, s.RecordedSessions);
+        Assert.Equal(2, s.Launches);
+    }
+
+    [Fact]
+    public void A_dated_range_ignores_a_games_last_played_date_when_it_has_no_session()
+    {
+        var a = G("A", 5);
+        var s = StatisticsCalculator.Compute([a], [], Now, StatsRange.Month);
+
+        Assert.Equal(0, s.GamesPlayed);
+        Assert.Equal(TimeSpan.Zero, s.Playtime);
+    }
+
+    [Fact]
+    public void A_week_is_today_and_the_six_days_before_and_counts_only_games_with_sessions()
     {
         var a = G("A", 50);
         var steamOnly = G("Steam only", 50);
@@ -71,8 +93,8 @@ public class StatisticsTests
         var s = StatisticsCalculator.Compute([a, steamOnly], sessions, Now, StatsRange.Week);
 
         Assert.Equal(TimeSpan.FromHours(1), s.Playtime);
-        Assert.Equal(2, s.GamesPlayed);
-        Assert.Null(s.GamesPlayedChange);
+        Assert.Equal(1, s.GamesPlayed);
+        Assert.Equal(1, s.GamesPlayedChange!.Previous);
     }
 
     [Fact]
@@ -131,7 +153,6 @@ public class StatisticsTests
         Assert.Null(s.LaunchesChange);
         Assert.Null(s.AverageSessionChange);
         Assert.All(s.GenreCompare!, r => Assert.Null(r.PreviousHours));
-        Assert.Equal(1, s.GamesWithoutHours);
     }
 
     [Fact]

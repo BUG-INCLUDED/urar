@@ -52,8 +52,8 @@ public sealed record LibraryStatistics(
     PeriodChange? AverageSessionChange = null,
     int RecordedSessions = 0,
     DateTime? FirstSessionUtc = null,
-    int GamesWithoutHours = 0,
-    bool HasEarlierData = true);
+    bool HasEarlierData = true,
+    TimeSpan RecordedPlaytime = default);
 
 /// <summary>One genre in the comparison: hours now, share of all hours, and hours in the period before (null for all time).</summary>
 public sealed record CompareRow(string Label, double Hours, double Fraction, double Share, double? PreviousHours);
@@ -121,9 +121,9 @@ public static class StatisticsCalculator
             : games.Where(g => g.TotalPlaytime > TimeSpan.Zero).ToDictionary(g => g, g => g.TotalPlaytime.TotalHours);
         var total = hours.Values.Sum();
 
-        // A game Steam says was played in the range counts as played, even when URAR has no hours for it.
-        var withoutHours = windowed ? games.Count(g => g.LastPlayedAtUtc >= start && !hours.ContainsKey(g)) : 0;
-        var gamesPlayed = windowed ? hours.Count + withoutHours : games.Count(g => g.TotalPlaytime > TimeSpan.Zero || g.LaunchCount > 0);
+        // A dated range counts only games with a recorded session in it. All time uses each game's saved total,
+        // which also holds time from before sessions were recorded.
+        var gamesPlayed = windowed ? hours.Count : games.Count(g => g.TotalPlaytime > TimeSpan.Zero || g.LaunchCount > 0);
         var launches = windowed ? inRange.Count : games.Sum(g => g.LaunchCount);
 
         // Without a recorded session before this range there is nothing to compare with, so no change is shown.
@@ -133,7 +133,7 @@ public static class StatisticsCalculator
         if (windowed && hasEarlier)
         {
             playtimeChange = new PeriodChange(total, before.Sum(s => s.Duration.TotalHours));
-            gamesChange = withoutHours == 0 ? new PeriodChange(gamesPlayed, before.Select(s => s.GameId).Distinct().Count()) : null;
+            gamesChange = new PeriodChange(gamesPlayed, before.Select(s => s.GameId).Distinct().Count());
             launchChange = new PeriodChange(launches, before.Count);
         }
 
@@ -207,8 +207,8 @@ public static class StatisticsCalculator
             averageChange,
             sessions.Count,
             sessions.Count == 0 ? null : sessions.Min(s => s.StartedAtUtc),
-            withoutHours,
-            hasEarlier);
+            hasEarlier,
+            TimeSpan.FromTicks(sessions.Sum(s => s.Duration.Ticks)));
     }
 
     private static List<string> GenresOf(Game game)
