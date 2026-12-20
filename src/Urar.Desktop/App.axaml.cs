@@ -75,6 +75,11 @@ public partial class App : Avalonia.Application
 
     private void StartUp()
     {
+        if (LibraryBackup.RecoverInterruptedRestore(UrarDatabase.DefaultDatabasePath, ArtworkStore.DefaultDirectory))
+        {
+            AppLog.Warn("A restore was cut short last time. The library and artwork from before it were put back.");
+        }
+
         var factory = UrarDatabase.CreateFactory(UrarDatabase.DefaultDatabasePath);
         UrarDatabase.InitializeAsync(factory, backupDirectory: UrarDatabase.DefaultBackupDirectory).GetAwaiter().GetResult();
 
