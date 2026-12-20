@@ -275,7 +275,7 @@ public sealed partial class MetadataService(
             }
 
             current.RevertMetadata(before, after, File.Exists);
-            await games.UpdateAsync(current, ct);
+            await games.UpdateDetailsAsync(current, ct);
             restored++;
         }
 
@@ -426,7 +426,7 @@ public sealed partial class MetadataService(
 
         if (!await MergeAsync(game, replaceEdits: false, fresh: false, forceFields: [field], ct))
         {
-            await games.UpdateAsync(game, ct);
+            await games.UpdateDetailsAsync(game, ct);
         }
     }
 
@@ -438,7 +438,7 @@ public sealed partial class MetadataService(
         game.ReleaseOverrides(field);
         if (!await MergeAsync(game, replaceEdits: false, fresh: false, forceFields: [field], ct))
         {
-            await games.UpdateAsync(game, ct);
+            await games.UpdateDetailsAsync(game, ct);
         }
     }
 
@@ -568,7 +568,7 @@ public sealed partial class MetadataService(
             game.ApplyFetchedScreenshots(shots);
         }
 
-        await games.UpdateAsync(game, ct);
+        await games.UpdateDetailsAsync(game, ct);
         return true;
     }
 

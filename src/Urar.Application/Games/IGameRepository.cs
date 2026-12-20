@@ -13,6 +13,13 @@ public interface IGameRepository
     Task UpdateAsync(Game game, CancellationToken ct = default);
 
     /// <summary>
+    /// Saves a game's details, artwork and the choices about them, and nothing about how it was played or organised:
+    /// play time, launches, last played, status, favourite, hidden and removed are left as they are in the library.
+    /// For saves made from a copy of the game that may be seconds old (the editor, a metadata fetch).
+    /// </summary>
+    Task UpdateDetailsAsync(Game game, CancellationToken ct = default);
+
+    /// <summary>
     /// Permanently deletes one game and, with it, its play sessions. Taking a game out of the library
     /// is IsRemoved on the game instead, which keeps its history.
     /// </summary>

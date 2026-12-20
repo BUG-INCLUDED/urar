@@ -132,7 +132,7 @@ public sealed partial class GameEditorViewModel : ObservableObject
 
         _game.ApplyArtwork(_coverPath, _heroPath, _logoPath, _screenshotPaths);
 
-        await _repository.UpdateAsync(_game);
+        await _repository.UpdateDetailsAsync(_game);
         await _close(true);
     }
 
