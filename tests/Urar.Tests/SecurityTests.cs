@@ -52,6 +52,32 @@ public sealed class SecurityTests : IDisposable
     }
 
     [Fact]
+    public void Putting_the_previous_key_back_after_a_rejected_one_restores_it()
+    {
+        var store = new MetadataCredentialStore(P("igdb-key.json"));
+        var good = new MetadataCredentials("id1", "sec1");
+        store.Save(good);
+        var previous = store.Load();
+
+        store.Save(new MetadataCredentials("bad", "bad"));
+        store.Save(previous);
+
+        Assert.Equal(good, store.Load());
+    }
+
+    [Fact]
+    public void A_rejected_first_key_leaves_no_key_behind()
+    {
+        var store = new MetadataCredentialStore(P("igdb-key.json"));
+        var previous = store.Load();
+
+        store.Save(new MetadataCredentials("bad", "bad"));
+        store.Save(previous);
+
+        Assert.Null(store.Load());
+    }
+
+    [Fact]
     public void A_steam_account_round_trips_and_an_old_plain_file_is_upgraded()
     {
         var path = P("steam-account.json");

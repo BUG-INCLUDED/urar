@@ -353,7 +353,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     partial void OnMetadataStatusChanged(string value) => OnPropertyChanged(nameof(ReadyText));
 
     [ObservableProperty]
-    private string _metadataStatus = "Not connected. Game information stays local until you add a key.";
+    private string _metadataStatus = "No IGDB key added. Lookups use Steam Store and GOG, which need none.";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(FetchAllCommand))]
@@ -402,11 +402,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
         var secret = ClientSecret.Trim();
         if (id.Length == 0 || secret.Length == 0)
         {
-            _credentials.Save(null);
-            MetadataStatus = "Key removed. Game information stays local.";
+            // An empty box is never read as "forget the key": that has its own button.
+            MetadataIsError = true;
+            MetadataStatus = "Enter both the Client ID and the Client secret. To forget a saved key, use Remove key.";
             return;
         }
 
+        // The new key is tried before it replaces anything: if Twitch does not accept it, the saved key stays.
+        var previous = _credentials.Load();
+        var accepted = false;
         _credentials.Save(new MetadataCredentials(id, secret));
         IsFetching = true;
         MetadataIsError = false;
@@ -414,13 +418,47 @@ public sealed partial class SettingsViewModel : ViewModelBase
         try
         {
             var problem = await (_catalog.All.FirstOrDefault(p => p.NeedsKey) ?? _catalog.Default).CheckConnectionAsync();
-            MetadataIsError = problem is not null;
-            MetadataStatus = problem ?? "Connected to IGDB.";
+            accepted = problem is null;
+            MetadataIsError = !accepted;
+            MetadataStatus = problem is null
+                ? "Connected to IGDB."
+                : problem + (previous is null ? " The key was not saved." : " Your previous key is still in use.");
         }
         finally
         {
+            if (!accepted)
+            {
+                _credentials.Save(previous);
+            }
+
             IsFetching = false;
         }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUseMetadata))]
+    private async Task RemoveKeyAsync()
+    {
+        if (_credentials.Load() is null)
+        {
+            MetadataIsError = false;
+            MetadataStatus = "No IGDB key is saved.";
+            return;
+        }
+
+        var go = await _dialogs.ConfirmAsync(
+            "Remove your IGDB key?",
+            "URAR forgets the key stored on this computer and stops asking IGDB. Game information you already fetched stays. You can add a key again later.",
+            "Remove key");
+        if (!go)
+        {
+            return;
+        }
+
+        _credentials.Save(null);
+        ClientId = string.Empty;
+        ClientSecret = string.Empty;
+        MetadataIsError = false;
+        MetadataStatus = "Key removed. IGDB is no longer used.";
     }
 
     private CancellationTokenSource? _fetchCancel;

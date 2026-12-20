@@ -23,7 +23,7 @@ To check a download, compare its SHA-256 hash with `SHA256SUMS.txt` on the relea
 IGDB gives richer details but needs your own free key.
 
 1. Create a free application at the Twitch developer console and copy its Client ID and Client Secret.
-2. Paste them into **Settings, Game information**. They are stored encrypted for your Windows user and never leave your PC except to ask IGDB for game details.
+2. Paste them into **Settings, Game information**. They are stored encrypted for your Windows user and are sent only to Twitch and IGDB, to sign in and to ask for game details. Without a key, URAR asks Steam Store and GOG for game details instead, and sends them the game's name.
 
 Never post these in an issue or share a screenshot that shows them.
 
