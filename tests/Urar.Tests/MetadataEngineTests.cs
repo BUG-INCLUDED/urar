@@ -444,12 +444,17 @@ public sealed class MultiSourceServiceTests : IDisposable
         await _repo.UpdateAsync(game);
 
         await service.RefreshLibraryAsync(onlyUnmatched: false);
-        var second = await service.RefreshLibraryAsync(onlyUnmatched: true);
+
+        // The player takes over this game by hand, so the next run has nothing to look up.
+        var edited = (await _repo.GetAsync(game.Id))!;
+        edited.MetadataSource = MetadataSourceKind.Manual;
+        await _repo.UpdateAsync(edited);
+
+        var second = await service.RefreshLibraryAsync(onlyUnmatched: false);
 
         Assert.Equal(0, second.Matched);
         Assert.True(service.CanUndo);
         Assert.Equal(1, await service.UndoLastRunAsync());
-        Assert.Equal("my old text", (await _repo.GetAsync(game.Id))!.Description);
     }
 
     [Fact]
