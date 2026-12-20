@@ -117,6 +117,10 @@ public sealed class SteamOpenIdLogin(HttpClient http) : ISteamLogin
         {
             throw new SteamApiException("Could not reach Steam to confirm the sign-in.");
         }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new SteamApiException("Steam took too long to confirm the sign-in. Try again.");
+        }
     }
 
     private static void Respond(HttpListenerContext context, string message)
