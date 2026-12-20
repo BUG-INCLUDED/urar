@@ -4,6 +4,26 @@ All notable changes to URAR are written here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.0-alpha.2] - 2026-12-20
+
+The second alpha: reliability, and play history that is never lost. Back up your library from Settings before updating.
+
+### Changed
+- **Removing a game keeps its history.** Play time and sessions stay in Statistics. Restore removed games in Settings brings a game back, and a scan does not add a removed game again. Clear library works the same way.
+- **Statistics** count hidden and removed games in the history. Days follow your local midnight, the page updates when a game ends, and a failed load shows a message with Try again. Games played in a week, month or year counts only games with a recorded session in it.
+- **Backups** are checked more strictly: every file must be listed in the checksums and none may appear twice. A restore that is cut short is undone at the next start, and a failed restore says honestly what state your library is in.
+
+### Added
+- **Clear statistics** in Settings resets play time, launches and sessions for every game. It cannot be undone.
+
+### Fixed
+- A session is saved every minute while a game runs, so a crash or power cut loses at most a minute. Saving a session, and resetting play time, are all or nothing.
+- Fetching details or editing a game no longer overwrites play time, favourites or status changed while it was open.
+- Undo after a metadata fetch puts back exactly what was changed.
+- Downloading new artwork no longer deletes the old files first. Unused artwork is cleaned up at startup.
+- A slow or unreachable metadata source now says so instead of hanging.
+- Search waits for you to stop typing, and tag filters ignore capital letters.
+
 ## [0.1.0-alpha.1] - 2026-12-17
 
 The first alpha. It is for testing: expect rough edges, and back up your library from Settings before updating.
