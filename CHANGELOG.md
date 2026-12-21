@@ -4,6 +4,9 @@ All notable changes to URAR are written here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- **Removed** in the library sidebar lists removed games whose folder is gone, with a Restore option for each one. Restore removed games in Settings still brings every removed game back at once.
+
 ## [0.1.0-alpha.2] - 2026-12-20
 
 The second alpha: reliability, and play history that is never lost. Back up your library from Settings before updating.

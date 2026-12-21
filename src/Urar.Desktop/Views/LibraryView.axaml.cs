@@ -50,7 +50,7 @@ public partial class LibraryView : UserControl
         if (e.Source is Control source && source.DataContext is GameCardViewModel card && DataContext is LibraryViewModel vm)
         {
             e.Handled = true;
-            GameMenu.Open(source, card.IsHidden, card.IsFinished, action => vm.RunGameActionAsync(card.Id, action));
+            GameMenu.Open(source, card.IsHidden, card.IsFinished, card.IsRemoved, action => vm.RunGameActionAsync(card.Id, action));
         }
     }
 

@@ -36,4 +36,7 @@ public interface IGameRepository
 
     /// <summary>Brings back games the user removed, with their play history. Returns how many.</summary>
     Task<int> RestoreRemovedAsync(CancellationToken ct = default);
+
+    /// <summary>Brings back one removed game, with its play history, and changes nothing else about it. False when there is no such removed game.</summary>
+    Task<bool> RestoreAsync(Guid id, CancellationToken ct = default);
 }

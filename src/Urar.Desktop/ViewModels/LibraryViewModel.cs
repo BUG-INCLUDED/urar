@@ -60,6 +60,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             new("Backlog", LibraryFilter.Backlog, null, SelectItem),
             new("Not installed", LibraryFilter.NotInstalled, null, SelectItem),
             new("Hidden", LibraryFilter.Hidden, null, SelectItem),
+            new("Removed", LibraryFilter.Removed, null, SelectItem),
         ];
         var remembered = UiStateStore.Load();
         _selectedSort = SortOptions.FirstOrDefault(o => o.Sort == remembered.Sort) ?? SortOptions[0];
@@ -409,8 +410,24 @@ public sealed partial class LibraryViewModel : ViewModelBase
             return;
         }
 
+        // A removed game is only a record of its history. It can be brought back or its folder opened, nothing else.
+        if (game.IsRemoved && action is not (GameAction.Restore or GameAction.OpenFolder))
+        {
+            Say($"\"{game.Name}\" is removed. Restore it to use it again.");
+            return;
+        }
+
         switch (action)
         {
+            case GameAction.Restore:
+                if (await _repository.RestoreAsync(game.Id))
+                {
+                    Say($"{game.Name} is back in your library, with its history.");
+                }
+
+                // The list reloads and closes the details of a game that is no longer in it.
+                await ReloadAsync();
+                return;
             case GameAction.Play:
                 await PlayAsync(game);
                 return;
@@ -841,6 +858,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             ShowWelcome = IsEmpty && string.IsNullOrWhiteSpace(SearchText) && await _repository.CountAsync(cts.Token) == 0;
             ShowEmptyHint = IsEmpty && !ShowWelcome;
             CountText = active?.Filter == LibraryFilter.Hidden ? $"{Games.Count} hidden"
+                : active?.Filter == LibraryFilter.Removed ? $"{Games.Count} removed"
                 : Games.Count == counts.All ? $"{counts.All} games"
                 : $"{Games.Count} of {counts.All} games";
 
@@ -870,6 +888,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 LibraryFilter.Backlog => counts.Backlog,
                 LibraryFilter.Missing => counts.Missing,
                 LibraryFilter.Hidden => counts.Hidden,
+                LibraryFilter.Removed => counts.Removed,
                 _ => counts.All,
             };
         }
