@@ -61,7 +61,6 @@ public sealed partial class LibraryViewModel : ViewModelBase
             new("Not installed", LibraryFilter.NotInstalled, null, SelectItem),
             new("Hidden", LibraryFilter.Hidden, null, SelectItem),
             new("Removed", LibraryFilter.Removed, null, SelectItem),
-            new("Removed, not installed", LibraryFilter.RemovedNotInstalled, null, SelectItem),
         ];
         var remembered = UiStateStore.Load();
         _selectedSort = SortOptions.FirstOrDefault(o => o.Sort == remembered.Sort) ?? SortOptions[0];
@@ -606,7 +605,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         var confirmed = await _dialogs.ConfirmAsync(
             "Remove from library",
-            $"Remove \"{game.Name}\" from your library? Its play time and history are kept, and Removed in the sidebar can bring it back. Your game files are not touched.",
+            $"Remove \"{game.Name}\" from your library? Its play time and history are kept, and Settings can bring it back. Your game files are not touched.",
             "Remove");
         if (!confirmed)
         {
@@ -859,7 +858,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
             ShowWelcome = IsEmpty && string.IsNullOrWhiteSpace(SearchText) && await _repository.CountAsync(cts.Token) == 0;
             ShowEmptyHint = IsEmpty && !ShowWelcome;
             CountText = active?.Filter == LibraryFilter.Hidden ? $"{Games.Count} hidden"
-                : (active?.Filter is LibraryFilter.Removed or LibraryFilter.RemovedNotInstalled) ? $"{Games.Count} removed"
+                : active?.Filter == LibraryFilter.Removed ? $"{Games.Count} removed"
                 : Games.Count == counts.All ? $"{counts.All} games"
                 : $"{Games.Count} of {counts.All} games";
 
@@ -890,7 +889,6 @@ public sealed partial class LibraryViewModel : ViewModelBase
                 LibraryFilter.Missing => counts.Missing,
                 LibraryFilter.Hidden => counts.Hidden,
                 LibraryFilter.Removed => counts.Removed,
-                LibraryFilter.RemovedNotInstalled => counts.RemovedNotInstalled,
                 _ => counts.All,
             };
         }

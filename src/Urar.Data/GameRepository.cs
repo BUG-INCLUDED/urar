@@ -17,9 +17,9 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         await using var db = await factory.CreateDbContextAsync(ct);
         IQueryable<Game> q = db.Games.AsNoTracking();
 
-        if (query.Filter is LibraryFilter.Removed or LibraryFilter.RemovedNotInstalled)
+        if (query.Filter == LibraryFilter.Removed)
         {
-            // The removed list shows every removed game, hidden or not.
+            // The Removed list looks only at removed games, hidden or not.
             q = q.Where(g => g.IsRemoved);
         }
         else if (!query.IncludeAll)
@@ -36,7 +36,7 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             LibraryFilter.Installed => q.Where(g => g.IsInstalled && !g.IsMissing),
             LibraryFilter.Favorites => q.Where(g => g.IsFavorite),
             LibraryFilter.NotInstalled => q.Where(g => !g.IsInstalled || g.IsMissing),
-            LibraryFilter.RemovedNotInstalled => q.Where(g => !g.IsInstalled || g.IsMissing),
+            LibraryFilter.Removed => q.Where(g => !g.IsInstalled || g.IsMissing),
             LibraryFilter.Playing => q.Where(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc >= playingSince),
             LibraryFilter.Abandoned => q.Where(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc < abandonedBefore),
             LibraryFilter.Completed => q.Where(g => g.Status == PlayStatus.Completed),
@@ -127,8 +127,7 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             Hidden: await all.CountAsync(g => g.IsHidden, ct),
             Abandoned: await games.CountAsync(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc < abandonedBefore, ct),
             NotInstalled: await games.CountAsync(g => !g.IsInstalled || g.IsMissing, ct),
-            Removed: await removed.CountAsync(ct),
-            RemovedNotInstalled: await removed.CountAsync(g => !g.IsInstalled || g.IsMissing, ct));
+            Removed: await removed.CountAsync(g => !g.IsInstalled || g.IsMissing, ct));
     }
 
     public async Task<IReadOnlyList<TagCount>> GetTagCountsAsync(CancellationToken ct = default)

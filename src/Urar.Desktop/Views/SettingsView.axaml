@@ -222,7 +222,7 @@
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Margin="0,0,16,0">
               <TextBlock Text="Restore removed games" />
-              <TextBlock Text="Brings back every removed game at once, with play time and history. To choose which ones, open Removed in the sidebar." FontSize="{DynamicResource FontSizeCaption}"
+              <TextBlock Text="Brings back every removed game at once, with play time and history. Removed games whose folder is gone can also be restored one by one from Removed in the sidebar." FontSize="{DynamicResource FontSizeCaption}"
                          TextWrapping="Wrap" Foreground="{DynamicResource Text3Brush}" />
             </StackPanel>
             <Button Grid.Column="1" Content="Restore" Command="{Binding RestoreRemovedCommand}" VerticalAlignment="Center" />

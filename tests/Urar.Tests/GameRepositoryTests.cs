@@ -214,33 +214,22 @@ public sealed class GameRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task The_removed_list_shows_only_removed_games_hidden_ones_too()
+    public async Task The_removed_list_keeps_removed_games_whose_folder_is_gone_hidden_ones_too()
     {
         await _repo.AddAsync(new Game { Name = "Here", IsInstalled = true });
-        await _repo.AddAsync(new Game { Name = "Gone", IsInstalled = true, IsRemoved = true });
-        await _repo.AddAsync(new Game { Name = "Gone and hidden", IsInstalled = true, IsRemoved = true, IsHidden = true });
-
-        var removed = await _repo.ListAsync(new GameQuery(Filter: LibraryFilter.Removed));
-
-        Assert.Equal(["Gone", "Gone and hidden"], Names(removed));
-        Assert.Equal(["Here"], Names(await _repo.ListAsync(new GameQuery())));
-    }
-
-    [Fact]
-    public async Task The_removed_not_installed_list_keeps_removed_games_whose_folder_is_gone()
-    {
         await _repo.AddAsync(new Game { Name = "Still installed", IsInstalled = true, IsRemoved = true });
         await _repo.AddAsync(new Game { Name = "Folder gone", IsInstalled = true, IsMissing = true, IsRemoved = true });
+        await _repo.AddAsync(new Game { Name = "Folder gone and hidden", IsInstalled = true, IsMissing = true, IsRemoved = true, IsHidden = true });
         await _repo.AddAsync(new Game { Name = "Never installed", IsInstalled = false, IsRemoved = true });
         await _repo.AddAsync(new Game { Name = "In library, folder gone", IsInstalled = true, IsMissing = true });
 
-        var found = await _repo.ListAsync(new GameQuery(Filter: LibraryFilter.RemovedNotInstalled));
+        var found = await _repo.ListAsync(new GameQuery(Filter: LibraryFilter.Removed));
 
-        Assert.Equal(["Folder gone", "Never installed"], Names(found));
+        Assert.Equal(["Folder gone", "Folder gone and hidden", "Never installed"], Names(found));
     }
 
     [Fact]
-    public async Task Counts_include_the_removed_lists_and_leave_the_others_alone()
+    public async Task Counts_include_the_removed_list_and_leave_the_others_alone()
     {
         await _repo.AddAsync(new Game { Name = "A", IsInstalled = true });
         await _repo.AddAsync(new Game { Name = "B", IsInstalled = true, IsRemoved = true });
@@ -249,8 +238,7 @@ public sealed class GameRepositoryTests : IDisposable
         var counts = await _repo.GetCountsAsync();
 
         Assert.Equal(1, counts.All);
-        Assert.Equal(2, counts.Removed);
-        Assert.Equal(1, counts.RemovedNotInstalled);
+        Assert.Equal(1, counts.Removed);
         Assert.Equal(0, counts.NotInstalled);
     }
 
