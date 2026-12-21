@@ -15,4 +15,5 @@ public enum GameAction
     ToggleHidden,
     ResetPlaytime,
     Remove,
+    Restore,
 }

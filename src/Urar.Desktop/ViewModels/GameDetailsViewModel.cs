@@ -35,13 +35,14 @@ public sealed partial class GameDetailsViewModel : ObservableObject
         LaunchesText = game.LaunchCount.ToString(CultureInfo.InvariantCulture);
         StatusText = Formatting.Status(game) is { Length: > 0 } status ? status : "—";
         IsFinished = game.Status == PlayStatus.Completed;
-        StatusPill = game.IsMissing ? "Missing" : Formatting.Badge(game) is { Length: > 0 } badge ? badge : "No status";
+        StatusPill = game.IsRemoved ? "Removed" : game.IsMissing ? "Missing" : Formatting.Badge(game) is { Length: > 0 } badge ? badge : "No status";
         PublisherText = string.IsNullOrWhiteSpace(game.Publisher) ? "Unknown" : game.Publisher;
         InfoLine = string.Join(" • ", new[] { game.Developer, game.ReleaseDate?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture) }.Where(t => !string.IsNullOrWhiteSpace(t)));
         Chips = game.Genres.Concat(new[] { game.Publisher, "Windows" }).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t!).Distinct().ToList();
         HeroRatio = BannerFrames.RatioFor(game);
         IsFavorite = game.IsFavorite;
         IsHidden = game.IsHidden;
+        IsRemoved = game.IsRemoved;
         NeedsExecutableCheck = game.NeedsExecutableCheck;
         HeroBrush = PlaceholderArt.Brush(game.Name, wide: true);
         HeroImage = ImageLoader.Load(game.HeroPath, 1400);
@@ -139,6 +140,7 @@ public sealed partial class GameDetailsViewModel : ObservableObject
     public double HeroRatio { get; }
     public bool IsFavorite { get; }
     public bool IsHidden { get; }
+    public bool IsRemoved { get; }
     public bool NeedsExecutableCheck { get; }
     public IBrush HeroBrush { get; }
     public Bitmap? HeroImage { get; }

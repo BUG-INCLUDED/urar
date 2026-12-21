@@ -214,6 +214,78 @@ public sealed class GameRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task The_removed_list_shows_only_removed_games_hidden_ones_too()
+    {
+        await _repo.AddAsync(new Game { Name = "Here", IsInstalled = true });
+        await _repo.AddAsync(new Game { Name = "Gone", IsInstalled = true, IsRemoved = true });
+        await _repo.AddAsync(new Game { Name = "Gone and hidden", IsInstalled = true, IsRemoved = true, IsHidden = true });
+
+        var removed = await _repo.ListAsync(new GameQuery(Filter: LibraryFilter.Removed));
+
+        Assert.Equal(["Gone", "Gone and hidden"], Names(removed));
+        Assert.Equal(["Here"], Names(await _repo.ListAsync(new GameQuery())));
+    }
+
+    [Fact]
+    public async Task The_removed_not_installed_list_keeps_removed_games_whose_folder_is_gone()
+    {
+        await _repo.AddAsync(new Game { Name = "Still installed", IsInstalled = true, IsRemoved = true });
+        await _repo.AddAsync(new Game { Name = "Folder gone", IsInstalled = true, IsMissing = true, IsRemoved = true });
+        await _repo.AddAsync(new Game { Name = "Never installed", IsInstalled = false, IsRemoved = true });
+        await _repo.AddAsync(new Game { Name = "In library, folder gone", IsInstalled = true, IsMissing = true });
+
+        var found = await _repo.ListAsync(new GameQuery(Filter: LibraryFilter.RemovedNotInstalled));
+
+        Assert.Equal(["Folder gone", "Never installed"], Names(found));
+    }
+
+    [Fact]
+    public async Task Counts_include_the_removed_lists_and_leave_the_others_alone()
+    {
+        await _repo.AddAsync(new Game { Name = "A", IsInstalled = true });
+        await _repo.AddAsync(new Game { Name = "B", IsInstalled = true, IsRemoved = true });
+        await _repo.AddAsync(new Game { Name = "C", IsInstalled = true, IsMissing = true, IsRemoved = true });
+
+        var counts = await _repo.GetCountsAsync();
+
+        Assert.Equal(1, counts.All);
+        Assert.Equal(2, counts.Removed);
+        Assert.Equal(1, counts.RemovedNotInstalled);
+        Assert.Equal(0, counts.NotInstalled);
+    }
+
+    [Fact]
+    public async Task Restoring_one_game_brings_back_only_that_game_with_its_history()
+    {
+        var wanted = new Game { Name = "Wanted", IsInstalled = true, IsRemoved = true, TotalPlaytime = TimeSpan.FromHours(12), LaunchCount = 7, IsFavorite = true };
+        var mistake = new Game { Name = "Scan mistake", IsInstalled = true, IsRemoved = true };
+        await _repo.AddAsync(wanted);
+        await _repo.AddAsync(mistake);
+
+        Assert.True(await _repo.RestoreAsync(wanted.Id));
+
+        var back = await _repo.GetAsync(wanted.Id);
+        Assert.NotNull(back);
+        Assert.False(back.IsRemoved);
+        Assert.Equal(TimeSpan.FromHours(12), back.TotalPlaytime);
+        Assert.Equal(7, back.LaunchCount);
+        Assert.True(back.IsFavorite);
+        Assert.True((await _repo.GetAsync(mistake.Id))!.IsRemoved);
+        Assert.Equal(["Wanted"], Names(await _repo.ListAsync(new GameQuery())));
+    }
+
+    [Fact]
+    public async Task Restoring_a_game_that_is_not_removed_or_does_not_exist_changes_nothing()
+    {
+        var here = new Game { Name = "Here", IsInstalled = true };
+        await _repo.AddAsync(here);
+
+        Assert.False(await _repo.RestoreAsync(here.Id));
+        Assert.False(await _repo.RestoreAsync(Guid.NewGuid()));
+        Assert.Equal(["Here"], Names(await _repo.ListAsync(new GameQuery())));
+    }
+
+    [Fact]
     public async Task Clear_deletes_everything_including_hidden_and_removed_games()
     {
         await _repo.AddAsync(new Game { Name = "A" });

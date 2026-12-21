@@ -17,6 +17,7 @@ public sealed partial class GameCardViewModel : ObservableObject
         Name = game.Name;
         IsMissing = game.IsMissing;
         IsHidden = game.IsHidden;
+        IsRemoved = game.IsRemoved;
         HasPlaytime = game.TotalPlaytime > TimeSpan.Zero;
         PlaytimeText = HasPlaytime ? Formatting.Playtime(game.TotalPlaytime) : "Never played";
         _coverPath = game.CoverPath;
@@ -25,7 +26,7 @@ public sealed partial class GameCardViewModel : ObservableObject
         DeveloperText = string.IsNullOrWhiteSpace(game.Developer) ? string.Empty : game.Developer;
         LastPlayedText = Formatting.LastPlayed(game.LastPlayedAtUtc);
         StatusText = Formatting.Status(game);
-        _badge = game.IsMissing ? "Missing" : Formatting.Badge(game);
+        _badge = game.IsRemoved ? "Removed" : game.IsMissing ? "Missing" : Formatting.Badge(game);
         IsFinished = game.Status == PlayStatus.Completed;
         PlayedText = Formatting.Playtime(game.TotalPlaytime);
         ReleaseText = game.ReleaseDate?.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "";
@@ -41,6 +42,7 @@ public sealed partial class GameCardViewModel : ObservableObject
     public bool HasPlaytime { get; }
     public bool IsMissing { get; }
     public bool IsHidden { get; }
+    public bool IsRemoved { get; }
     private readonly string? _coverPath;
 
     /// <summary>Loaded the first time the card is drawn, from a small cache.</summary>

@@ -17,7 +17,12 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         await using var db = await factory.CreateDbContextAsync(ct);
         IQueryable<Game> q = db.Games.AsNoTracking();
 
-        if (!query.IncludeAll)
+        if (query.Filter is LibraryFilter.Removed or LibraryFilter.RemovedNotInstalled)
+        {
+            // The removed list shows every removed game, hidden or not.
+            q = q.Where(g => g.IsRemoved);
+        }
+        else if (!query.IncludeAll)
         {
             q = q.Where(g => !g.IsRemoved);
             q = query.Filter == LibraryFilter.Hidden ? q.Where(g => g.IsHidden) : q.Where(g => !g.IsHidden);
@@ -31,6 +36,7 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             LibraryFilter.Installed => q.Where(g => g.IsInstalled && !g.IsMissing),
             LibraryFilter.Favorites => q.Where(g => g.IsFavorite),
             LibraryFilter.NotInstalled => q.Where(g => !g.IsInstalled || g.IsMissing),
+            LibraryFilter.RemovedNotInstalled => q.Where(g => !g.IsInstalled || g.IsMissing),
             LibraryFilter.Playing => q.Where(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc >= playingSince),
             LibraryFilter.Abandoned => q.Where(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc < abandonedBefore),
             LibraryFilter.Completed => q.Where(g => g.Status == PlayStatus.Completed),
@@ -106,6 +112,7 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
         await using var db = await factory.CreateDbContextAsync(ct);
         var all = db.Games.AsNoTracking().Where(g => !g.IsRemoved);
         var games = all.Where(g => !g.IsHidden);
+        var removed = db.Games.AsNoTracking().Where(g => g.IsRemoved);
         var now = DateTime.UtcNow;
         var playingSince = now - StatusRules.PlayingWithin;
         var abandonedBefore = now - StatusRules.AbandonedAfter;
@@ -119,7 +126,9 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
             Missing: await games.CountAsync(g => g.IsMissing, ct),
             Hidden: await all.CountAsync(g => g.IsHidden, ct),
             Abandoned: await games.CountAsync(g => g.Status != PlayStatus.Completed && g.LastPlayedAtUtc < abandonedBefore, ct),
-            NotInstalled: await games.CountAsync(g => !g.IsInstalled || g.IsMissing, ct));
+            NotInstalled: await games.CountAsync(g => !g.IsInstalled || g.IsMissing, ct),
+            Removed: await removed.CountAsync(ct),
+            RemovedNotInstalled: await removed.CountAsync(g => !g.IsInstalled || g.IsMissing, ct));
     }
 
     public async Task<IReadOnlyList<TagCount>> GetTagCountsAsync(CancellationToken ct = default)
@@ -188,5 +197,11 @@ public sealed class GameRepository(IDbContextFactory<UrarDbContext> factory) : I
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         return await db.Games.Where(g => g.IsRemoved).ExecuteUpdateAsync(s => s.SetProperty(g => g.IsRemoved, false), ct);
+    }
+
+    public async Task<bool> RestoreAsync(Guid id, CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        return await db.Games.Where(g => g.Id == id && g.IsRemoved).ExecuteUpdateAsync(s => s.SetProperty(g => g.IsRemoved, false), ct) > 0;
     }
 }
