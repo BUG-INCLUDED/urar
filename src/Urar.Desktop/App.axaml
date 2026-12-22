@@ -274,10 +274,11 @@
     </Style>
 
     <!-- Cards: a bordered tile holding the cover and its text. -->
+    <!-- The border is always 2 px so selecting a card only changes its colour and nothing inside it moves. -->
     <Style Selector="Border.tile">
       <Setter Property="Background" Value="{DynamicResource Surface1Brush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderThickness" Value="2" />
       <Setter Property="CornerRadius" Value="10" />
       <Setter Property="ClipToBounds" Value="True" />
     </Style>
@@ -286,7 +287,13 @@
     </Style>
     <Style Selector="Border.tile.selected">
       <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
-      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Border.divider">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+    </Style>
+    <Style Selector="WrapPanel.options > CheckBox">
+      <Setter Property="Margin" Value="0,0,24,4" />
     </Style>
     <Style Selector="Border.badge">
       <Setter Property="Background" Value="#CC101012" />

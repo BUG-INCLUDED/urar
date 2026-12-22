@@ -10,7 +10,7 @@
                 <Button Classes="card" Command="{Binding SelectCommand}" Width="{Binding CardWidth}" Margin="0,0,16,16" ToolTip.Tip="{Binding Name}">
                   <Border Classes="tile" Classes.selected="{Binding IsSelected}">
                     <StackPanel>
-                      <Border Height="{Binding CoverHeight}" ClipToBounds="True" Background="{Binding FrameBrush}">
+                      <Border Height="{Binding CoverHeight}" CornerRadius="8,8,0,0" ClipToBounds="True" Background="{Binding FrameBrush}">
                         <Grid>
                           <Image Source="{Binding CoverImage}" Stretch="{Binding CoverStretch}" />
                           <Border IsVisible="{Binding ShowPlaceholder}" Background="{DynamicResource Surface2Brush}"
