@@ -4,8 +4,23 @@ All notable changes to URAR are written here. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.0-alpha.3] - 2026-12-22
+
+The third alpha: a Removed list, safer IGDB keys, and tidier cards and Settings. Back up your library from Settings before updating.
+
 ### Added
 - **Removed** in the library sidebar lists removed games whose folder is gone, with a Restore option for each one. Restore removed games in Settings still brings every removed game back at once.
+- **Remove key** for IGDB in Settings deletes your saved key.
+
+### Changed
+- A new IGDB key is checked before it replaces the saved one, and the wording now says plainly what is sent where.
+- Settings is regrouped: backup, restore and clearing, then data and logs, with more space between them.
+- Game cards keep a steady border when selected, and covers and screenshots round their top corners inside the border.
+- Avalonia and the build actions are updated.
+
+### Fixed
+- Signing in to Steam no longer waits forever when Steam does not answer.
+- Cards no longer shimmer or shift when you select them.
 
 ## [0.1.0-alpha.2] - 2026-12-20
 

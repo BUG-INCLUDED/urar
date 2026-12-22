@@ -1,5 +1,5 @@
 ; Builds URAR-Setup.exe from artifacts\publish. Needs Inno Setup 6 (winget install JRSoftware.InnoSetup).
-;   iscc /DAppVersion=0.1.0-alpha.2 installer\urar.iss
+;   iscc /DAppVersion=0.1.0-alpha.3 installer\urar.iss
 
 #ifndef AppVersion
   #define AppVersion "0.1.0"
